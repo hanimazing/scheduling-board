@@ -842,16 +842,16 @@ function wxHTML(iso){
   const w = wxByDate[iso]; if(!w) return "";
   return `<div class="calwx">${wxIcon(w.code)} ${w.hi}° / ${w.lo}°</div>`;
 }
-function calDayMap(){
+function calDayMap(scheduledOnly){
   const byDay = {};
   const push = (d, e)=>{ if(d) (byDay[d] = byDay[d]||[]).push(e); };
-  trackerInstalls.forEach(t=>push(t.install_date, {kind:"trk", t}));
+  trackerInstalls.forEach(t=>{ if(!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled") push(t.install_date, {kind:"trk", t}); });
   requests.filter(r=>!r.archived).forEach(r=>{
     if(normStatus(r.status)==="scheduled" && r.agreed_date){
       const core = digitRuns(r.job_number)[0]||"";
-      const dup = core && trackerInstalls.some(t=>t.install_date===r.agreed_date && digitRuns(t.order_number).includes(core));
+      const dup = core && trackerInstalls.some(t=>t.install_date===r.agreed_date && digitRuns(t.order_number).includes(core) && (!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled"));
       if(!dup) push(r.agreed_date, {kind:"sched", r});
-    } else {
+    } else if(!scheduledOnly) {
       const pp = pendingProposal(r.id);
       if(pp && pp.date) push(pp.date, {kind:"prop", r, pp});
     }
@@ -893,14 +893,14 @@ function renderCalDetail(){
   if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its installs. This calendar mirrors the Install Tracker and refreshes with every tracker scan (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
   box.innerHTML = calDayDetailHTML(calSelDay);
 }
-function calDayDetailHTML(dayIso){
-  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso);
-  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk");
+function calDayDetailHTML(dayIso, scheduledOnly){
+  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso && (!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled"));
+  const board = (calDayMap(scheduledOnly)[dayIso]||[]).filter(e=>e.kind!=="trk");
   const dstr = new Date(dayIso+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   const w = wxByDate[dayIso];
   const wxLine = w ? `<div class="muted" style="margin-bottom:8px">${wxIcon(w.code)} ${w.hi}\u00B0F / ${w.lo}\u00B0F \u2014 Charlotte forecast for this day</div>` : "";
   const total = jobs.length + board.length;
-  if(!total) return `<h3 style="margin:14px 0 6px">${dstr}</h3>${wxLine}<div class="muted">No installs on the tracker for this day.</div>`;
+  if(!total) return `<h3 style="margin:14px 0 6px">${dstr}</h3>${wxLine}<div class="muted">${scheduledOnly?"No scheduled installs on the tracker for this day.":"No installs on the tracker for this day."}</div>`;
   let html = `<h3 style="margin:14px 0 6px">${dstr} \u2014 ${total} install${total>1?"s":""}</h3>${wxLine}` + jobs.map(t=>{
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
@@ -938,7 +938,7 @@ function renderTracker(){
   const iso = d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
   const todayIso = iso(new Date());
   if(!trkSelDay) trkSelDay = todayIso;
-  const byDay = calDayMap();
+  const byDay = calDayMap(true);
   const grid = document.getElementById("trkCalGrid");
   if(grid) grid.innerHTML = [...Array(42)].map((_,i)=>{
     const d = new Date(mon); d.setDate(mon.getDate()+i);
@@ -949,7 +949,7 @@ function renderTracker(){
     return `<div class="calday ${di===todayIso?"today":""} ${di===trkSelDay?"sel":""}" onclick="selectTrkDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}</div>`;
   }).join("");
   const det = document.getElementById("trkDetail");
-  if(det) det.innerHTML = calDayDetailHTML(trkSelDay);
+  if(det) det.innerHTML = calDayDetailHTML(trkSelDay, true);
   const rest = trackerRows.filter(r=>!r.install_date);
   const subs = rest.filter(r=>r.subcontracted);
   const sel = document.getElementById("trkSubs");
