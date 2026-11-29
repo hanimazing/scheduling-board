@@ -268,8 +268,10 @@
         <div class="rdesc">Project files — images, to-do lists, notes and statuses for the jobs Hannah is managing.</div>
         <div class="rgo">Enter →</div>
       </div>
-      <div class="roomcard soon">
-        <div class="rname">Coming Soon</div>
+      <div class="roomcard live" onclick="enterCatalog()">
+        <div class="rname">FASTSIGNS Catalog</div>
+        <div class="rdesc">The client ordering catalog — browse sign packages and individual signs, upload artwork and place orders.</div>
+        <div class="rgo">Enter →</div>
       </div>
     </div>
   </main>
@@ -429,6 +431,21 @@
   <div id="trkGroups"></div>
 </main>
 </div><!-- /screenTracker -->
+
+<div id="screenCatalog" class="hidden">
+<div class="roombanner">
+  <button class="small" onclick="goLobby()">← Lobby</button>
+  <div>
+    <div class="rtitle">FASTSIGNS CATALOG</div>
+    <div class="rsub">Client ordering catalog — the same live catalog your clients use, right inside Mission Control.</div>
+  </div>
+  <a href="https://hanimazing.github.io/fastsigns-catalog/" target="_blank" rel="noopener" style="margin-left:auto"><button class="small">Open in its own tab ↗</button></a>
+</div>
+<main>
+  <iframe id="catalogFrame" title="FASTSIGNS Client Catalog" style="width:100%;height:calc(100vh - 235px);min-height:620px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+  <p class="muted" style="margin-top:10px">The catalog keeps its own sign-in and its own saved data — signing in here is the same catalog account as on the standalone page, and anything saved there shows up here too.</p>
+</main>
+</div><!-- /screenCatalog -->
 
 <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
 <aside class="drawer" id="drawer"></aside>
@@ -688,8 +705,10 @@ function showScreen(name){
   document.getElementById("screenLocation").classList.toggle("hidden", name!=="location");
   document.getElementById("screenOrder").classList.toggle("hidden", name!=="order");
   document.getElementById("screenTracker").classList.toggle("hidden", name!=="tracker");
+  document.getElementById("screenCatalog").classList.toggle("hidden", name!=="catalog");
 }
 function enterTracker(){ showScreen("tracker"); renderTracker(); loadWeather(); }
+function enterCatalog(){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
 function enterRoom(){ showScreen("room"); showView("board"); }
 function goLobby(){ closeDrawer(); showScreen("lobby"); }
 
