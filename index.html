@@ -68,11 +68,6 @@
   .fchip[data-f="survey"] .dot{background:#D96C00}
   .fchip[data-f="removal"] .dot{background:var(--bad)}
   .fchip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
-  /* Week view */
-  .weeknav{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-  .weekgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
-  @media (max-width:1100px){.weekgrid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:640px){.weekgrid{grid-template-columns:1fr}}
   /* Install calendar (tracker) */
   .calnav{display:flex;gap:8px;align-items:center;margin-bottom:12px}
   .caldow{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,1.55fr) minmax(0,0.72fr) minmax(0,0.72fr);gap:6px;margin-bottom:6px}
@@ -253,28 +248,44 @@
   <main>
     <div style="text-align:right;max-width:900px;margin:0 auto"><button class="ghost" onclick="signOut()">Sign out</button></div>
     <div class="rooms">
-      <div class="roomcard live" onclick="enterRoom()">
+      <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Planning & Scheduling</div>
         <div class="rdesc">Install planning & scheduling — requests, date proposals and decisions between Hannah Ewing and Jordan Blake.</div>
         <div class="rgo">Enter →</div>
       </div>
-      <div class="roomcard live" onclick="enterTracker()">
+      <div class="roomcard live" id="roomCardTracker" onclick="enterTracker()">
         <div class="rname">The Tracker</div>
         <div class="rdesc">The live installation tracker, upgraded — scheduled jobs on a calendar up top, everything else organized by status below. No vehicle installs.</div>
         <div class="rgo">Enter →</div>
       </div>
-      <div class="roomcard live" onclick="enterPm()">
+      <div class="roomcard live" id="roomCardPm" onclick="enterPm()">
         <div class="rname">Project Management</div>
         <div class="rdesc">Project files — images, to-do lists, notes and statuses for the jobs Hannah is managing.</div>
         <div class="rgo">Enter →</div>
       </div>
-      <div class="roomcard live" onclick="enterCatalog()">
+      <div class="roomcard live" id="roomCardCatalog" onclick="enterCatalog()">
         <div class="rname">FASTSIGNS Catalog</div>
         <div class="rdesc">The client ordering catalog — browse sign packages and individual signs, upload artwork and place orders.</div>
         <div class="rgo">Enter →</div>
       </div>
+      <div class="roomcard live" id="roomCardAdmin" onclick="enterAdmin()" style="display:none">
+        <div class="rname">Admin Console</div>
+        <div class="rdesc">Users, permissions and app tools — Super Admin only.</div>
+        <div class="rgo">Enter →</div>
+      </div>
     </div>
   </main>
+</div>
+
+<div id="screenAdmin" class="hidden">
+  <div class="roombanner">
+    <button class="small" onclick="goLobby()">← Lobby</button>
+    <div>
+      <div class="rtitle">ADMIN CONSOLE</div>
+      <div class="rsub">Users, permissions &amp; app tools — Super Admin only</div>
+    </div>
+  </div>
+  <main id="adminMain"></main>
 </div>
 
 <div id="screenRoom" class="hidden">
@@ -288,7 +299,6 @@
 
 <div class="toolbar">
   <button class="viewbtn active" id="btnBoard" onclick="showView('board')">Board</button>
-  <button class="viewbtn" id="btnWeek" onclick="showView('week')">Week view</button>
   <button class="viewbtn" id="btnCalendar" onclick="showView('calendar')">Install calendar</button>
   <button class="viewbtn" id="btnArchive" onclick="showView('archive')">Archive</button>
   <span class="modebadge" id="modeBadge">DEMO MODE — saved on this device only</span>
@@ -317,16 +327,6 @@
 
   <div id="viewBoard"><div class="filterbar" id="filterBar"></div><div class="board" id="board"></div></div>
 
-  <div id="viewWeek" class="hidden">
-    <div class="weeknav">
-      <button onclick="shiftWeek(-1)">← Prev week</button>
-      <button onclick="shiftWeek(0)">This week</button>
-      <button onclick="shiftWeek(1)">Next week →</button>
-      <strong id="weekLabel" style="margin-left:8px"></strong>
-    </div>
-    <div class="weekgrid" id="weekGrid"></div>
-    <p class="muted" style="margin-top:12px">Only <b>Agreed</b> and <b>Tracker Updated</b> installs appear here. Loads count the installers named on the agreed crew. Days over 8 hours for one installer, and heavy-labor days for Eli, are flagged.</p>
-  </div>
 
 
   <div id="viewCalendar" class="hidden">
@@ -529,18 +529,19 @@ const INSTALLERS = ["Eli","George","MZ"];
 let actor = localStorage.getItem("sched_actor") || "Hannah";
 let requests = [], events = [];
 let sb = null, session = null;
-let weekOffset = 0, currentView = "board", openId = null;
+let currentView = "board", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let stageRequests = [];
+let appUsers = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
 let guideEditOpen = false;
 let ccamEditOpen = false;
 let cbEditOpen = false;
-let trackerRows = [], wxByDate = {}, wxLoaded = false, trkSelDay = null;
+let trackerRows = [], wxByDate = {}, wxFetchedAt = 0, trkSelDay = null;
 let editOpen = false;
 let typeFilter = "all";
 const TYPE_META = {
@@ -613,6 +614,7 @@ async function loadData(){
   const { data: ords } = await sb.from("pm_orders").select("*").order("created_at",{ascending:true});
   const { data: grs } = await sb.from("guide_requests").select("*").order("created_at",{ascending:true});
   try { const { data: srs } = await sb.from("stage_requests").select("*").order("created_at",{ascending:true}); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
+  try { const { data: aus } = await sb.from("app_users").select("*").order("created_at",{ascending:true}); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   guideRequests = grs||[];
   const { data: tinst } = await sb.from("tracker_installs").select("*").order("install_date",{ascending:true});
   trackerInstalls = tinst||[];
@@ -622,6 +624,7 @@ async function loadData(){
   pmLocations = locs||[]; pmOrders = ords||[];
   render(); renderPm(); if(openProjectId) renderProject(); if(openLocationId) renderLocation(); if(openOrderId) renderOrder();
   const tsc = document.getElementById("screenTracker"); if(tsc && !tsc.classList.contains("hidden")) renderTracker();
+  applyAccess();
 }
 async function addRequest(r, ev){
   if(!SHARED){ requests.push(r); events.push(ev); saveLocal(); render(); return; }
@@ -699,7 +702,7 @@ function pendingProposal(id){
   const decided = evs.slice(li+1).some(e=>e.type==="approved"||e.type==="accepted");
   return decided ? null : lp;
 }
-function refreshData(){ loadData(); toast("Refreshed"); }
+function refreshData(){ loadData(); loadWeather(true); toast("Refreshed — data + live weather"); }
 
 /* ---------------- Screens / rooms ---------------- */
 function showScreen(name){
@@ -711,25 +714,25 @@ function showScreen(name){
   document.getElementById("screenOrder").classList.toggle("hidden", name!=="order");
   document.getElementById("screenTracker").classList.toggle("hidden", name!=="tracker");
   document.getElementById("screenCatalog").classList.toggle("hidden", name!=="catalog");
+  document.getElementById("screenAdmin").classList.toggle("hidden", name!=="admin");
+  if(name==="lobby") applyAccess();
 }
-function enterTracker(){ showScreen("tracker"); renderTracker(); loadWeather(); }
-function enterCatalog(){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
-function enterRoom(){ showScreen("room"); showView("board"); }
+function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } showScreen("tracker"); renderTracker(); loadWeather(); }
+function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
+function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } showScreen("room"); showView("board"); }
 function goLobby(){ closeDrawer(); showScreen("lobby"); }
 
 /* ---------------- Views ---------------- */
 function showView(v){
   currentView = v;
-  ["Board","Week","Calendar","Archive"].forEach(x=>document.getElementById("btn"+x).classList.toggle("active", x.toLowerCase()===v));
+  ["Board","Calendar","Archive"].forEach(x=>document.getElementById("btn"+x).classList.toggle("active", x.toLowerCase()===v));
   document.getElementById("viewBoard").classList.toggle("hidden", v!=="board");
-  document.getElementById("viewWeek").classList.toggle("hidden", v!=="week");
   document.getElementById("viewCalendar").classList.toggle("hidden", v!=="calendar");
   document.getElementById("viewArchive").classList.toggle("hidden", v!=="archive");
   render();
 }
 function render(){
   if(currentView==="board") renderBoard();
-  if(currentView==="week") renderWeek();
   if(currentView==="calendar") renderCalendar();
   if(currentView==="archive") renderArchive();
 }
@@ -780,38 +783,10 @@ function mondayOf(offset){
   const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay()+6)%7) + offset*7);
   return monday;
 }
-function shiftWeek(n){ weekOffset = n===0 ? 0 : weekOffset + n; renderWeek(); }
 function crewHours(crewStr, installer){
   if(!crewStr) return false;
   return crewStr.split("+").map(s=>s.trim()).some(p=>p.toLowerCase().startsWith(installer.toLowerCase()));
 }
-function renderWeek(){
-  const mon = mondayOf(weekOffset);
-  const days = [...Array(7)].map((_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
-  const iso = d=>d.toISOString().slice(0,10);
-  document.getElementById("weekLabel").textContent = "Week of " + mon.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
-  const todayIso = iso(new Date());
-  document.getElementById("weekGrid").innerHTML = days.map(d=>{
-    const di = iso(d);
-    const jobs = requests.filter(r=>!r.archived && normStatus(r.status)==="scheduled" && r.agreed_date===di);
-    const loads = {};
-    INSTALLERS.forEach(n=>loads[n]=0);
-    let eliHeavy = 0;
-    jobs.forEach(r=>{ INSTALLERS.forEach(n=>{ if(crewHours(r.agreed_crew,n)) loads[n]+= (parseFloat(r.hours)||0); }); if(r.heavy && crewHours(r.agreed_crew,"Eli")) eliHeavy++; });
-    const loadLines = INSTALLERS.filter(n=>loads[n]>0).map(n=>{
-      const over = loads[n] > 8;
-      return `<div class="${over?"loadwarn":""}">${n}: ${loads[n]} hrs${over?" — over 8":""}</div>`;
-    }).join("");
-    const heavyLine = eliHeavy ? `<div class="loadwarn">⚠ ${eliHeavy} heavy-labor job${eliHeavy>1?"s":""} on Eli</div>` : "";
-    return `<div class="day ${di===todayIso?"today":""}">
-      <div class="dow">${d.toLocaleDateString("en-US",{weekday:"long"}).toUpperCase()}</div>
-      <h4>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</h4>
-      ${jobs.length?jobs.map(r=>`<div class="jobitem"><b>${esc(r.job_number)}</b> ${esc(r.customer)}<br><span class="muted">${esc(r.agreed_crew||"")} • ${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.heavy?" • HEAVY":""}${r.type&&r.type!=="install"?" • "+typeMeta(r.type).label:""}</span></div>`).join(""):`<div class="muted" style="padding-top:8px">No installs</div>`}
-      ${loadLines||heavyLine?`<div class="loads">${loadLines}${heavyLine}</div>`:""}
-    </div>`;
-  }).join("");
-}
-
 /* ---------------- Install calendar (from the Install Tracker) ---------------- */
 function crewClass(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "cc-both"; if(e) return "cc-eli"; if(g) return "cc-george"; return "cc-other"; }
 function crewLabel(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "Eli + George"; if(e) return "Eli"; if(g) return "George"; return t.crew || "Unassigned"; }
@@ -838,12 +813,14 @@ function dateFieldHTML(id, val){
   return `<span class="datewrap"><input type="date" id="${id}" value="${val||""}"><button type="button" class="calbtn" title="Pick a date" onclick="var i=document.getElementById('${id}'); if(i.showPicker) i.showPicker(); else i.focus();">\u{1F4C5}</button></span>`;
 }
 /* Weather (Open-Meteo, Charlotte NC) — icon + high/low °F for each calendar day */
-async function loadWeather(){
-  if(wxLoaded) return; wxLoaded = true;
+async function loadWeather(force){
+  if(!force && wxFetchedAt && (Date.now() - wxFetchedAt) < 15*60*1000) return;
   try{
     const j = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=35.2271&longitude=-80.8431&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=16")).json();
     const d = j.daily||{};
-    (d.time||[]).forEach((t,i)=>{ wxByDate[t] = {code:d.weather_code[i], hi:Math.round(d.temperature_2m_max[i]), lo:Math.round(d.temperature_2m_min[i])}; });
+    const fresh = {};
+    (d.time||[]).forEach((t,i)=>{ fresh[t] = {code:d.weather_code[i], hi:Math.round(d.temperature_2m_max[i]), lo:Math.round(d.temperature_2m_min[i])}; });
+    wxByDate = fresh; wxFetchedAt = Date.now();
     if(currentView==="calendar") renderCalendar();
     const ts = document.getElementById("screenTracker");
     if(ts && !ts.classList.contains("hidden")) renderTracker();
@@ -1626,7 +1603,7 @@ function pmStatusLabel(id){ return PM_STATUS_LABELS[id] || id || "New"; }
 function pmNormStatus(s){ return PM_STATUS_LABELS[s] ? s : "new"; }
 const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
 
-function enterPm(){ showScreen("pm"); showPmView(pmView); }
+function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } showScreen("pm"); showPmView(pmView); }
 function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
 function showPmView(v){
   pmView = v;
@@ -2492,6 +2469,109 @@ function renderOrder(){
 }
 
 /* ---------------- Actor / auth ---------------- */
+
+const ALL_ROOMS = ["scheduling","tracker","pm","catalog"];
+const ROOM_DEFS = [ ["scheduling","Planning & Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","FASTSIGNS Catalog"] ];
+function myEmail(){ return (SHARED && session && session.user) ? (session.user.email||"").toLowerCase() : ""; }
+function myUserRow(){ const e = myEmail(); if(!e) return null; return appUsers.find(u=>(u.email||"").toLowerCase()===e) || null; }
+function myRole(){
+  if(!SHARED) return actor === "Hannah" ? "admin" : "standard";
+  const row = myUserRow();
+  if(row){ if(row.active === false) return "none"; return row.role === "admin" ? "admin" : "standard"; }
+  return myEmail() === "hannah.ewing@fastsigns.com" ? "admin" : "standard";
+}
+function myRooms(){
+  if(myRole() === "admin") return ALL_ROOMS.slice();
+  if(myRole() === "none") return [];
+  const row = myUserRow();
+  if(row && row.rooms) return row.rooms.split(",").map(s=>s.trim()).filter(Boolean);
+  return ["scheduling","tracker"];
+}
+function canRoom(k){ return myRooms().includes(k); }
+function isAdmin(){ return myRole() === "admin"; }
+function applyAccess(){
+  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", pm:"roomCardPm", catalog:"roomCardCatalog" };
+  for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
+  const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
+}
+function enterAdmin(){ if(!isAdmin()){ toast("The Admin Console is Super Admin only."); return; } showScreen("admin"); renderAdmin(); }
+function auId(email){ return btoa(email).replace(/[^a-zA-Z0-9]/g,""); }
+function roomChecksHTML(prefix, rooms, disabled){
+  return ROOM_DEFS.map(([k,label])=>`<label style="display:inline-block;margin:2px 10px 2px 0"><input type="checkbox" id="${prefix}${k}" ${rooms.includes(k)?"checked":""} ${disabled?"disabled":""}> ${label}</label>`).join("");
+}
+function renderAdmin(){
+  const el = document.getElementById("adminMain"); if(!el) return;
+  const rows = appUsers.slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+  const userRows = rows.length ? rows.map(u=>{
+    const idk = auId(u.email);
+    const rooms = (u.rooms||"").split(",").map(s=>s.trim()).filter(Boolean);
+    return `<div class="kv" style="margin-bottom:10px">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <input id="aun_${idk}" value="${esc(u.display_name||"")}" placeholder="Display name" style="min-width:150px">
+        <b>${esc(u.email)}</b>
+        <select id="aur_${idk}"><option value="standard" ${u.role!=="admin"?"selected":""}>Standard</option><option value="admin" ${u.role==="admin"?"selected":""}>Super Admin</option></select>
+        <label><input type="checkbox" id="aua_${idk}" ${u.active!==false?"checked":""}> Active</label>
+      </div>
+      <div style="margin-top:6px">${roomChecksHTML("auc_"+idk+"_", u.role==="admin" ? ALL_ROOMS : rooms, u.role==="admin")}${u.role==="admin" ? `<span class="muted">Super Admins see every room.</span>` : ""}</div>
+      <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminSaveUser('${esc(u.email)}')">Save</button>${u.email.toLowerCase()!==myEmail() ? `<button class="small" onclick="adminDeleteUser('${esc(u.email)}')">Remove</button>` : `<span class="muted">This is you.</span>`}</div>
+    </div>`;
+  }).join("") : `<div class="muted">No users loaded yet.</div>`;
+  const gq = guideRequests.filter(g=>g.status==="queued"||g.status==="building").length;
+  const sq = stageRequests.filter(g=>g.status==="queued"||g.status==="building").length;
+  const failed = guideRequests.filter(g=>g.status==="failed").map(g=>["Install guide", g]).concat(stageRequests.filter(g=>g.status==="failed").map(g=>["Parts list", g]));
+  el.innerHTML = `
+    <h3 style="margin-top:4px">USERS &amp; PERMISSIONS</h3>
+    <p class="muted" style="margin-top:0">Standard users see only the rooms checked for them. Super Admins see everything, including this console. Changes apply on that user's next refresh.</p>
+    ${userRows}
+    <h4 style="margin:16px 0 6px">ADD A USER</h4>
+    <div class="kv">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option></select></div>
+      <div style="margin-top:6px">${roomChecksHTML("anu_room_", ["scheduling","tracker"], false)}</div>
+      <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminAddUser()">Add user</button><span class="muted">Adding a user here sets their role and rooms — no email is sent. They sign in from the app's sign-in screen with their email link.</span></div>
+    </div>
+    <h3 style="margin-top:22px">BUILD QUEUES</h3>
+    <div class="kv">
+      <div>Install guides waiting: <b>${gq}</b> &nbsp;•&nbsp; Parts lists waiting: <b>${sq}</b></div>
+      ${failed.length ? `<div style="margin-top:8px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="muted" style="margin-top:6px">No failed builds.</div>`}
+    </div>
+    <h3 style="margin-top:22px">APP TOOLS</h3>
+    <div class="kv">
+      <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button><span class="muted">Reloads every room and re-scans the forecast (16 days out — as far as it goes).</span></div>
+      <div class="muted" style="margin-top:8px">On the board right now: ${requests.length} scheduling requests • ${pmProjects.length} projects • ${trackerRows.length} tracker rows. Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run on their own schedules during business hours.</div>
+    </div>`;
+}
+async function adminSaveUser(email){
+  const row = appUsers.find(u=>u.email===email); if(!row) return;
+  const idk = auId(email);
+  const name = document.getElementById("aun_"+idk).value.trim();
+  const role = document.getElementById("aur_"+idk).value;
+  const active = document.getElementById("aua_"+idk).checked;
+  let rooms = role === "admin" ? ALL_ROOMS.slice() : ROOM_DEFS.map(([k])=>k).filter(k=>{ const c = document.getElementById("auc_"+idk+"_"+k); return c && c.checked; });
+  const patch = { display_name: name, role, rooms: rooms.join(","), active };
+  if(SHARED){ const { error } = await sb.from("app_users").update(patch).eq("email", email); if(error){ toast("Save failed: " + error.message); return; } }
+  Object.assign(row, patch);
+  applyAccess(); renderAdmin(); toast("Saved " + email);
+}
+async function adminDeleteUser(email){
+  if(email.toLowerCase() === myEmail()){ toast("You can't remove your own account here."); return; }
+  if(!confirm("Remove " + email + " from the user list? If they sign in again they fall back to standard access (Planning & Scheduling + Tracker only). To lock someone out instead, uncheck Active and Save.")) return;
+  if(SHARED){ const { error } = await sb.from("app_users").delete().eq("email", email); if(error){ toast("Remove failed: " + error.message); return; } }
+  appUsers = appUsers.filter(u=>u.email!==email);
+  renderAdmin(); toast("Removed " + email);
+}
+async function adminAddUser(){
+  const name = document.getElementById("anu_name").value.trim();
+  const email = document.getElementById("anu_email").value.trim().toLowerCase();
+  const role = document.getElementById("anu_role").value;
+  if(!email || !email.includes("@")){ toast("Enter a valid email address."); return; }
+  if(appUsers.some(u=>(u.email||"").toLowerCase()===email)){ toast("That user is already in the list."); return; }
+  const rooms = role === "admin" ? ALL_ROOMS.slice() : ROOM_DEFS.map(([k])=>k).filter(k=>{ const c = document.getElementById("anu_room_"+k); return c && c.checked; });
+  const row = { email, display_name: name || email, role, rooms: rooms.join(","), active: true, created_at: new Date().toISOString() };
+  if(SHARED){ const { error } = await sb.from("app_users").insert(row); if(error){ toast("Add failed: " + error.message); return; } }
+  appUsers.push(row);
+  renderAdmin(); toast("Added " + email + " — they can sign in with the email link.");
+}
+
 function setActor(a){
   actor = a; localStorage.setItem("sched_actor", a);
   paintActor(); if(openId) renderDrawer();
@@ -2504,14 +2584,12 @@ function paintActor(){
 function actorFromEmail(email){
   const e = (email||"").toLowerCase();
   if(e.includes("jordan") || e.includes("blake")) return "Jordan";
+  if(e.includes("zapata")) return "Ann";
   if(e.includes("hanimazing")) return "Hannah (personal)";
   if(e.includes("hannah") || e.includes("ewing")) return "Hannah";
   return email;
 }
-function isEditor(){
-  if(SHARED && session) return (session.user.email||"").toLowerCase() === "hannah.ewing@fastsigns.com";
-  return actor === "Hannah";
-}
+function isEditor(){ return isAdmin(); }
 function sideOf(a){ return a === "Hannah" ? "H" : "J"; }
 async function sendMagicLink(){
   const email = document.getElementById("signinEmail").value.trim();
@@ -2528,7 +2606,7 @@ async function init(){
     document.getElementById("modeBadge").textContent = "DEMO MODE — saved on this device only";
     loadData(); showScreen("lobby"); return;
   }
-  document.getElementById("modeBadge").textContent = "SHARED MODE — Hannah + Jordan";
+  document.getElementById("modeBadge").textContent = "SHARED MODE — live data";
   document.getElementById("modeBadge").classList.add("shared");
   document.getElementById("actorWrap").style.display = "none";
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
