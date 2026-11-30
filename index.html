@@ -532,6 +532,7 @@ let sb = null, session = null;
 let weekOffset = 0, currentView = "board", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
+let guideRequests = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
@@ -609,6 +610,8 @@ async function loadData(){
   const { data: ims } = await sb.from("pm_images").select("*").order("created_at",{ascending:true});
   const { data: locs } = await sb.from("pm_locations").select("*").order("sort",{ascending:true});
   const { data: ords } = await sb.from("pm_orders").select("*").order("created_at",{ascending:true});
+  const { data: grs } = await sb.from("guide_requests").select("*").order("created_at",{ascending:true});
+  guideRequests = grs||[];
   const { data: tinst } = await sb.from("tracker_installs").select("*").order("install_date",{ascending:true});
   trackerInstalls = tinst||[];
   const { data: trows } = await sb.from("tracker_rows").select("*").order("row_index",{ascending:true});
@@ -1829,6 +1832,35 @@ function fmtDT(iso){
   const d = new Date(iso);
   return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " " + d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 }
+function latestGuideReq(projectId){
+  const list = guideRequests.filter(g=>g.project_id===projectId).sort((a,b)=>(a.created_at||"")<(b.created_at||"")?1:-1);
+  return list[0] || null;
+}
+function guideBlockHTML(p, ed){
+  const g = latestGuideReq(p.id);
+  let inner = "";
+  if(g && (g.status==="queued" || g.status==="building")){
+    inner = `<span class="muted">Install guide requested ${g.requested_by ? "by " + esc(g.requested_by) : ""} — building from this page's files. You'll get a message here when it's ready.</span>`;
+  } else if(g && g.status==="done" && g.guide_url){
+    inner = `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="primary">View Install Guide</button></a>${ed && !p.archived ? ` <button onclick="pmRequestGuide('${p.id}')">Regenerate</button>` : ""}`;
+  } else {
+    if(g && g.status==="failed") inner = `<span class="muted">The last guide build didn't finish${g.note ? " — " + esc(g.note) : ""}.</span> `;
+    inner += (ed && !p.archived) ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's CoreBridge + CompanyCam files.</span>` : `<span class="muted">No install guide yet.</span>`;
+  }
+  return `<h3 style="margin-top:16px">INSTALL GUIDE</h3><div class="row">${inner}</div>`;
+}
+async function pmRequestGuide(projectId){
+  if(!isEditor()) return;
+  const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
+  const ord = pmOrders.find(o=>o.project_id===p.id && !o.location_id) || pmOrders.find(o=>o.project_id===p.id);
+  const row = { id: uid(), project_id: p.id, order_number: (ord && ord.order_number) || p.job_number || "", customer: p.customer || p.title || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: nowISO(), finished_at: null };
+  if(!SHARED){ guideRequests.push(row); renderProject(); toast("Install guide requested"); return; }
+  const { error } = await sb.from("guide_requests").insert(row);
+  if(error){ toast("Request failed: " + error.message); return; }
+  guideRequests.push(row);
+  renderProject();
+  toast("Install guide requested — building from this page's files");
+}
 function renderProject(){
   const wrap = document.getElementById("projectProfile"); if(!wrap) return;
   const p = pmProjects.find(x=>x.id===openProjectId);
@@ -1873,6 +1905,7 @@ function renderProject(){
       ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Job Files (WO + proofs)</button></a>` : ""}
       ${!p.companycam_url && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — add them with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
+    ${guideBlockHTML(p, ed)}
     <h3 style="margin-top:16px">PROJECT ORDERS</h3>
     ${pOrders.length ? `<div class="locgrid">${pOrders.map(pmOrderCardHTML).join("")}</div>` : `<div class="muted">No project-level orders yet${p.job_number ? " — one is created automatically from the job #, and the CoreBridge scan fills in its work order &amp; proofs" : ""}. Orders for a specific site live on that location below.</div>`}
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px"><input type="text" id="pmProjOrdNum" placeholder="Order # (e.g. I-CH-95448)" style="max-width:220px"><input type="text" id="pmProjOrdTitle" placeholder="Title (optional)"><button class="primary" onclick="pmAddProjectOrder()">+ Add order</button></div>` : ""}
