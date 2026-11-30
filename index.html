@@ -987,6 +987,19 @@ function renderTracker(){
     ${groups[k].map(trkRowHTML).join("")}</div>`).join("")
     : `<div class="empty">Nothing else on the tracker right now.</div>`;
 }
+function trkLinksHTML(r){
+  const core = digitRuns(r.order_number)[0] || "";
+  if(!core) return "";
+  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
+  const card = requests.find(x=>digitRuns(x.job_number).includes(core) && !x.archived);
+  const jf = (ord && ord.jobfiles_url) || (card && card.guide_url) || "";
+  const cc = (ord && ord.companycam_url) || (card && card.companycam_url) || "";
+  const pills = [
+    jf ? `<a href="${esc(jf)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill guide">JOB FILES</span></a>` : "",
+    cc ? `<a href="${esc(cc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill ccam">COMPANYCAM</span></a>` : ""
+  ].filter(Boolean).join(" ");
+  return pills ? `<div style="margin-top:5px">${pills}</div>` : "";
+}
 function trkRowHTML(r){
   const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
   return `<div class="trkcard">
@@ -994,6 +1007,7 @@ function trkRowHTML(r){
     ${meta?`<div class="muted">${meta}</div>`:""}
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
     ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:3px">${esc(String(r.scope).slice(0,300))}${String(r.scope).length>300?"\u2026":""}</div>`:""}
+    ${trkLinksHTML(r)}
   </div>`;
 }
 
@@ -1738,6 +1752,7 @@ function renderProject(){
   const imgs = pmImages.filter(x=>x.project_id===p.id);
   const locs = pmLocations.filter(x=>x.project_id===p.id);
   const pOrders = pmOrders.filter(o=>o.project_id===p.id && !o.location_id);
+  const pJobFiles = (pmOrders.find(o=>o.project_id===p.id && o.jobfiles_url)||{}).jobfiles_url || "";
   wrap.innerHTML = `
   <div class="psec">
     ${pmCoverHTML(p, "projcover")}
@@ -1759,7 +1774,8 @@ function renderProject(){
     <div class="row">
       ${p.companycam_url ? `<a href="${esc(p.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
-      ${!p.companycam_url && !p.corebridge_url ? `<span class="muted">No CompanyCam or CoreBridge link yet${ed ? " — add them with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Job Files (WO + proofs)</button></a>` : ""}
+      ${!p.companycam_url && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — add them with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
     <h3 style="margin-top:16px">PROJECT ORDERS</h3>
     ${pOrders.length ? `<div class="locgrid">${pOrders.map(pmOrderCardHTML).join("")}</div>` : `<div class="muted">No project-level orders yet${p.job_number ? " — one is created automatically from the job #, and the CoreBridge scan fills in its work order &amp; proofs" : ""}. Orders for a specific site live on that location below.</div>`}
