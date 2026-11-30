@@ -190,7 +190,7 @@
   .roombanner .rtitle{font-weight:700;color:var(--navy);letter-spacing:.5px;font-size:14.5px}
   .roombanner .rsub{font-size:12px;color:var(--grey)}
   .psec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(10,37,64,.07)}
-  .psec h3{margin:0 0 12px;color:var(--navy);font-size:13px;letter-spacing:.6px}
+  .psec h3{margin:0 0 12px;color:var(--ink);font-size:15px;letter-spacing:0}
   .profilewrap{max-width:920px;margin:0 auto}
   .imggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .imggrid figure{margin:0}
@@ -254,8 +254,8 @@
     <div style="text-align:right;max-width:900px;margin:0 auto"><button class="ghost" onclick="signOut()">Sign out</button></div>
     <div class="rooms">
       <div class="roomcard live" onclick="enterRoom()">
-        <div class="rname">Scheduling</div>
-        <div class="rdesc">Install scheduling — requests, date proposals and decisions between Hannah Ewing and Jordan Blake.</div>
+        <div class="rname">Planning & Scheduling</div>
+        <div class="rdesc">Install planning & scheduling — requests, date proposals and decisions between Hannah Ewing and Jordan Blake.</div>
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" onclick="enterTracker()">
@@ -281,7 +281,7 @@
 <div class="roombanner">
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
-    <div class="rtitle">SCHEDULING</div>
+    <div class="rtitle">PLANNING & SCHEDULING</div>
     <div class="rsub">Install requests, date proposals &amp; decisions — Hannah Ewing &amp; Jordan Blake</div>
   </div>
 </div>
@@ -648,7 +648,7 @@ async function ensurePmProject(r){
   const proj = { id: uid(), title: r.customer || r.job_number || "Project", customer: r.customer||"",
     job_number: r.job_number||"", address: r.address||"", status: "new", archived: false,
     created_at: nowISO(), updated_at: nowISO() };
-  const lines = ["Created automatically from Scheduling when this job was scheduled" +
+  const lines = ["Created automatically from Planning & Scheduling when this job was scheduled" +
     (r.agreed_date ? " for " + fmtDate(r.agreed_date) : "") + (r.agreed_crew ? " — crew: " + r.agreed_crew : "") + "."];
   if(r.scope) lines.push("Scope: " + r.scope);
   const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • ");
@@ -928,7 +928,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Planning & Scheduling \u2192</button></div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
@@ -936,7 +936,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Planning & Scheduling \u2192</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -1002,7 +1002,7 @@ function trkLinksHTML(r){
 }
 function trkRowHTML(r){
   const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
-  return `<div class="trkcard">
+  return `<div class="trkcard" style="cursor:pointer" onclick="openJobByOrder('${esc(r.order_number||"")}')">
     <div><b>${esc(r.order_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""} <span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}</div>
     ${meta?`<div class="muted">${meta}</div>`:""}
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
@@ -1061,7 +1061,69 @@ function openCalJob(idx){
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        ${card?`<button class="primary" onclick="closeCalJob();showView('board');openDrawer('${card.id}')">Open in Scheduling →</button>`:""}
+        ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Planning & Scheduling →</button>`:""}
+        ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
+      </div>
+    </div></div>`;
+}
+
+/* ---------------- Unified job pop-out (Tracker rows) ---------------- */
+function openJobByOrder(orderNumber){
+  const core = digitRuns(orderNumber)[0] || "";
+  if(core){
+    const card = requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived);
+    if(card){ openDrawer(card.id); return; }
+    const ti = trackerInstalls.findIndex(t=>digitRuns(t.order_number).includes(core));
+    if(ti>=0){ openCalJob(ti); return; }
+  }
+  const row = trackerRows.find(r=>(r.order_number||"")===orderNumber) || (core ? trackerRows.find(r=>digitRuns(r.order_number).includes(core)) : null);
+  if(row) openRowJob(row);
+}
+function openRowJob(r){
+  const core = digitRuns(r.order_number)[0] || "";
+  const proj = core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null;
+  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
+  const imgs = proj ? pmImages.filter(i=>i.project_id===proj.id) : [];
+  const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+  const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
+  const imgHTML = imgs.slice(0,24).map(im=>{
+    if(fileKind(im.name, im.url)==="image") return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>`;
+    return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
+  }).join("");
+  const dstr = r.install_date ? new Date(r.install_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) : "";
+  document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
+    <div class="calmodal">
+      <div class="calmhead">
+        <div><div class="job" style="font-size:19px">${esc(r.order_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""}</div></div>
+        <button class="small" onclick="closeCalJob()">✕ Close</button>
+      </div>
+      <div style="margin:8px 0 2px">${dstr?`<b>${dstr}</b> `:""}<span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}${r.priority?` <span class="pill">Priority: ${esc(r.priority)}</span>`:""}</div>
+      <div class="calkv">
+        ${kv("CREW", esc(r.crew||""))}
+        ${kv("HOURS", r.hours!=null ? esc(r.hours) : "")}
+        ${kv("PRODUCT (TRACKER)", esc(r.product_status||""))}
+        ${kv("SITE", esc(r.site_status||""))}
+        ${kv("REP", esc(r.rep||""))}
+        ${kv("ADDRESS", esc(r.address||""))}
+        ${kv("CB DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
+        ${kv("DATE NOTE", esc(r.date_text||""))}
+      </div>
+      ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(String(r.scope).slice(0,900))}${String(r.scope).length>900?"…":""}</div>`:""}
+      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">CoreBridge</h4>
+        <div class="calkv">
+          ${kv("ORDER STATUS", esc(ord.cb_status||""))}
+          ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
+          ${kv("ORDER TOTAL", money(ord.total))}
+          ${kv("BALANCE", money(ord.balance))}
+          ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
+        </div>
+        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(p.name||"")}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
+          ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
+        </div></div>`:""}
+      ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
       </div>
     </div></div>`;
@@ -1079,8 +1141,8 @@ function renderArchive(){
 }
 
 /* ---------------- Drawer (the documented record) ---------------- */
-function openDrawer(id){ openId = id; editOpen = false; renderDrawer(); document.getElementById("overlay").classList.add("open"); document.getElementById("drawer").classList.add("open"); }
-function closeDrawer(){ openId = null; editOpen = false; cbEditOpen = false; guideEditOpen = false; ccamEditOpen = false; document.getElementById("overlay").classList.remove("open"); document.getElementById("drawer").classList.remove("open"); }
+function openDrawer(id){ openId = id; editOpen = false; guideEditOpen = false; ccamEditOpen = false; cbEditOpen = false; renderDrawer(); }
+function closeDrawer(){ openId = null; editOpen = false; cbEditOpen = false; guideEditOpen = false; ccamEditOpen = false; closeCalJob(); }
 function toggleEdit(){ editOpen = !editOpen; renderDrawer(); }
 async function deleteRequest(){
   if(!isEditor()) return;
@@ -1108,7 +1170,7 @@ function renderDrawer(){
   const isH = isEditor(), isJ = !isH;
   let actions = "";
   if(r.archived){
-    actions = `<div class="actions"><h4>ARCHIVED</h4><div class="muted">This card is in the Archive.</div>
+    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ARCHIVED</h4><div class="muted">This card is in the Archive.</div>
       <div class="row" style="margin-top:10px"><button onclick="unarchive('${r.id}')">Back to board</button></div></div>`;
   } else {
     let inner = "";
@@ -1140,31 +1202,61 @@ function renderDrawer(){
     }
     inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addNote()">Add note</button></div>`;
-    actions = `<div class="actions"><h4>ACTIONS — acting as ${esc(actor).toUpperCase()}</h4>${inner}</div>`;
+    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS — ACTING AS ${esc(actor).toUpperCase()}</h4>${inner}</div>`;
   }
-  document.getElementById("drawer").innerHTML = `
-    <div class="dhead"><div><h2>${esc(r.job_number||"—")} — ${esc(r.customer||"")}</h2>
-      <div class="sub">${esc(r.address||"")} • ${typeMeta(r.type).label}</div></div>
-      ${isH ? `<span style="display:flex;gap:8px">${!r.archived ? `<button class="editicon" onclick="toggleEdit()" title="Edit details">✎</button>` : ""}<button class="editicon del" onclick="deleteRequest()" title="Remove — delete this request">✕</button></span>` : ""}
-    </div>
-    <div class="dbody">
-      ${r.cover_url ? `<img class="drawercover" src="${esc(r.cover_url)}" alt="">` : ""}
-${isH && !r.archived && editOpen ? editFieldsHTML(r) : `<dl class="kv">
-        <dt>STATUS</dt><dd><b>${esc(statusLabel(normStatus(r.status)))}</b>${r.archived?" (archived)":""}</dd>
-        <dt>SCOPE</dt><dd>${esc(r.scope||"\u2014")}</dd>
-        <dt>HOURS</dt><dd>${r.hours!=null&&r.hours!==""?esc(r.hours):"\u2014"}${r.heavy?' &nbsp;<span class="pill heavy">HEAVY LABOR</span>':""}</dd>
-        <dt>CREW ASK</dt><dd>${esc(r.crew_needed||"\u2014")}</dd>
-        <dt>SITE</dt><dd>${r.site_env?esc(r.site_env):"\u2014"}${r.digging?' &nbsp;<span class="pill dig">DIGGING REQUIRED</span>':""}</dd>
-        <dt>PRODUCT DUE DATE</dt><dd>${r.due_date?fmtDate(r.due_date):"\u2014"}</dd>
-        <dt>REQUESTED BY</dt><dd>${esc(r.requested_by||"\u2014")}</dd>
-        ${(r.contact_name||r.contact_phone||r.contact_email)?`<dt>CONTACT</dt><dd>${esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" \u2022 "))}</dd>`:""}
-        <dt>NOTES</dt><dd>${esc(r.notes||"\u2014")}</dd>
-        ${r.agreed_date?`<dt>SCHEDULED</dt><dd><b>${fmtDate(r.agreed_date)} \u2014 ${esc(r.agreed_crew||"")}</b></dd>`:""}
-      </dl>`}
-      ${guideSection(r)}
-      ${companycamSection(r)}
-      ${corebridgeSection(r)}
-      <h3 style="color:var(--navy);font-size:13px;letter-spacing:.5px;margin:4px 0 2px">SCHEDULING HISTORY — ON THE RECORD</h3>
+  const core = digitRuns(r.job_number)[0] || "";
+  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
+  const proj = r.pm_project_id ? pmProjects.find(p=>p.id===r.pm_project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
+  const imgs = proj ? pmImages.filter(i=>i.project_id===proj.id) : [];
+  const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+  const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
+  const imgHTML = imgs.slice(0,24).map(im=>{
+    if(fileKind(im.name, im.url)==="image") return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>`;
+    return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
+  }).join("");
+  let dateLine = "";
+  if(r.agreed_date && st==="scheduled") dateLine = `<div style="margin:6px 0 2px">✓ <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}</div>`;
+  else if(lp) dateLine = `<div style="margin:6px 0 2px">${lp.type==="countered"?"Countered: ":"Proposed: "}<b>${fmtDate(lp.date)}</b>${lp.crew?" — "+esc(lp.crew):""} <span class="muted">(by ${esc(lp.actor)})</span></div>`;
+  document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeDrawer()">
+    <div class="calmodal">
+      <div class="calmhead">
+        <div><div class="job" style="font-size:19px">${esc(r.job_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}</div></div>
+        <span style="display:flex;gap:8px;align-items:flex-start">${isH ? `<button class="small" onclick="toggleEdit()">✎ Edit</button><button class="small" onclick="deleteRequest()">✕ Delete</button>` : ""}<button class="small" onclick="closeDrawer()">✕ Close</button></span>
+      </div>
+      <div style="margin:8px 0 2px"><span class="pill">${esc(statusLabel(st))}${r.archived?" — ARCHIVED":""}</span> <span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span>${r.heavy?` <span class="pill heavy">HEAVY LABOR</span>`:""}${r.site_env?` <span class="pill env">${esc(r.site_env.toUpperCase())}</span>`:""}${r.digging?` <span class="pill dig">DIGGING</span>`:""}</div>
+      ${dateLine}
+      ${r.cover_url ? `<img class="drawercover" src="${esc(r.cover_url)}" alt="" style="margin-top:8px">` : ""}
+      ${isH && !r.archived && editOpen ? editFieldsHTML(r) : `
+      <div class="calkv">
+        ${kv("ADDRESS", esc(r.address||""))}
+        ${kv("HOURS", r.hours!=null&&r.hours!=="" ? esc(r.hours) : "")}
+        ${kv("CREW ASK", esc(r.crew_needed||""))}
+        ${kv("PRODUCT DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
+        ${kv("REQUESTED BY", esc(r.requested_by||""))}
+        ${(r.contact_name||r.contact_phone||r.contact_email) ? kv("CONTACT", esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • "))) : ""}
+      </div>
+      ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(r.scope)}</div>`:""}
+      ${r.notes?`<div style="margin:6px 0"><b>Notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.notes)}</span></div>`:""}`}
+      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">CoreBridge</h4>
+        <div class="calkv">
+          ${kv("ORDER STATUS", esc(ord.cb_status||""))}
+          ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
+          ${kv("ORDER TOTAL", money(ord.total))}
+          ${kv("BALANCE", money(ord.balance))}
+          ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
+        </div>
+        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(p.name||"")}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
+      </div>`:""}
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:"")}
+        ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
+        ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
+        ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
+      </div>
+      ${isH && !r.archived ? guideSection(r) + companycamSection(r) + corebridgeSection(r) : ""}
+      ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
+      ${actions}
+      <h4 style="margin:16px 0 4px">History — on the record</h4>
       <div class="thread">${evs.map(e=>`
         <div class="event ${e.type}">
           <span class="who ${e.actor==="Hannah"?"hannah":(e.actor==="Jordan"||e.actor==="Hannah (personal)")?"jordan":"system"}">${esc(e.actor)}</span>
@@ -1174,9 +1266,7 @@ ${isH && !r.archived && editOpen ? editFieldsHTML(r) : `<dl class="kv">
           ${e.body?`<div class="body">${esc(e.body)}</div>`:""}
         </div>`).join("")}
       </div>
-      ${actions}
-      <div style="margin-top:16px"><button class="ghost" onclick="closeDrawer()">← Back to board</button></div>
-    </div>`;
+    </div></div>`;
 }
 function proposeForm(title, btn){
   return `<label>${title}</label>
@@ -1249,7 +1339,7 @@ function guideSection(r){
   } else {
     inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Job Files folder</button></div>`;
   }
-  return `<div class="actions"><h4>JOB FILES</h4>${inner}</div>`;
+  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">JOB FILES</h4>${inner}</div>`;
 }
 function toggleGuideEdit(){ guideEditOpen = !guideEditOpen; renderDrawer(); }
 async function attachGuide(){
@@ -1292,7 +1382,7 @@ function companycamSection(r){
       <input type="text" id="cName" placeholder="e.g. 96917 PowerGrid">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCompanycam()">Link project</button></div>`;
   }
-  return `<div class="actions"><h4>COMPANYCAM</h4>${inner}</div>`;
+  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COMPANYCAM</h4>${inner}</div>`;
 }
 function toggleCcamEdit(){ ccamEditOpen = !ccamEditOpen; renderDrawer(); }
 async function attachCompanycam(){
@@ -1331,7 +1421,7 @@ function corebridgeSection(r){
       <input type="text" id="cbUrl" placeholder="Paste the CoreBridge order link">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCorebridge()">Link order</button></div>`;
   }
-  return `<div class="actions"><h4>COREBRIDGE</h4>${inner}</div>`;
+  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COREBRIDGE</h4>${inner}</div>`;
 }
 function toggleCbEdit(){ cbEditOpen = !cbEditOpen; renderDrawer(); }
 async function attachCorebridge(){
@@ -1375,7 +1465,7 @@ async function setStatus(id, value){
   if(!isEditor()) return;
   const r = requests.find(x=>x.id===id); if(!r) return;
   if(normStatus(r.status)===value) return;
-  const drawerOpen = document.getElementById("drawer").classList.contains("open") && openId===id;
+  const drawerOpen = openId===id && !!document.getElementById("calModal").innerHTML;
   const prevOpen = openId; openId = id;
   const ev = evBase("status"); ev.request_id = id;
   ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(value) + "." + (value==="closed" ? " Moved to the Archive." : "");
@@ -1758,9 +1848,16 @@ function renderProject(){
     ${pmCoverHTML(p, "projcover")}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div>
-        <h2 style="margin:0;color:var(--navy)">${esc(p.title||"Untitled project")}</h2>
+        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
+        <div class="calkv" style="margin-top:12px">
+          ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
+          ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
+          <div><div class="k">LOCATIONS</div><div class="v">${locs.length}</div></div>
+          <div><div class="k">ORDERS</div><div class="v">${pmOrders.filter(o=>o.project_id===p.id).length}</div></div>
+          <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(x=>x.project_id===p.id && x.status!=="done").length}</div></div>
+        </div>
       </div>
       ${ed ? `<span style="display:flex;gap:8px">${!p.archived ? `<button class="editicon" onclick="togglePmEdit()" title="Edit project">✎</button>` : ""}<button class="editicon del" onclick="pmDeleteProject()" title="Remove — delete this project">✕</button></span>` : ""}
     </div>
@@ -2058,9 +2155,15 @@ function renderLocation(){
   <div class="psec">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div>
-        <h2 style="margin:0;color:var(--navy)">${esc(l.name||"Location")}</h2>
+        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(l.name||"Location")}</h2>
         <div class="muted" style="margin-top:4px">${p ? esc(p.title||"") + (p.customer ? " • " + esc(p.customer) : "") : ""}${l.address ? "<br>" + esc(l.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(l.status))}</span></div>
+        <div class="calkv" style="margin-top:12px">
+          ${p ? `<div><div class="k">PROJECT</div><div class="v">${esc(p.title||"")}</div></div>` : ""}
+          ${l.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(l.address)}</div></div>` : ""}
+          <div><div class="k">ORDERS</div><div class="v">${orders.length}</div></div>
+          <div><div class="k">OPEN TO-DOS</div><div class="v">${todos.filter(x=>x.status!=="done").length}</div></div>
+        </div>
       </div>
       ${ed ? `<span style="display:flex;gap:8px"><button class="editicon" onclick="toggleLocEdit()" title="Edit location">✎</button><button class="editicon del" onclick="pmDeleteLocation()" title="Delete this location">✕</button></span>` : ""}
     </div>
@@ -2223,20 +2326,20 @@ function renderOrder(){
   <div class="psec">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div>
-        <h2 style="margin:0;color:var(--navy)">${esc(o.order_number||"Order")}</h2>
+        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(o.order_number||"Order")}</h2>
         <div class="muted" style="margin-top:4px">${esc(o.title||"")}${p ? "<br>" + esc(p.title||"") : ""}${l ? " • " + esc(l.name||"") : ""}</div>
         <div style="margin-top:8px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span>` : ""}</div>
       </div>
       ${ed ? `<span style="display:flex;gap:8px"><button class="editicon" onclick="toggleOrdEdit()" title="Edit order">✎</button><button class="editicon del" onclick="pmDeleteOrder()" title="Delete this order page">✕</button></span>` : ""}
     </div>
     ${ed && pmOrdEditOpen ? pmOrdEditForm(o) : ""}
-    <div class="kvgrid" style="margin-top:14px">
-      <div class="kv"><div class="k">COREBRIDGE STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
-      <div class="kv"><div class="k">TRACKER STATUS</div><div class="v">${esc(o.tracker_status||"—")}</div></div>
-      <div class="kv"><div class="k">PRODUCT DUE DATE</div><div class="v">${o.due_date ? fmtDate(o.due_date) : "—"}</div></div>
-      <div class="kv"><div class="k">ORDER TOTAL</div><div class="v">${fmtMoney(o.total)}</div></div>
-      <div class="kv"><div class="k">BALANCE DUE</div><div class="v">${fmtMoney(o.balance)}</div></div>
-      <div class="kv"><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
+    <div class="calkv" style="margin-top:14px">
+      <div><div class="k">COREBRIDGE STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
+      <div><div class="k">TRACKER STATUS</div><div class="v">${esc(o.tracker_status||"—")}</div></div>
+      <div><div class="k">PRODUCT DUE DATE</div><div class="v">${o.due_date ? fmtDate(o.due_date) : "—"}</div></div>
+      <div><div class="k">ORDER TOTAL</div><div class="v">${fmtMoney(o.total)}</div></div>
+      <div><div class="k">BALANCE DUE</div><div class="v">${fmtMoney(o.balance)}</div></div>
+      <div><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
     </div>
     <div class="row" style="margin-top:14px">
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
