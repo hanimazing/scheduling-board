@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Date Approval — FASTSIGNS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{ --navy:#12284B; --ink:#1c2733; --grey:#5b6b7c; --line:#d8dee6; --ok:#1E7B34; --bg:#f2f5f8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap{ max-width:560px; margin:0 auto; padding:18px 14px 40px; }
+  .brand{ background:var(--navy); color:#fff; border-radius:12px 12px 0 0; padding:16px 20px; }
+  .brand .t{ font-size:19px; font-weight:700; letter-spacing:.4px; }
+  .brand .s{ font-size:13px; opacity:.85; margin-top:2px; }
+  .card{ background:#fff; border:1px solid var(--line); border-top:none; border-radius:0 0 12px 12px; padding:18px 20px 20px; }
+  .job{ font-size:20px; font-weight:700; }
+  .cust{ font-size:15px; color:var(--grey); margin-bottom:10px; }
+  .kv{ display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin:10px 0; }
+  .kv .k{ font-size:11px; font-weight:700; letter-spacing:.6px; color:var(--grey); }
+  .kv .v{ font-size:14px; }
+  .scope{ white-space:pre-wrap; font-size:14px; background:var(--bg); border-radius:8px; padding:10px 12px; margin:10px 0; }
+  .prop{ border:2px solid var(--navy); border-radius:10px; padding:12px 14px; margin:14px 0; font-size:16px; }
+  .prop b{ color:var(--navy); }
+  button{ font-size:16px; font-weight:600; border-radius:9px; padding:13px 18px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; width:100%; }
+  button.primary{ background:var(--ok); border-color:var(--ok); color:#fff; }
+  button.navy{ background:var(--navy); border-color:var(--navy); color:#fff; }
+  button:disabled{ opacity:.55; cursor:default; }
+  .row{ margin-top:10px; }
+  label{ display:block; font-size:13px; font-weight:600; margin:12px 0 5px; }
+  input[type="date"], select, textarea{ width:100%; font-size:16px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  textarea{ min-height:84px; resize:vertical; }
+  .muted{ color:var(--grey); font-size:13px; }
+  .center{ text-align:center; padding:26px 10px; }
+  .big{ font-size:20px; font-weight:700; margin-bottom:6px; }
+  .hidden{ display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="t">FASTSIGNS — Install Scheduling</div>
+    <div class="s">A proposed install date needs your answer</div>
+  </div>
+  <div class="card">
+    <div id="loading" class="center"><div class="big">Loading…</div><div class="muted">Pulling up the job.</div></div>
+
+    <div id="notfound" class="center hidden">
+      <div class="big">This link isn't valid</div>
+      <div class="muted">The approval link may have expired or been replaced. Ask Hannah to send a fresh one.</div>
+    </div>
+
+    <div id="already" class="center hidden">
+      <div class="big">Already answered ✓</div>
+      <div class="muted" id="alreadyTxt">This request has already been answered.</div>
+    </div>
+
+    <div id="main" class="hidden">
+      <div class="job" id="fJob"></div>
+      <div class="cust" id="fCust"></div>
+      <div class="kv">
+        <div><div class="k">ADDRESS</div><div class="v" id="fAddr"></div></div>
+        <div><div class="k">PRODUCT DUE</div><div class="v" id="fDue"></div></div>
+        <div><div class="k">SITE CONTACT</div><div class="v" id="fContact"></div></div>
+        <div><div class="k">PROPOSED BY</div><div class="v" id="fProposer"></div></div>
+      </div>
+      <div class="scope" id="fScope"></div>
+      <div class="prop">Proposed install: <b id="fProp"></b></div>
+
+      <div id="approveBox">
+        <div class="row"><button class="primary" id="btnApprove">✓ Approve this date</button></div>
+        <div class="row"><button id="btnShowCounter">Counter with another date…</button></div>
+        <div class="muted" style="margin-top:10px">Approving schedules the job for this date and opens its project file.</div>
+      </div>
+
+      <div id="counterBox" class="hidden">
+        <label for="cDate">Counter date</label>
+        <input type="date" id="cDate">
+        <label for="cCrew">Crew</label>
+        <select id="cCrew">
+          <option value="">— pick crew —</option>
+          <option>George</option>
+          <option>Eli</option>
+          <option>Both</option>
+          <option>Zieber</option>
+          <option>Oliver</option>
+          <option>Other</option>
+        </select>
+        <label for="cComment">Comment for Hannah</label>
+        <textarea id="cComment" placeholder="Why this date — what's on the schedule, product readiness, customer timing"></textarea>
+        <div class="row"><button class="navy" id="btnCounter">Submit counter-proposal</button></div>
+        <div class="row"><button id="btnBack">← Back to approve</button></div>
+      </div>
+    </div>
+
+    <div id="done" class="center hidden">
+      <div class="big" id="doneTitle">Done ✓</div>
+      <div class="muted" id="doneTxt"></div>
+    </div>
+
+    <div id="err" class="center hidden">
+      <div class="big">Something went wrong</div>
+      <div class="muted" id="errTxt">Please try again, or let Hannah know.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://kozaqywyttgzwuckvsjm.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvemFxeXd5dHRnend1Y2t2c2ptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDgyMjcsImV4cCI6MjExMTEyNDIyN30.3CHC-whJz8HtD3xgaNvQ73WbA6WRZHlAFkUM_DyM83g";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const qs = new URLSearchParams(location.search);
+const token = qs.get("t") || "";
+const mode = qs.get("a") || "";
+let row = null;
+
+function show(id){
+  ["loading","notfound","already","main","done","err"].forEach(x=>{
+    document.getElementById(x).classList.toggle("hidden", x!==id);
+  });
+}
+function fmtDate(d){
+  if(!d) return "";
+  const dt = new Date(d + "T12:00:00");
+  return dt.toLocaleDateString("en-US", {weekday:"long", month:"long", day:"numeric", year:"numeric"});
+}
+function showErr(msg){ document.getElementById("errTxt").textContent = msg; show("err"); }
+
+async function load(){
+  if(!token){ show("notfound"); return; }
+  const { data, error } = await sb.rpc("get_approval", { p_token: token });
+  if(error){ showErr("Could not load the request: " + error.message); return; }
+  if(!data || !data.length){ show("notfound"); return; }
+  row = data[0];
+  if(row.status === "acted" || row.status === "applied"){
+    document.getElementById("alreadyTxt").textContent =
+      row.action === "approved"
+        ? "This date was approved: " + fmtDate(row.proposed_date) + (row.proposed_crew ? " — " + row.proposed_crew : "") + "."
+        : "A counter-proposal was sent: " + fmtDate(row.counter_date) + (row.counter_crew ? " — " + row.counter_crew : "") + ".";
+    show("already"); return;
+  }
+  document.getElementById("fJob").textContent = row.job_number || "—";
+  document.getElementById("fCust").textContent = row.customer || "";
+  document.getElementById("fAddr").textContent = row.address || "—";
+  document.getElementById("fDue").textContent = row.due_date ? fmtDate(row.due_date) : "—";
+  document.getElementById("fContact").textContent = row.contact || "—";
+  document.getElementById("fProposer").textContent = row.proposer || "—";
+  const sc = document.getElementById("fScope");
+  if(row.scope){ sc.textContent = row.scope; } else { sc.style.display = "none"; }
+  document.getElementById("fProp").textContent = fmtDate(row.proposed_date) + (row.proposed_crew ? " — " + row.proposed_crew : "");
+  document.getElementById("btnApprove").textContent = "✓ Approve " + fmtDate(row.proposed_date);
+  document.getElementById("cDate").value = row.proposed_date || "";
+  show("main");
+  if(mode === "counter") showCounter();
+}
+function showCounter(){
+  document.getElementById("approveBox").classList.add("hidden");
+  document.getElementById("counterBox").classList.remove("hidden");
+}
+function showApprove(){
+  document.getElementById("counterBox").classList.add("hidden");
+  document.getElementById("approveBox").classList.remove("hidden");
+}
+async function act(action, payload){
+  const btns = document.querySelectorAll("button");
+  btns.forEach(b=>b.disabled = true);
+  const args = Object.assign({ p_token: token, p_action: action, p_counter_date: null, p_counter_crew: "", p_comment: "" }, payload || {});
+  const { data, error } = await sb.rpc("act_approval", args);
+  if(error){ showErr("That didn't go through: " + error.message); return; }
+  if(data === "already_acted"){ show("already"); return; }
+  if(data !== "ok"){ showErr("That didn't go through (" + data + "). Please let Hannah know."); return; }
+  if(action === "approved"){
+    document.getElementById("doneTitle").textContent = "Approved ✓";
+    document.getElementById("doneTxt").textContent = (row.job_number || "The job") + " is scheduled for " + fmtDate(row.proposed_date) + (row.proposed_crew ? " with " + row.proposed_crew : "") + ". Hannah has been notified.";
+  } else {
+    document.getElementById("doneTitle").textContent = "Counter sent ✓";
+    document.getElementById("doneTxt").textContent = "Your counter-proposal (" + fmtDate(args.p_counter_date) + (args.p_counter_crew ? " — " + args.p_counter_crew : "") + ") went to Hannah for her answer.";
+  }
+  show("done");
+}
+document.getElementById("btnApprove").addEventListener("click", ()=>act("approved"));
+document.getElementById("btnShowCounter").addEventListener("click", showCounter);
+document.getElementById("btnBack").addEventListener("click", showApprove);
+document.getElementById("btnCounter").addEventListener("click", ()=>{
+  const d = document.getElementById("cDate").value;
+  if(!d){ alert("Pick a counter date first."); return; }
+  let crew = document.getElementById("cCrew").value;
+  if(crew === "Both") crew = "Eli + George";
+  act("countered", { p_counter_date: d, p_counter_crew: crew, p_comment: document.getElementById("cComment").value.trim() });
+});
+load();
+</script>
+</body>
+</html>

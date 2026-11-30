@@ -544,6 +544,7 @@ let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let stageRequests = [];
 let refreshRequests = [];
+let emailApprovals = [];
 let appUsers = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
@@ -642,6 +643,7 @@ async function loadData(){
   try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
+  try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
   const tinst = await fetchAll("tracker_installs", "install_date");
   trackerInstalls = tinst||[];
@@ -1199,6 +1201,34 @@ async function deleteRequest(){
   closeDrawer(); await loadData(); toast("Request deleted");
 }
 function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+const APPROVAL_TEST_MODE = true;
+const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
+function approvalForRequest(requestId){
+  const rows = emailApprovals.filter(a=>a.request_id===requestId);
+  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  return rows[0] || null;
+}
+function approvalEmailHTML(r, pp){
+  const a = approvalForRequest(r.id);
+  if(a && a.status==="queued") return `<div style="margin-top:12px"><div class="muted">Approval email queued for <b>${fmtDate(pp.date)}</b> — it sends to ${esc(a.recipient)} within a few minutes. Waiting on their answer.</div></div>`;
+  if(a && a.status==="sent") return `<div style="margin-top:12px"><div class="muted">Approval email sent to ${esc(a.recipient)} for <b>${fmtDate(pp.date)}</b>. Waiting on their answer.</div></div>`;
+  if(a && (a.status==="acted" || a.status==="applied")) return `<div style="margin-top:12px"><div class="muted">The approval email was answered: <b>${esc(a.action||"")}</b>.</div></div>`;
+  return `<div style="margin-top:12px"><div class="muted" style="margin-bottom:6px">Send this proposal by email for an approve / counter answer${APPROVAL_TEST_MODE ? " — TEST MODE: it goes to hanimazing@gmail.com only" : ""}:</div><div class="row"><button class="primary" onclick="sendApprovalEmail()">\u2709 Send Email</button></div></div>`;
+}
+async function sendApprovalEmail(){
+  const r = requests.find(x=>x.id===openId); if(!r) return;
+  const pp = pendingProposal(r.id); if(!pp){ toast("Propose a date first."); return; }
+  if(emailApprovals.some(a=>a.request_id===r.id && (a.status==="queued"||a.status==="sent"))){ toast("An approval email is already out for this job."); return; }
+  const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" \u2022 ");
+  const row = { id: uid(), request_id: r.id, job_number: r.job_number||"", customer: r.customer||"", address: r.address||"", scope: r.scope||"", contact, due_date: r.due_date||null, proposed_date: pp.date, proposed_crew: pp.crew||"", proposer: actor, recipient: APPROVAL_RECIPIENT, status: "queued", action: "", counter_crew: "", comment: "", created_at: nowISO() };
+  if(SHARED){
+    const { error } = await sb.from("email_approvals").insert(row);
+    if(error){ toast("Could not queue the email: " + error.message); return; }
+  }
+  emailApprovals.push(row);
+  toast("Approval email queued — it sends to " + APPROVAL_RECIPIENT + " within a few minutes.");
+  renderDrawer();
+}
 function renderDrawer(){
   const r = requests.find(x=>x.id===openId); if(!r) return;
   const evs = reqEvents(r.id);
@@ -1215,28 +1245,29 @@ function renderDrawer(){
     if(pp && sideOf(pp.actor) !== (isH ? "H" : "J")){
       if(isH){
         inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Accept it, or propose a different date.</div>
-          <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + proposeForm("Propose a different date", "Propose date");
+          <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + (st==="ready" ? proposeForm("Propose a different date", "Propose date") : "");
       } else {
         inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Approve it, or counter with an alternate date.</div>
-          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button></div>` + proposeForm("Counter with an alternate date", "Send counter-proposal");
+          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button></div>` + (st==="ready" ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
       }
     }
     if(pp && sideOf(pp.actor) === (isH ? "H" : "J")){
       if(pp.actor === actor){
         inner += isH
-          ? `<div class="muted">Waiting on Jordan — he can approve ${fmtDate(pp.date)} or counter with another date.</div>` + proposeForm("Change my proposal", "Re-propose date")
-          : `<div class="muted">Waiting on Hannah — she can accept ${fmtDate(pp.date)} or propose a different date.</div>` + proposeForm("Change my proposal", "Re-propose date");
+          ? `<div class="muted">Waiting on Jordan — he can approve ${fmtDate(pp.date)} or counter with another date.</div>` + (st==="ready" ? proposeForm("Change my proposal", "Re-propose date") : "") + approvalEmailHTML(r, pp)
+          : `<div class="muted">Waiting on Hannah — she can accept ${fmtDate(pp.date)} or propose a different date.</div>` + (st==="ready" ? proposeForm("Change my proposal", "Re-propose date") : "");
       } else {
-        inner += `<div class="muted">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""} — waiting on ${isH ? "Jordan" : "Hannah"}.</div>` + proposeForm("Change proposal", "Re-propose date");
+        inner += `<div class="muted">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""} — waiting on ${isH ? "Jordan" : "Hannah"}.</div>` + (st==="ready" ? proposeForm("Change proposal", "Re-propose date") : "");
       }
     }
-    if(!pp && isH && ["new","in-review","ready","subcontracted"].includes(st)) inner += proposeForm("Propose an install date", "Propose date");
-    if(!pp && isJ && ["new","in-review"].includes(st)) inner += `<div class="muted">Waiting on Hannah to propose a date.</div>`;
+    if(!pp && isH && st==="ready") inner += proposeForm("Propose an install date", "Propose date");
+    if(!pp && isH && st!=="ready" && st!=="scheduled" && st!=="closed") inner += `<div class="muted">Only Ready to Schedule jobs can be proposed a date — move this job to Ready to Schedule first (the status dropdown on its card, or Edit).</div>`;
+    if(!pp && isJ && st!=="ready" && st!=="scheduled" && st!=="closed") inner += `<div class="muted">Waiting on Hannah to move this job to Ready to Schedule and propose a date.</div>`;
     if(!pp && isJ && st==="ready") inner += proposeForm("Propose an install date", "Propose date");
     if(st==="scheduled"){
       inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. A project file is open in Project Management. This card archives itself the day after the scheduled date — or archive it now if the install finished early.</div>`;
       if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Install done → Archive</button></div>`;
-      if(isH && !pp) inner += proposeForm("Re-open with a new date", "Propose new date");
+
     }
     inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addNote()">Add note</button></div>`;
