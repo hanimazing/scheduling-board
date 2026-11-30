@@ -1202,7 +1202,7 @@ function renderDrawer(){
     }
     inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addNote()">Add note</button></div>`;
-    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS — ACTING AS ${esc(actor).toUpperCase()}</h4>${inner}</div>`;
+    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS — ${esc(actor.split(" ")[0].toUpperCase())}</h4>${inner}</div>`;
   }
   const core = digitRuns(r.job_number)[0] || "";
   const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
@@ -1253,7 +1253,6 @@ function renderDrawer(){
         ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
       </div>
-      ${isH && !r.archived ? companycamSection(r) + corebridgeSection(r) : ""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
       ${actions}
       <h4 style="margin:16px 0 4px">History — on the record</h4>
