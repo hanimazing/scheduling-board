@@ -95,6 +95,8 @@
   .calimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px}
   .calimgs a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft)}
   .calimgs img{width:100%;height:82px;object-fit:cover;display:block}
+  .calimgcell{display:block}
+  .setcover{display:block;width:100%;margin-top:4px;font-size:11px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--navy);cursor:pointer}
   .calfiletile{display:flex;flex-direction:column;align-items:center;justify-content:center;height:82px;gap:4px;color:var(--ink);font-size:11px;text-align:center;padding:4px}
   .calfiletile .ext{font-weight:800;font-size:13px;color:var(--navy)}
   .calprod{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--soft);font-size:13px}
@@ -754,7 +756,7 @@ function cardHTML(r){
   const last = evs.length ? evs[evs.length-1] : null;
   const lastTxt = last ? `<div class="last">${esc(last.actor)}: ${esc((last.body||"").slice(0,90))}${(last.body||"").length>90?"…":""}</div>` : "";
   return `<div class="card ${typeMeta(r.type).card}" onclick="openDrawer('${r.id}')">
-    ${r.cover_url ? `<img class="coverimg" src="${esc(r.cover_url)}" alt="">` : ""}
+    ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url)}
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">JOB FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">COREBRIDGE</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
@@ -985,6 +987,7 @@ function trkLinksHTML(r){
 function trkRowHTML(r){
   const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
   return `<div class="trkcard" style="cursor:pointer" onclick="openJobByOrder('${esc(r.order_number||"")}')">
+    ${jobCoverImg(digitRuns(r.order_number)[0]||"", "")}
     <div><b>${esc(r.order_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""} <span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}</div>
     ${meta?`<div class="muted">${meta}</div>`:""}
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
@@ -1010,7 +1013,7 @@ function openCalJob(idx){
   const dstr = new Date(t.install_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
@@ -1019,6 +1022,7 @@ function openCalJob(idx){
         <div><div class="job" style="font-size:19px">${esc(t.order_number||"—")}</div><div class="cust" style="font-size:15px">${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""}</div></div>
         <span style="display:flex;gap:8px;align-items:flex-start">${printGuideBtnHTML(t.order_number)}<button class="small" onclick="closeCalJob()">✕ Close</button></span>
       </div>
+      ${jobCoverImg(core, card?card.cover_url:"", "drawercover", "margin-top:8px")}
       <div style="margin:8px 0 2px"><b>${dstr}</b> <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       <div class="calkv">
         ${kv("CREW", esc(t.crew||""))}
@@ -1071,7 +1075,7 @@ function openRowJob(r){
   const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   const dstr = r.install_date ? new Date(r.install_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) : "";
@@ -1081,6 +1085,7 @@ function openRowJob(r){
         <div><div class="job" style="font-size:19px">${esc(r.order_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""}</div></div>
         <span style="display:flex;gap:8px;align-items:flex-start">${printGuideBtnHTML(r.order_number)}<button class="small" onclick="closeCalJob()">✕ Close</button></span>
       </div>
+      ${jobCoverImg(core, "", "drawercover", "margin-top:8px")}
       <div style="margin:8px 0 2px">${dstr?`<b>${dstr}</b> `:""}<span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}${r.priority?` <span class="pill">Priority: ${esc(r.priority)}</span>`:""}</div>
       <div class="calkv">
         ${kv("CREW", esc(r.crew||""))}
@@ -1197,7 +1202,7 @@ function renderDrawer(){
   const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   let dateLine = "";
@@ -1211,7 +1216,7 @@ function renderDrawer(){
       </div>
       <div style="margin:8px 0 2px"><span class="pill">${esc(statusLabel(st))}${r.archived?" — ARCHIVED":""}</span> <span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span>${r.heavy?` <span class="pill heavy">HEAVY LABOR</span>`:""}${r.site_env?` <span class="pill env">${esc(r.site_env.toUpperCase())}</span>`:""}${r.digging?` <span class="pill dig">DIGGING</span>`:""}</div>
       ${dateLine}
-      ${r.cover_url ? `<img class="drawercover" src="${esc(r.cover_url)}" alt="" style="margin-top:8px">` : ""}
+      ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url, "drawercover", "margin-top:8px")}
       ${isH && !r.archived && editOpen ? editFieldsHTML(r) : `
       <div class="calkv">
         ${kv("ADDRESS", esc(r.address||""))}
@@ -1699,8 +1704,44 @@ function fileExt(name, url){
   const m = ((name||"") || (url||"")).match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i);
   return m ? m[1].toUpperCase() : "FILE";
 }
+function jobProj(core){
+  if(!core) return null;
+  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
+  if(ord){ const p = pmProjects.find(x=>x.id===ord.project_id); if(p) return p; }
+  return pmProjects.find(p=>digitRuns(p.job_number).includes(core)) || null;
+}
+function jobCover(core, own){
+  if(own) return own;
+  const p = jobProj(core);
+  if(!p) return "";
+  if(p.cover_url && fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image") return p.cover_url;
+  const im = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
+  return im ? im.url : "";
+}
+function jobCoverImg(core, own, cls, style){
+  const u = jobCover(core, own);
+  return u ? `<img class="${cls||"coverimg"}" src="${esc(u)}" alt=""${style?` style="${style}"`:""}>` : "";
+}
+async function setJobCover(imageId){
+  const im = pmImages.find(i=>i.id===imageId);
+  if(!im) return;
+  const proj = pmProjects.find(p=>p.id===im.project_id);
+  if(!proj){ toast("That photo is not on a job file page."); return; }
+  proj.cover_url = im.url; proj.cover_path = "";
+  if(SHARED){ try{ await pmPatch(proj.id, {cover_url: im.url, cover_path: ""}); }catch(e){} }
+  const ord = pmOrders.find(o=>o.project_id===proj.id);
+  const core = digitRuns(proj.job_number)[0] || (ord ? digitRuns(ord.order_number)[0] : "") || "";
+  const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
+  if(card){ card.cover_url = im.url; card.cover_path = ""; if(SHARED){ try{ await patchRequest(card.id, {cover_url: im.url, cover_path: ""}); }catch(e){} } }
+  toast("Cover photo updated \u2713");
+  renderBoard(); renderTracker(); renderPm();
+  if(typeof openProjectId!=="undefined" && openProjectId) renderProject();
+}
 function pmCoverHTML(p, cls){
-  if(!p.cover_url) return "";
+  if(!p.cover_url){
+    const fim = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
+    return fim ? `<img class="${cls}" src="${esc(fim.url)}" alt="">` : "";
+  }
   const nm = (p.cover_path||"").split("/").pop() || "Cover file";
   if(fileKind(nm, p.cover_url)==="image") return `<img class="${cls}" src="${esc(p.cover_url)}" alt="">`;
   const wrap = cls==="projcover" ? "projcoverfile" : "coverfile";
@@ -1711,7 +1752,7 @@ function pmFileHTML(im, ed){
   const inner = kind==="image"
     ? `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||"project file")}"></a>`
     : `<a class="filebox" href="${esc(im.url)}" target="_blank" rel="noopener"><span class="ext">${fileExt(im.name, im.url)}</span><span class="fn">${esc(im.name||"Open file")}</span></a>`;
-  return `<figure>${inner}<figcaption class="muted"><span>${esc(im.name||"")}</span>${ed ? `<button class="small" style="color:#B3261E" onclick="pmDeleteImage('${im.id}')">Remove</button>` : ""}</figcaption></figure>`;
+  return `<figure>${inner}<figcaption class="muted"><span>${esc(im.name||"")}</span>${ed ? `${kind==="image" ? `<button class="small" onclick="setJobCover('${im.id}')">\u2605 Cover</button>` : ""}<button class="small" style="color:#B3261E" onclick="pmDeleteImage('${im.id}')">Remove</button>` : ""}</figcaption></figure>`;
 }
 function pmOrderCardHTML(o){
   return `<div class="loccard" onclick="openOrder('${o.id}')">
