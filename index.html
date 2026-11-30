@@ -67,7 +67,7 @@
   .flatgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:start}
   .flatlist{display:flex;flex-direction:column;gap:8px}
   .flatlist .card{padding:10px 14px}
-  .flatlist .coverimg{display:none}
+  .flatlist .coverimg{display:block;width:110px;height:70px;object-fit:cover;border-radius:8px;margin-bottom:6px}
   .flatlist .last{display:none}
   .fchip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:6px 12px;border-radius:20px}
   .fchip .dot{width:9px;height:9px;border-radius:50%;background:var(--navy)}
@@ -772,11 +772,16 @@ function duePill(r){
   if(days <= 2) return ` <span class="pill due-soon">product due ${fmtDate(r.due_date)}</span>`;
   return ` <span class="pill">product due ${fmtDate(r.due_date)}</span>`;
 }
+function schedLineFor(core){
+  const ti = core ? trackerInstalls.find(t=>digitRuns(t.order_number).includes(core)) : null;
+  return (ti && ti.install_date) ? ti : null;
+}
 function cardHTML(r){
   const lp = lastProposal(r.id);
   let dateLine = "";
   if(r.agreed_date && normStatus(r.status)==="scheduled") dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(r.agreed_date)} — ${esc(r.agreed_crew||"")}</div>`;
   else if(lp) dateLine = `<div class="dateline">${lp.type==="countered"?"Countered: ":"Proposed: "}${fmtDate(lp.date)}${lp.crew?" — "+esc(lp.crew):""} <span style="color:var(--grey);font-weight:400">(by ${esc(lp.actor)})</span></div>`;
+  if(normStatus(r.status)==="scheduled" && !r.agreed_date){ const ti = schedLineFor(digitRuns(r.job_number)[0]||""); if(ti) dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(ti.install_date)}${ti.crew?" — "+esc(ti.crew):""}</div>`; }
   const evs = reqEvents(r.id);
   const last = evs.length ? evs[evs.length-1] : null;
   const lastTxt = last ? `<div class="last">${esc(last.actor)}: ${esc((last.body||"").slice(0,90))}${(last.body||"").length>90?"…":""}</div>` : "";
@@ -1022,11 +1027,13 @@ function trkLinksHTML(r){
   return pills ? `<div style="margin-top:5px">${pills}</div>` : "";
 }
 function trkRowHTML(r){
+  const tiS = (r.status||"")==="Scheduled" ? schedLineFor(digitRuns(r.order_number)[0]||"") : null;
+  const schedDiv = tiS ? `<div style="color:var(--ok);font-weight:600">✓ Scheduled: ${fmtDate(tiS.install_date)}${tiS.crew?" — "+esc(tiS.crew):""}</div>` : "";
   const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
   return `<div class="trkcard" style="cursor:pointer" onclick="openJobByOrder('${esc(r.order_number||"")}')">
     ${jobCoverImg(digitRuns(r.order_number)[0]||"", "")}
     <div><b>${esc(r.order_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""} <span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}</div>
-    ${meta?`<div class="muted">${meta}</div>`:""}
+    ${schedDiv}${meta?`<div class="muted">${meta}</div>`:""}
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
     ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:3px">${esc(String(r.scope).slice(0,300))}${String(r.scope).length>300?"\u2026":""}</div>`:""}
     ${trkLinksHTML(r)}
