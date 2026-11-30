@@ -19,7 +19,12 @@
   .kv{ display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin:10px 0; }
   .kv .k{ font-size:11px; font-weight:700; letter-spacing:.6px; color:var(--grey); }
   .kv .v{ font-size:14px; }
-  .scope{ white-space:pre-wrap; font-size:14px; background:var(--bg); border-radius:8px; padding:10px 12px; margin:10px 0; }
+  .scope{ white-space:pre-wrap; font-size:14px; background:var(--bg); border-radius:8px; padding:10px 12px; margin:6px 0 10px; }
+  .sowlabel{ font-size:11px; font-weight:700; letter-spacing:.6px; color:var(--grey); margin-top:12px; }
+  .coverimg{ width:100%; max-height:220px; object-fit:cover; border-radius:10px; display:block; margin-bottom:12px; }
+  .photos{ display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 4px; }
+  .photos img{ width:calc(25% - 5px); min-width:70px; height:76px; object-fit:cover; border-radius:7px; display:block; }
+  .mc{ display:block; text-align:center; margin-top:16px; padding:11px; border:1.5px solid var(--navy); border-radius:9px; color:var(--navy); font-weight:700; font-size:15px; text-decoration:none; }
   .prop{ border:2px solid var(--navy); border-radius:10px; padding:12px 14px; margin:14px 0; font-size:16px; }
   .prop b{ color:var(--navy); }
   button{ font-size:16px; font-weight:600; border-radius:9px; padding:13px 18px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; width:100%; }
@@ -56,15 +61,22 @@
     </div>
 
     <div id="main" class="hidden">
+      <img id="fCover" class="coverimg hidden" alt="Job cover photo">
       <div class="job" id="fJob"></div>
       <div class="cust" id="fCust"></div>
       <div class="kv">
         <div><div class="k">ADDRESS</div><div class="v" id="fAddr"></div></div>
         <div><div class="k">PRODUCT DUE</div><div class="v" id="fDue"></div></div>
+        <div id="hoursBox"><div class="k">COREBRIDGE EST. HOURS</div><div class="v" id="fHours"></div></div>
         <div><div class="k">SITE CONTACT</div><div class="v" id="fContact"></div></div>
         <div><div class="k">PROPOSED BY</div><div class="v" id="fProposer"></div></div>
       </div>
+      <div class="sowlabel">SCOPE OF WORK</div>
       <div class="scope" id="fScope"></div>
+      <div id="photosBox" class="hidden">
+        <div class="sowlabel">JOB PHOTOS</div>
+        <div class="photos" id="fPhotos"></div>
+      </div>
       <div class="prop">Proposed install: <b id="fProp"></b></div>
 
       <div id="approveBox">
@@ -91,6 +103,7 @@
         <div class="row"><button class="navy" id="btnCounter">Submit counter-proposal</button></div>
         <div class="row"><button id="btnBack">← Back to approve</button></div>
       </div>
+      <a class="mc" href="https://hanimazing.github.io/scheduling-board/" target="_blank" rel="noopener">Open this job in Mission Control →</a>
     </div>
 
     <div id="done" class="center hidden">
@@ -147,6 +160,27 @@ async function load(){
   document.getElementById("fProposer").textContent = row.proposer || "—";
   const sc = document.getElementById("fScope");
   if(row.scope){ sc.textContent = row.scope; } else { sc.style.display = "none"; }
+  if(row.cover_url){
+    const ci = document.getElementById("fCover");
+    ci.src = row.cover_url; ci.classList.remove("hidden");
+  }
+  const hb = document.getElementById("hoursBox");
+  if(row.est_hours){ document.getElementById("fHours").textContent = String(row.est_hours).replace(/\.0$/, "") + " hrs"; }
+  else { hb.style.display = "none"; }
+  let imgs = [];
+  try { imgs = JSON.parse(row.images || "[]"); } catch(e) { imgs = []; }
+  if(Array.isArray(imgs) && imgs.length){
+    const box = document.getElementById("fPhotos");
+    box.innerHTML = "";
+    imgs.slice(0, 4).forEach(u=>{
+      const a = document.createElement("a");
+      a.href = u; a.target = "_blank"; a.rel = "noopener";
+      const im = document.createElement("img");
+      im.src = u; im.alt = "Job photo";
+      a.appendChild(im); box.appendChild(a);
+    });
+    document.getElementById("photosBox").classList.remove("hidden");
+  }
   document.getElementById("fProp").textContent = fmtDate(row.proposed_date) + (row.proposed_crew ? " — " + row.proposed_crew : "");
   document.getElementById("btnApprove").textContent = "✓ Approve " + fmtDate(row.proposed_date);
   document.getElementById("cDate").value = row.proposed_date || "";
