@@ -533,6 +533,7 @@ let weekOffset = 0, currentView = "board", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
+let stageRequests = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
@@ -611,6 +612,7 @@ async function loadData(){
   const { data: locs } = await sb.from("pm_locations").select("*").order("sort",{ascending:true});
   const { data: ords } = await sb.from("pm_orders").select("*").order("created_at",{ascending:true});
   const { data: grs } = await sb.from("guide_requests").select("*").order("created_at",{ascending:true});
+  try { const { data: srs } = await sb.from("stage_requests").select("*").order("created_at",{ascending:true}); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
   guideRequests = grs||[];
   const { data: tinst } = await sb.from("tracker_installs").select("*").order("install_date",{ascending:true});
   trackerInstalls = tinst||[];
@@ -1062,6 +1064,7 @@ function openCalJob(idx){
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(t.order_number)}
+          ${stageActionHTML(t.order_number)}
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
@@ -1126,6 +1129,7 @@ function openRowJob(r){
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(r.order_number)}
+          ${stageActionHTML(r.order_number)}
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
@@ -1258,6 +1262,7 @@ function renderDrawer(){
         ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
         ${guideActionHTML(r.job_number)}
+        ${stageActionHTML(r.job_number)}
       </div>
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
       ${actions}
@@ -1875,6 +1880,64 @@ async function requestGuideForOrder(orderNumber){
   if(openId) renderDrawer();
 }
 
+
+function stageForProject(projectId){
+  const rows = stageRequests.filter(g=>g.project_id===projectId);
+  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  return rows[0] || null;
+}
+function stageForOrder(orderNumber){
+  const core = digitRuns(orderNumber||"")[0] || "";
+  if(!core) return null;
+  const rows = stageRequests.filter(g=>digitRuns(g.order_number||"").includes(core));
+  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  return rows[0] || null;
+}
+function stageBlockHTML(p){
+  const g = stageForProject(p.id);
+  let inner = "";
+  if(g && g.status==="done" && g.parts_url) inner = `<a href="${esc(g.parts_url)}" target="_blank" rel="noopener"><button class="primary">View Parts List</button></a>${!p.archived ? ` <button onclick="pmRequestStage('${p.id}')">Re-stage</button>` : ""}`;
+  else if(g && (g.status==="queued" || g.status==="building")) inner = `<span class="muted">Parts list requested — building from this page's CoreBridge work order + proofs…</span>`;
+  else if(g && g.status==="failed") inner = `<span class="muted">Last parts list build failed${g.note?": "+esc(g.note):""}.</span>${!p.archived ? ` <button class="primary" onclick="pmRequestStage('${p.id}')">Try again</button>` : ""}`;
+  else inner = !p.archived ? `<button class="primary" onclick="pmRequestStage('${p.id}')">Stage Me</button> <span class="muted">Builds a printable parts list from this page's CoreBridge work order + proofs, for staging.</span>` : `<span class="muted">No parts list yet.</span>`;
+  return `<div style="margin-top:14px"><h4 style="margin:0 0 6px">PARTS LIST — STAGING</h4><div class="row">${inner}</div></div>`;
+}
+async function pmRequestStage(projectId){
+  const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
+  const ords = pmOrders.filter(o=>o.project_id===p.id);
+  const ord = ords.find(o=>!o.location_id && o.jobfiles_url) || ords.find(o=>o.jobfiles_url);
+  if(!ord){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(stageRequests.some(g=>g.project_id===p.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
+  const row = { id: uid(), project_id: p.id, order_number: ord.order_number, customer: p.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
+  const { error } = await sb.from("stage_requests").insert(row);
+  if(error){ toast("Could not queue the parts list: " + error.message); return; }
+  stageRequests.push(row);
+  toast("Parts list requested — it builds from the work order on this page.");
+  openProject(p.id);
+}
+function stageActionHTML(orderNumber){
+  const g = stageForOrder(orderNumber);
+  const q = `'${esc(orderNumber||"")}'`;
+  if(g && g.status==="done" && g.parts_url) return `<a href="${esc(g.parts_url)}" target="_blank" rel="noopener"><button class="small">Parts List</button></a> <button class="small" onclick="requestStageForOrder(${q})">Re-stage</button>`;
+  if(g && (g.status==="queued" || g.status==="building")) return `<span class="muted">Parts list — building…</span>`;
+  if(g && g.status==="failed") return `<span class="muted">Parts list failed${g.note?": "+esc(g.note):""}</span> <button class="small" onclick="requestStageForOrder(${q})">Try again</button>`;
+  return `<button class="small" onclick="requestStageForOrder(${q})">Stage Me</button>`;
+}
+async function requestStageForOrder(orderNumber){
+  const core = digitRuns(orderNumber||"")[0] || "";
+  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
+  const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
+  if(!proj){ toast("No job file page for this job yet — parts lists are built from the Project Management job file page."); return; }
+  if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(stageRequests.some(g=>g.project_id===proj.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
+  const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
+  const { error } = await sb.from("stage_requests").insert(row);
+  if(error){ toast("Could not queue the parts list: " + error.message); return; }
+  stageRequests.push(row);
+  toast("Parts list requested — it builds from the work order on the job file page.");
+  if(openId) renderDrawer();
+}
+
 function guideBlockHTML(p, ed){
   const g = latestGuideReq(p.id);
   let inner = "";
@@ -1946,6 +2009,7 @@ function renderProject(){
       ${!p.companycam_url && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — add them with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
     ${guideBlockHTML(p, ed)}
+    ${stageBlockHTML(p)}
     <h3 style="margin-top:16px">PROJECT ORDERS</h3>
     ${pOrders.length ? `<div class="locgrid">${pOrders.map(pmOrderCardHTML).join("")}</div>` : `<div class="muted">No project-level orders yet${p.job_number ? " — one is created automatically from the job #, and the CoreBridge scan fills in its work order &amp; proofs" : ""}. Orders for a specific site live on that location below.</div>`}
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px"><input type="text" id="pmProjOrdNum" placeholder="Order # (e.g. I-CH-95448)" style="max-width:220px"><input type="text" id="pmProjOrdTitle" placeholder="Title (optional)"><button class="primary" onclick="pmAddProjectOrder()">+ Add order</button></div>` : ""}
