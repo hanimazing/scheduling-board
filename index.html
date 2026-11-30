@@ -1842,16 +1842,17 @@ function guideBlockHTML(p, ed){
   if(g && (g.status==="queued" || g.status==="building")){
     inner = `<span class="muted">Install guide requested ${g.requested_by ? "by " + esc(g.requested_by) : ""} — building from this page's files. You'll get a message here when it's ready.</span>`;
   } else if(g && g.status==="done" && g.guide_url){
-    inner = `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="primary">View Install Guide</button></a>${ed && !p.archived ? ` <button onclick="pmRequestGuide('${p.id}')">Regenerate</button>` : ""}`;
+    inner = `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="primary">View Install Guide</button></a>${!p.archived ? ` <button onclick="pmRequestGuide('${p.id}')">Regenerate</button>` : ""}`;
   } else {
     if(g && g.status==="failed") inner = `<span class="muted">The last guide build didn't finish${g.note ? " — " + esc(g.note) : ""}.</span> `;
-    inner += (ed && !p.archived) ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's CoreBridge + CompanyCam files.</span>` : `<span class="muted">No install guide yet.</span>`;
+    inner += !p.archived ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's CoreBridge work order + files.</span>` : `<span class="muted">No install guide yet.</span>`;
   }
   return `<h3 style="margin-top:16px">INSTALL GUIDE</h3><div class="row">${inner}</div>`;
 }
 async function pmRequestGuide(projectId){
-  if(!isEditor()) return;
   const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
+  const hasWO = pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url);
+  if(!hasWO){ toast("No CoreBridge work order on this page yet — a guide can't be built until the CoreBridge scan adds the work order + proofs."); return; }
   const ord = pmOrders.find(o=>o.project_id===p.id && !o.location_id) || pmOrders.find(o=>o.project_id===p.id);
   const row = { id: uid(), project_id: p.id, order_number: (ord && ord.order_number) || p.job_number || "", customer: p.customer || p.title || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: nowISO(), finished_at: null };
   if(!SHARED){ guideRequests.push(row); renderProject(); toast("Install guide requested"); return; }
