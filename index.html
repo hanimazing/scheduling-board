@@ -536,6 +536,7 @@ let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let stageRequests = [];
+let refreshRequests = [];
 let appUsers = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
@@ -589,15 +590,29 @@ function loadLocal(){
 
 /* ---------------- Data layer ---------------- */
 function todayStr(){ const t = new Date(); return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); }
+async function fetchAll(table, orderCol, asc){
+  let out = [], from = 0;
+  while(true){
+    let q = sb.from(table).select("*");
+    if(orderCol) q = q.order(orderCol, {ascending: asc !== false});
+    const { data, error } = await q.range(from, from + 999);
+    if(error) return null;
+    if(!data || !data.length) break;
+    out = out.concat(data);
+    if(data.length < 1000) break;
+    from += 1000;
+  }
+  return out;
+}
 async function loadData(){
   if(!SHARED){ loadLocal();
     const ts = todayStr();
     requests.filter(r=>!r.archived && normStatus(r.status)==="scheduled" && r.agreed_date && r.agreed_date < ts)
       .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
     render(); renderPm(); return; }
-  const { data: reqs, error: e1 } = await sb.from("sched_requests").select("*").order("created_at",{ascending:true});
-  const { data: evs,  error: e2 } = await sb.from("sched_events").select("*").order("created_at",{ascending:true});
-  if(e1 || e2){ toast("Could not load from Supabase — check connection."); return; }
+  const reqs = await fetchAll("sched_requests", "created_at");
+  const evs = await fetchAll("sched_events", "created_at");
+  if(!reqs || !evs){ toast("Could not load from Supabase — check connection."); return; }
   requests = reqs; events = evs;
   // Auto-archive: a scheduled install whose date has passed files itself away.
   const tstr = todayStr();
@@ -608,19 +623,20 @@ async function loadData(){
     const { error: ar } = await sb.from("sched_requests").update({archived:true}).eq("id", r.id);
     if(!ae && !ar){ r.archived = true; events.push(ev); }
   }
-  const { data: projs } = await sb.from("pm_projects").select("*").order("created_at",{ascending:true});
-  const { data: tds } = await sb.from("pm_todos").select("*").order("created_at",{ascending:true});
-  const { data: nts } = await sb.from("pm_notes").select("*").order("created_at",{ascending:true});
-  const { data: ims } = await sb.from("pm_images").select("*").order("created_at",{ascending:true});
-  const { data: locs } = await sb.from("pm_locations").select("*").order("sort",{ascending:true});
-  const { data: ords } = await sb.from("pm_orders").select("*").order("created_at",{ascending:true});
-  const { data: grs } = await sb.from("guide_requests").select("*").order("created_at",{ascending:true});
-  try { const { data: srs } = await sb.from("stage_requests").select("*").order("created_at",{ascending:true}); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
-  try { const { data: aus } = await sb.from("app_users").select("*").order("created_at",{ascending:true}); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
+  const projs = await fetchAll("pm_projects", "created_at");
+  const tds = await fetchAll("pm_todos", "created_at");
+  const nts = await fetchAll("pm_notes", "created_at");
+  const ims = await fetchAll("pm_images", "created_at");
+  const locs = await fetchAll("pm_locations", "sort");
+  const ords = await fetchAll("pm_orders", "created_at");
+  const grs = await fetchAll("guide_requests", "created_at");
+  try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
+  try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
+  try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   guideRequests = grs||[];
-  const { data: tinst } = await sb.from("tracker_installs").select("*").order("install_date",{ascending:true});
+  const tinst = await fetchAll("tracker_installs", "install_date");
   trackerInstalls = tinst||[];
-  const { data: trows } = await sb.from("tracker_rows").select("*").order("row_index",{ascending:true});
+  const trows = await fetchAll("tracker_rows", "row_index");
   trackerRows = trows||[];
   pmProjects = projs||[]; pmTodos = tds||[]; pmNotes = nts||[]; pmImages = ims||[];
   pmLocations = locs||[]; pmOrders = ords||[];
@@ -760,6 +776,7 @@ function cardHTML(r){
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">JOB FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">COREBRIDGE</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
+    <div style="margin-top:6px">${refreshActionHTML(r.job_number)}</div>
     ${dateLine}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}<option value="closed" ${normStatus(r.status)==="closed"?"selected":""}>Closed & Archived</option></select>` : ""}
   </div>`;
@@ -993,6 +1010,7 @@ function trkRowHTML(r){
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
     ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:3px">${esc(String(r.scope).slice(0,300))}${String(r.scope).length>300?"\u2026":""}</div>`:""}
     ${trkLinksHTML(r)}
+    <div style="margin-top:6px">${refreshActionHTML(r.order_number)}</div>
   </div>`;
 }
 
@@ -1046,6 +1064,7 @@ function openCalJob(idx){
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(t.order_number)}
           ${stageActionHTML(t.order_number)}
+          ${refreshActionHTML(t.order_number)}
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
@@ -1112,6 +1131,7 @@ function openRowJob(r){
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(r.order_number)}
           ${stageActionHTML(r.order_number)}
+          ${refreshActionHTML(r.order_number)}
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
@@ -1245,6 +1265,7 @@ function renderDrawer(){
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
         ${guideActionHTML(r.job_number)}
         ${stageActionHTML(r.job_number)}
+        ${refreshActionHTML(r.job_number)}
       </div>
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
       ${actions}
@@ -1654,6 +1675,7 @@ function pmCardHTML(p){
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
+    ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
   </div>`;
 }
 async function pmAfter(){
@@ -1759,6 +1781,7 @@ function pmOrderCardHTML(o){
       <div class="lname">${esc(o.order_number||"Order")}</div>
       ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
       <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${(o.total!==null && o.total!==undefined && o.total!=="") ? `<span class="pill">${fmtMoney(o.total)}</span>` : ""}${o.jobfiles_url ? `<span class="pill">WO + proofs ✓</span>` : `<span class="pill">WO pending</span>`}</div>
+      <div style="margin-top:6px">${refreshActionHTML(o.order_number)}</div>
     </div>`;
 }
 function renderPmHub(){
@@ -1874,6 +1897,36 @@ function printGuideBtnHTML(orderNumber){
   const g = guideForOrder(orderNumber);
   if(g && g.status==="done" && g.guide_url) return `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="small primary">Print Install Guide</button></a>`;
   return "";
+}
+function refreshForOrder(orderNumber){
+  const core = digitRuns(orderNumber||"")[0] || "";
+  if(!core) return null;
+  const rows = refreshRequests.filter(g=>digitRuns(g.order_number||"").includes(core));
+  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  return rows[0] || null;
+}
+function refreshActionHTML(orderNumber){
+  const g = refreshForOrder(orderNumber);
+  const q = `'${esc(orderNumber||"")}'`;
+  if(g && g.status==="queued") return `<button class="small" disabled>\u21bb Queued\u2026</button>`;
+  if(g && g.status==="refreshing") return `<button class="small" disabled>\u21bb Refreshing\u2026</button>`;
+  return `<button class="small" onclick="event.stopPropagation();queueRefresh(${q})">\u21bb Refresh</button>`;
+}
+async function queueRefresh(orderNumber){
+  const core = digitRuns(orderNumber||"")[0] || "";
+  if(!core){ toast("No order number on this job to refresh."); return; }
+  if(refreshRequests.some(g=>digitRuns(g.order_number||"").includes(core) && (g.status==="queued"||g.status==="refreshing"))){ toast("A refresh is already queued for this job."); return; }
+  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
+  const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : pmProjects.find(p=>digitRuns(p.job_number).includes(core));
+  const card = requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived);
+  const row = { id: uid(), order_number: orderNumber, project_id: proj ? proj.id : null, customer: (proj && proj.customer) || (card && card.customer) || "", requested_by: actor, status: "queued", note: "", created_at: new Date().toISOString(), finished_at: null };
+  if(SHARED){
+    const { error } = await sb.from("refresh_requests").insert(row);
+    if(error){ toast("Could not queue the refresh: " + error.message); return; }
+  }
+  refreshRequests.push(row);
+  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the job files update within a few minutes.");
+  renderBoard(); renderTracker(); renderPm();
 }
 function guideActionHTML(orderNumber){
   const g = guideForOrder(orderNumber);
