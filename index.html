@@ -38,6 +38,22 @@
   .lblrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
   .lblchip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
   .lblchip .lblx{background:rgba(255,255,255,.28);border:none;color:#fff;border-radius:50%;width:16px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0}
+  #adminMain{max-width:1180px;margin:0 auto}
+  .hqstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+  .hqstat{background:var(--card);border:1.5px solid #E3DCF3;border-radius:16px;padding:13px 16px;box-shadow:0 6px 18px rgba(91,46,134,.06)}
+  .hqstat .n{font-size:25px;font-weight:800;color:var(--navy);line-height:1.1}
+  .hqstat .t{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--grey);margin-top:3px}
+  .hqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}
+  .hqcard{background:var(--card);border:1.5px solid #E3DCF3;border-radius:16px;padding:16px 18px;box-shadow:0 6px 18px rgba(91,46,134,.06)}
+  .hqcard.wide{grid-column:1/-1}
+  .hqcard h3{margin:0;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5B2E86}
+  .hqcard .sub{color:var(--grey);font-size:12.5px;margin:5px 0 12px}
+  .hquser{border:1px solid #E7E2F2;border-radius:12px;padding:12px 13px;margin-bottom:10px;background:#FBFAFE}
+  .hqavatar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--hannah);color:#fff;font-weight:800;font-size:12.5px;flex:0 0 32px}
+  .hqkv{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #E7E2F2;font-size:13.5px}
+  .hqadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:12px;border-top:1px dashed #E7E2F2}
+  .hqadd input[type="color"]{width:46px;height:32px;padding:2px}
+  .hqok{color:var(--ok);font-size:13px;margin-top:8px}
   .card select.statusbar{width:100%;margin-top:8px;padding:5px 6px;font-size:12.5px}
   @media (max-width:1200px){.board{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){.board{grid-template-columns:1fr}}
@@ -2834,17 +2850,19 @@ function roomChecksHTML(prefix, rooms, disabled){
 function renderAdmin(){
   const el = document.getElementById("adminMain"); if(!el) return;
   const rows = appUsers.slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+  const initials = (name, email)=>{ const parts = (name || email || "?").trim().split(/\s+/); return (((parts[0]||"")[0]||"") + ((parts[1]||"")[0]||"")).toUpperCase(); };
   const userRows = rows.length ? rows.map(u=>{
     const idk = auId(u.email);
     const rooms = (u.rooms||"").split(",").map(s=>s.trim()).filter(Boolean);
-    return `<div class="kv" style="margin-bottom:10px">
+    return `<div class="hquser">
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="hqavatar">${esc(initials(u.display_name, u.email))}</span>
         <input id="aun_${idk}" value="${esc(u.display_name||"")}" placeholder="Display name" style="min-width:150px">
         <b>${esc(u.email)}</b>
         <select id="aur_${idk}"><option value="standard" ${u.role!=="admin"?"selected":""}>Standard</option><option value="admin" ${u.role==="admin"?"selected":""}>Super Admin</option></select>
         <label><input type="checkbox" id="aua_${idk}" ${u.active!==false?"checked":""}> Active</label>
       </div>
-      <div style="margin-top:6px">${roomChecksHTML("auc_"+idk+"_", u.role==="admin" ? ALL_ROOMS : rooms, u.role==="admin")}${u.role==="admin" ? `<span class="muted">Super Admins see every room.</span>` : ""}</div>
+      <div style="margin-top:8px">${roomChecksHTML("auc_"+idk+"_", u.role==="admin" ? ALL_ROOMS : rooms, u.role==="admin")}${u.role==="admin" ? `<span class="muted">Super Admins see every room.</span>` : ""}</div>
       <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminSaveUser('${esc(u.email)}')">Save</button>${u.email.toLowerCase()!==myEmail() ? `<button class="small" onclick="adminDeleteUser('${esc(u.email)}')">Remove</button>` : `<span class="muted">This is you.</span>`}</div>
     </div>`;
   }).join("") : `<div class="muted">No users loaded yet.</div>`;
@@ -2859,42 +2877,66 @@ function renderAdmin(){
   const noCB = pmProjects.filter(p=>!p.archived && !p.corebridge_url && !pmOrders.some(o=>o.project_id===p.id && o.corebridge_url));
   const noJF = pmProjects.filter(p=>!p.archived && !pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url));
   const healthList = (arr, why)=> arr.length ? `<div style="margin-top:8px"><b>${why} (${arr.length})</b>${arr.slice(0,8).map(p=>`<div class="muted">• ${esc(p.job_number||"no #")} — ${esc(p.title||"")}</div>`).join("")}${arr.length>8?`<div class="muted">…and ${arr.length-8} more</div>`:""}</div>` : "";
+  const stat = (n, t)=>`<div class="hqstat"><div class="n">${n}</div><div class="t">${t}</div></div>`;
   el.innerHTML = `
-    <h3 style="margin-top:4px">LABELS</h3>
-    <p class="muted" style="margin-top:0">Labels show as colored chips on job files — board cards, list rows and the project page. Deleting a label here also removes it from every project using it.</p>
-    ${labelRows}
-    <div class="kv" style="margin-top:8px">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px"><input id="hql_icon" placeholder="Icon (e.g. ✂️)" style="width:120px"><input id="hql_color" type="color" value="#5B2E86" style="width:52px;padding:2px;height:34px"><button class="small primary" onclick="hqAddLabel()">Add label</button></div>
+    <div class="hqstats">
+      ${stat(pmProjects.filter(p=>!p.archived).length, "Active projects")}
+      ${stat(requests.filter(r=>!r.archived).length, "Live cards")}
+      ${stat(pmImages.length, "Files & photos")}
+      ${stat(appLabels.length, "Labels")}
+      ${stat(appUsers.length, "Users")}
+      ${stat(gq + sq, "Builds waiting")}
     </div>
-    <h3 style="margin-top:22px">USERS &amp; PERMISSIONS</h3>
-    <p class="muted" style="margin-top:0">Standard users see only the rooms checked for them. Super Admins see everything, including this console. Changes apply on that user's next refresh.</p>
-    ${userRows}
-    <h4 style="margin:16px 0 6px">ADD A USER</h4>
-    <div class="kv">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option></select></div>
-      <div style="margin-top:6px">${roomChecksHTML("anu_room_", ["scheduling","tracker"], false)}</div>
-      <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminAddUser()">Add user</button><span class="muted">Adding a user here sets their role and rooms — no email is sent. They sign in from the app's sign-in screen with their email link.</span></div>
-    </div>
-    <h3 style="margin-top:22px">BUILD QUEUES</h3>
-    <div class="kv">
-      <div>Install guides waiting: <b>${gq}</b> &nbsp;•&nbsp; Parts lists waiting: <b>${sq}</b></div>
-      ${failed.length ? `<div style="margin-top:8px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="muted" style="margin-top:6px">No failed builds.</div>`}
-    </div>
-    <h3 style="margin-top:22px">DATA HEALTH</h3>
-    <div class="kv">
-      <div>${pmProjects.filter(p=>!p.archived).length} active projects • ${requests.filter(r=>!r.archived).length} live scheduling cards • ${pmImages.length} files &amp; photos</div>
-      ${healthList(noJF, "No Job Files PDF yet")}
-      ${healthList(noCC, "No CompanyCam link")}
-      ${healthList(noCB, "No CoreBridge link")}
-      ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="muted" style="margin-top:6px">Every active project has its Job Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
-    </div>
-    <h3 style="margin-top:22px">APP TOOLS</h3>
-    <div class="kv">
-      <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button><span class="muted">Reloads every room and re-scans the forecast (16 days out — as far as it goes).</span></div>
-      <div class="muted" style="margin-top:8px">Approval emails: ${APPROVAL_TEST_MODE ? "TEST MODE — they go only to " + esc(APPROVAL_RECIPIENT) + "." : "LIVE — they go to the approver."}</div>
-      <div class="muted" style="margin-top:8px">On the board right now: ${requests.length} scheduling requests • ${pmProjects.length} projects • ${trackerRows.length} tracker rows. Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run around the clock.</div>
+    <div class="hqgrid">
+      <section class="hqcard">
+        <h3>Labels</h3>
+        <p class="sub">Colored chips on job files — board cards, list rows and the project page. Deleting a label also removes it from every project using it.</p>
+        ${labelRows}
+        <div class="hqadd">
+          <input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px">
+          <input id="hql_icon" placeholder="Icon (e.g. ✂️)" style="width:120px">
+          <input id="hql_color" type="color" value="#5B2E86">
+          <button class="small primary" onclick="hqAddLabel()">Add label</button>
+        </div>
+      </section>
+      <section class="hqcard">
+        <h3>Data health</h3>
+        <p class="sub">What still needs a link or a file, across every active project.</p>
+        ${healthList(noJF, "No Job Files PDF yet")}
+        ${healthList(noCC, "No CompanyCam link")}
+        ${healthList(noCB, "No CoreBridge link")}
+        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active project has its Job Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
+      </section>
+      <section class="hqcard">
+        <h3>Build queues</h3>
+        <p class="sub">Guides and parts lists the background builder is working on.</p>
+        <div class="hqkv"><span>Install guides waiting</span><b>${gq}</b></div>
+        <div class="hqkv"><span>Parts lists waiting</span><b>${sq}</b></div>
+        ${failed.length ? `<div style="margin-top:10px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="hqok">✓ No failed builds.</div>`}
+      </section>
+      <section class="hqcard">
+        <h3>App tools</h3>
+        <p class="sub">Whole-app controls and status.</p>
+        <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button></div>
+        <div class="muted" style="margin-top:8px">Reloads every room and re-scans the forecast (16 days out — as far as it goes).</div>
+        <div class="hqkv" style="margin-top:10px"><span>Approval emails</span><b>${APPROVAL_TEST_MODE ? "Test mode" : "Live"}</b></div>
+        <div class="muted">${APPROVAL_TEST_MODE ? "They go only to " + esc(APPROVAL_RECIPIENT) + "." : "They go to the approver."}</div>
+        <div class="muted" style="margin-top:8px">Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run around the clock.</div>
+      </section>
+      <section class="hqcard wide">
+        <h3>Users &amp; permissions</h3>
+        <p class="sub">Standard users see only the rooms checked for them. Super Admins see everything, including HQ. Changes apply on that user's next refresh.</p>
+        ${userRows}
+        <h4 style="margin:16px 0 6px">Add a user</h4>
+        <div class="hquser">
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option></select></div>
+          <div style="margin-top:8px">${roomChecksHTML("anu_room_", ["scheduling","tracker"], false)}</div>
+          <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminAddUser()">Add user</button><span class="muted">Adding a user here sets their role and rooms — no email is sent. They sign in from the app's sign-in screen with their email link.</span></div>
+        </div>
+      </section>
     </div>`;
 }
+
 async function adminSaveUser(email){
   const row = appUsers.find(u=>u.email===email); if(!row) return;
   const idk = auId(email);
