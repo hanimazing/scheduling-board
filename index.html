@@ -2201,6 +2201,20 @@ async function pmRequestGuide(projectId){
   renderProject();
   toast("Install guide requested — building from this page's files");
 }
+function pmCcAddToggle(){
+  const r = document.getElementById("pmCcAddRow"); if(!r) return;
+  const show = r.style.display === "none" || !r.style.display;
+  r.style.display = show ? "flex" : "none";
+  if(show){ const i = document.getElementById("pmCcAddUrl"); if(i) i.focus(); }
+}
+async function pmSaveCcLink(pid){
+  if(!isEditor()) return;
+  const inp = document.getElementById("pmCcAddUrl");
+  const url = (inp && inp.value || "").trim();
+  if(!/^https?:\/\//i.test(url)){ toast("Paste the full CompanyCam link (it starts with https://)"); return; }
+  await pmPatch(pid, {companycam_url: url});
+  toast("CompanyCam link added ✓");
+}
 function renderProject(){
   const wrap = document.getElementById("projectProfile"); if(!wrap) return;
   const p = pmProjects.find(x=>x.id===openProjectId);
@@ -2214,6 +2228,7 @@ function renderProject(){
   const locs = pmLocations.filter(x=>x.project_id===p.id);
   const pOrders = pmOrders.filter(o=>o.project_id===p.id && !o.location_id);
   const pJobFiles = (pmOrders.find(o=>o.project_id===p.id && o.jobfiles_url)||{}).jobfiles_url || "";
+  const pCcUrl = p.companycam_url || (pmOrders.find(o=>o.project_id===p.id && o.companycam_url)||{}).companycam_url || "";
   wrap.innerHTML = `
   <div class="psec">
     ${pmCoverHTML(p, "projcover")}
@@ -2250,11 +2265,13 @@ function renderProject(){
   <div class="psec">
     <h3>LINKS &amp; COREBRIDGE</h3>
     <div class="row">
-      ${p.companycam_url ? `<a href="${esc(p.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
+      ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
       ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Job Files (WO + proofs)</button></a>` : ""}
-      ${!p.companycam_url && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — add them with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — CoreBridge and Job Files can be added with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
+    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this job file yet.</span></div>
+    <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
     ${guideBlockHTML(p, ed)}
     ${stageBlockHTML(p)}
     <h3 style="margin-top:16px">PROJECT ORDERS</h3>
