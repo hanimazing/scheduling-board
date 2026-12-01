@@ -35,6 +35,9 @@
   /* Board */
   .board{display:grid;grid-template-columns:repeat(5,minmax(205px,1fr));gap:12px;align-items:start}
   .pmboard{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+  .lblrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .lblchip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  .lblchip .lblx{background:rgba(255,255,255,.28);border:none;color:#fff;border-radius:50%;width:16px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0}
   .card select.statusbar{width:100%;margin-top:8px;padding:5px 6px;font-size:12.5px}
   @media (max-width:1200px){.board{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){.board{grid-template-columns:1fr}}
@@ -286,8 +289,8 @@
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardAdmin" onclick="enterAdmin()" style="display:none">
-        <div class="rname">Admin Console</div>
-        <div class="rdesc">Users, permissions and app tools — Super Admin only.</div>
+        <div class="rname">HQ</div>
+        <div class="rdesc">Labels, users, permissions &amp; app tools — Super Admin only.</div>
         <div class="rgo">Enter →</div>
       </div>
     </div>
@@ -298,8 +301,8 @@
   <div class="roombanner">
     <button class="small" onclick="goLobby()">← Lobby</button>
     <div>
-      <div class="rtitle">ADMIN CONSOLE</div>
-      <div class="rsub">Users, permissions &amp; app tools — Super Admin only</div>
+      <div class="rtitle">HQ</div>
+      <div class="rsub">Labels, users, permissions &amp; app tools — Super Admin only</div>
     </div>
   </div>
   <main id="adminMain"></main>
@@ -561,6 +564,7 @@ let stageRequests = [];
 let refreshRequests = [];
 let emailApprovals = [];
 let appUsers = [];
+let appLabels = [];
 let pmLocations = [], pmOrders = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
@@ -674,6 +678,7 @@ async function loadData(){
   const grs = await fetchAll("guide_requests", "created_at");
   try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
+  try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
@@ -1805,6 +1810,7 @@ function pmRowHTML(p){
     <div class="pmrowmain">
     <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
+    ${labelChipsHTML(p)}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     </div>
   </div>`;
@@ -1815,6 +1821,7 @@ function pmCardHTML(p){
     ${pmCoverHTML(p, "coverimg")}
     <div class="job">${esc(p.title||"Untitled project")}</div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
+    ${labelChipsHTML(p)}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
     ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
@@ -2199,6 +2206,7 @@ function renderProject(){
         <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
+        ${labelChipsHTML(p)}
         <div class="calkv" style="margin-top:12px">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
@@ -2213,6 +2221,10 @@ function renderProject(){
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
       <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
     ${ed && pmEditOpen && !p.archived ? pmEditForm(p) : ""}
+  </div>
+  <div class="psec">
+    <h3>LABELS</h3>
+    ${labelEditorHTML(p)}
   </div>
   <div class="psec sowsec">
     <h3>INSTALL SOW &amp; NOTES</h3>
@@ -2759,7 +2771,62 @@ function applyAccess(){
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
 }
-function enterAdmin(){ if(!isAdmin()){ toast("The Admin Console is Super Admin only."); return; } showScreen("admin"); renderAdmin(); }
+function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } showScreen("admin"); renderAdmin(); }
+function projLabelIds(p){ return (p.labels || "").split(",").map(s=>s.trim()).filter(Boolean); }
+function labelById(id){ return appLabels.find(l=>l.id===id); }
+function labelChipsHTML(p){
+  const ls = projLabelIds(p).map(labelById).filter(Boolean);
+  if(!ls.length) return "";
+  return `<div class="lblrow">${ls.map(l=>`<span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}</span>`).join("")}</div>`;
+}
+function labelEditorHTML(p){
+  const ids = projLabelIds(p);
+  const applied = ids.map(labelById).filter(Boolean);
+  const avail = appLabels.filter(l=>!ids.includes(l.id));
+  const chips = applied.length ? applied.map(l=>`<span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}${isEditor() ? `<button class="lblx" onclick="pmRemoveLabel('${p.id}','${l.id}')" title="Remove label">✕</button>` : ""}</span>`).join("") : `<span class="muted">No labels yet.</span>`;
+  let h = `<div class="lblrow" style="margin-top:0">${chips}</div>`;
+  if(isEditor() && avail.length) h += `<div class="row" style="margin-top:10px"><select id="pmLabelPick" style="max-width:240px">${avail.map(l=>`<option value="${l.id}">${esc(l.icon||"")} ${esc(l.name)}</option>`).join("")}</select><button class="small primary" onclick="pmAddLabel('${p.id}', document.getElementById('pmLabelPick').value)">Add label</button></div>`;
+  if(isEditor()) h += `<div class="muted" style="margin-top:6px">The label list itself is managed in HQ.</div>`;
+  return h;
+}
+async function pmAddLabel(pid, lid){
+  const p = pmProjects.find(x=>x.id===pid); if(!p || !lid) return;
+  const ids = projLabelIds(p); if(ids.includes(lid)) return;
+  ids.push(lid); await pmPatch(pid, {labels: ids.join(",")});
+}
+async function pmRemoveLabel(pid, lid){
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  await pmPatch(pid, {labels: projLabelIds(p).filter(x=>x!==lid).join(",")});
+}
+async function hqAddLabel(){
+  if(!isAdmin()) return;
+  const name = document.getElementById("hql_name").value.trim();
+  const icon = document.getElementById("hql_icon").value.trim();
+  const color = document.getElementById("hql_color").value || "#5B2E86";
+  if(!name){ toast("Give the label a name first."); return; }
+  if(appLabels.some(l=>l.name.toLowerCase()===name.toLowerCase())){ toast("That label already exists."); return; }
+  const row = {name, icon, color, sort: appLabels.length + 1};
+  if(SHARED){ const { error } = await sb.from("app_labels").insert(row); if(error){ toast("Add failed: " + error.message); return; } await loadData(); }
+  else { appLabels.push({id: "local-" + Date.now(), ...row}); }
+  renderAdmin(); toast("Label added: " + name);
+}
+async function hqDeleteLabel(id){
+  if(!isAdmin()) return;
+  const l = labelById(id); if(!l) return;
+  const used = pmProjects.filter(p=>projLabelIds(p).includes(id));
+  if(!confirm(`Delete the "${l.name}" label? It will also be removed from ${used.length} project${used.length===1?"":"s"}.`)) return;
+  if(SHARED){
+    const { error } = await sb.from("app_labels").delete().eq("id", id);
+    if(error){ toast("Delete failed: " + error.message); return; }
+    for(const p of used){ await sb.from("pm_projects").update({labels: projLabelIds(p).filter(x=>x!==id).join(","), updated_at: nowISO()}).eq("id", p.id); }
+    await loadData();
+  } else {
+    appLabels = appLabels.filter(x=>x.id!==id);
+    used.forEach(p=>{ p.labels = projLabelIds(p).filter(x=>x!==id).join(","); });
+  }
+  renderAdmin(); toast("Label deleted.");
+}
+
 function auId(email){ return btoa(email).replace(/[^a-zA-Z0-9]/g,""); }
 function roomChecksHTML(prefix, rooms, disabled){
   return ROOM_DEFS.map(([k,label])=>`<label style="display:inline-block;margin:2px 10px 2px 0"><input type="checkbox" id="${prefix}${k}" ${rooms.includes(k)?"checked":""} ${disabled?"disabled":""}> ${label}</label>`).join("");
@@ -2784,8 +2851,22 @@ function renderAdmin(){
   const gq = guideRequests.filter(g=>g.status==="queued"||g.status==="building").length;
   const sq = stageRequests.filter(g=>g.status==="queued"||g.status==="building").length;
   const failed = guideRequests.filter(g=>g.status==="failed").map(g=>["Install guide", g]).concat(stageRequests.filter(g=>g.status==="failed").map(g=>["Parts list", g]));
+  const labelRows = appLabels.length ? appLabels.map(l=>{
+    const n = pmProjects.filter(p=>projLabelIds(p).includes(l.id)).length;
+    return `<div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}</span><span class="muted">${n} project${n===1?"":"s"}</span><span style="margin-left:auto"></span><button class="small red" onclick="hqDeleteLabel('${l.id}')">Delete</button></div>`;
+  }).join("") : `<div class="muted">No labels yet — add the first one below.</div>`;
+  const noCC = pmProjects.filter(p=>!p.archived && !p.companycam_url && !pmOrders.some(o=>o.project_id===p.id && o.companycam_url));
+  const noCB = pmProjects.filter(p=>!p.archived && !p.corebridge_url && !pmOrders.some(o=>o.project_id===p.id && o.corebridge_url));
+  const noJF = pmProjects.filter(p=>!p.archived && !pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url));
+  const healthList = (arr, why)=> arr.length ? `<div style="margin-top:8px"><b>${why} (${arr.length})</b>${arr.slice(0,8).map(p=>`<div class="muted">• ${esc(p.job_number||"no #")} — ${esc(p.title||"")}</div>`).join("")}${arr.length>8?`<div class="muted">…and ${arr.length-8} more</div>`:""}</div>` : "";
   el.innerHTML = `
-    <h3 style="margin-top:4px">USERS &amp; PERMISSIONS</h3>
+    <h3 style="margin-top:4px">LABELS</h3>
+    <p class="muted" style="margin-top:0">Labels show as colored chips on job files — board cards, list rows and the project page. Deleting a label here also removes it from every project using it.</p>
+    ${labelRows}
+    <div class="kv" style="margin-top:8px">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px"><input id="hql_icon" placeholder="Icon (e.g. ✂️)" style="width:120px"><input id="hql_color" type="color" value="#5B2E86" style="width:52px;padding:2px;height:34px"><button class="small primary" onclick="hqAddLabel()">Add label</button></div>
+    </div>
+    <h3 style="margin-top:22px">USERS &amp; PERMISSIONS</h3>
     <p class="muted" style="margin-top:0">Standard users see only the rooms checked for them. Super Admins see everything, including this console. Changes apply on that user's next refresh.</p>
     ${userRows}
     <h4 style="margin:16px 0 6px">ADD A USER</h4>
@@ -2799,10 +2880,19 @@ function renderAdmin(){
       <div>Install guides waiting: <b>${gq}</b> &nbsp;•&nbsp; Parts lists waiting: <b>${sq}</b></div>
       ${failed.length ? `<div style="margin-top:8px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="muted" style="margin-top:6px">No failed builds.</div>`}
     </div>
+    <h3 style="margin-top:22px">DATA HEALTH</h3>
+    <div class="kv">
+      <div>${pmProjects.filter(p=>!p.archived).length} active projects • ${requests.filter(r=>!r.archived).length} live scheduling cards • ${pmImages.length} files &amp; photos</div>
+      ${healthList(noJF, "No Job Files PDF yet")}
+      ${healthList(noCC, "No CompanyCam link")}
+      ${healthList(noCB, "No CoreBridge link")}
+      ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="muted" style="margin-top:6px">Every active project has its Job Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
+    </div>
     <h3 style="margin-top:22px">APP TOOLS</h3>
     <div class="kv">
       <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button><span class="muted">Reloads every room and re-scans the forecast (16 days out — as far as it goes).</span></div>
-      <div class="muted" style="margin-top:8px">On the board right now: ${requests.length} scheduling requests • ${pmProjects.length} projects • ${trackerRows.length} tracker rows. Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run on their own schedules during business hours.</div>
+      <div class="muted" style="margin-top:8px">Approval emails: ${APPROVAL_TEST_MODE ? "TEST MODE — they go only to " + esc(APPROVAL_RECIPIENT) + "." : "LIVE — they go to the approver."}</div>
+      <div class="muted" style="margin-top:8px">On the board right now: ${requests.length} scheduling requests • ${pmProjects.length} projects • ${trackerRows.length} tracker rows. Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run around the clock.</div>
     </div>`;
 }
 async function adminSaveUser(email){
