@@ -679,6 +679,7 @@ async function loadData(){
   render(); renderPm(); if(openProjectId) renderProject(); if(openLocationId) renderLocation(); if(openOrderId) renderOrder();
   const tsc = document.getElementById("screenTracker"); if(tsc && !tsc.classList.contains("hidden")) renderTracker();
   applyAccess();
+  openFromHash();
 }
 async function addRequest(r, ev){
   if(!SHARED){ requests.push(r); events.push(ev); saveLocal(); render(); return; }
@@ -756,6 +757,17 @@ function pendingProposal(id){
   const decided = evs.slice(li+1).some(e=>e.type==="approved"||e.type==="accepted");
   return decided ? null : lp;
 }
+let hashOpened = false;
+function openFromHash(){
+  if(hashOpened) return;
+  const m = (location.hash || "").match(/job-(\d{4,})/);
+  if(!m) return;
+  const p = pmProjects.find(x=>(x.job_number || "").replace(/\D/g, "").includes(m[1]) || pmOrders.some(o=>o.project_id===x.id && (o.order_number || "").replace(/\D/g, "").includes(m[1])));
+  if(!p) return;
+  hashOpened = true;
+  enterPm(); openProject(p.id);
+}
+
 function refreshData(){ loadData(); loadWeather(true); toast("Refreshed — data + live weather"); }
 
 /* ---------------- Screens / rooms ---------------- */
