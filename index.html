@@ -193,8 +193,8 @@
   .roombanner{display:flex;gap:12px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:10px 20px}
   .roombanner .rtitle{font-weight:700;color:var(--navy);letter-spacing:.5px;font-size:14.5px}
   .roombanner .rsub{font-size:12px;color:var(--grey)}
-  .psec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(10,37,64,.07)}
-  .psec h3{margin:0 0 12px;color:var(--ink);font-size:15px;letter-spacing:0}
+  .psec{background:#fff;border:1px solid #E3DCF3;border-radius:16px;padding:20px 22px;margin-bottom:16px;box-shadow:0 2px 10px rgba(91,46,134,.06)}
+  .psec h3{margin:0 0 12px;color:#5B2E86;font-size:13px;letter-spacing:.7px}
   .profilewrap{max-width:920px;margin:0 auto}
   .imggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .imggrid figure{margin:0}
@@ -211,7 +211,7 @@
   .coverimg{width:100%;height:110px;object-fit:cover;border-radius:7px;display:block;margin-bottom:8px}
   .drawercover{width:100%;height:180px;object-fit:cover;border-radius:8px;display:block;margin-bottom:12px}
   .coverprev{width:100%;max-height:160px;object-fit:cover;border-radius:8px;display:block;margin:6px 0}
-  .projcover{width:100%;height:220px;object-fit:cover;border-radius:10px;display:block;margin-bottom:14px}
+  .projcover{width:100%;height:240px;object-fit:cover;border-radius:14px;display:block;margin-bottom:16px}
   .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
   .stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
   .stat .n{font-size:24px;font-weight:700;color:var(--navy)}
@@ -231,12 +231,16 @@
   .projcoverfile{width:100%;height:120px;border-radius:10px;margin-bottom:14px;background:#20293A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-sizing:border-box}
   .projcoverfile .ext{font-weight:800;letter-spacing:1px;border:2px solid #fff;border-radius:6px;padding:3px 10px;font-size:15px}
   .projcoverfile .fn{font-size:12px;opacity:.85;word-break:break-all}
+  .sowsec{background:linear-gradient(135deg,#F7F1FD 0%,#EFFAF3 100%);border:1.5px solid #CBB3E6}
+  .sowsec textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid #CBB3E6;border-radius:12px;font:inherit;font-size:14px;line-height:1.5;background:#fff;box-sizing:border-box;resize:vertical}
+  .sowsec textarea:focus{outline:2px solid #B18CDB;border-color:#B18CDB}
+  .sowtext{white-space:pre-wrap;font-size:14.5px;line-height:1.6;color:var(--ink)}
   .duerow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
   .duerow:last-child{border-bottom:none}
 
   .locgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-  .loccard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:#FBFCFE}
-  .loccard:hover{border-color:var(--navy)}
+  .loccard{border:1px solid #E3DCF3;border-radius:14px;padding:14px 16px;cursor:pointer;background:#FBFAFE;transition:box-shadow .15s,border-color .15s}
+  .loccard:hover{border-color:#B18CDB;box-shadow:0 3px 10px rgba(91,46,134,.10)}
   .loccard .lname{font-weight:700;color:var(--navy);font-size:15px}
   .ordtable{width:100%;border-collapse:collapse;font-size:13.5px}
   .ordtable th{text-align:left;color:var(--navy);border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
@@ -1203,6 +1207,7 @@ async function deleteRequest(){
 function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
 const APPROVAL_TEST_MODE = true;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
+const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
 function approvalForRequest(requestId){
   const rows = emailApprovals.filter(a=>a.request_id===requestId);
   rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
@@ -1794,10 +1799,10 @@ function jobProj(core){
 function jobCover(core, own){
   if(own) return own;
   const p = jobProj(core);
-  if(!p) return "";
+  if(!p) return BLANK_COVER;
   if(p.cover_url && fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image") return p.cover_url;
   const im = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
-  return im ? im.url : "";
+  return im ? im.url : BLANK_COVER;
 }
 function jobCoverImg(core, own, cls, style){
   const u = jobCover(core, own);
@@ -1821,7 +1826,7 @@ async function setJobCover(imageId){
 function pmCoverHTML(p, cls){
   if(!p.cover_url){
     const fim = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
-    return fim ? `<img class="${cls}" src="${esc(fim.url)}" alt="">` : "";
+    return fim ? `<img class="${cls}" src="${esc(fim.url)}" alt="">` : `<img class="${cls}" src="${BLANK_COVER}" alt="">`;
   }
   const nm = (p.cover_path||"").split("/").pop() || "Cover file";
   if(fileKind(nm, p.cover_url)==="image") return `<img class="${cls}" src="${esc(p.cover_url)}" alt="">`;
@@ -2112,7 +2117,7 @@ function renderProject(){
     ${pmCoverHTML(p, "projcover")}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div>
-        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(p.title||"Untitled project")}</h2>
+        <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
         <div class="calkv" style="margin-top:12px">
@@ -2129,6 +2134,11 @@ function renderProject(){
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
       <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
     ${ed && pmEditOpen && !p.archived ? pmEditForm(p) : ""}
+  </div>
+  <div class="psec sowsec">
+    <h3>INSTALL SOW &amp; NOTES</h3>
+    ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Install scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this job file \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No install SOW entered yet.</div>`)}
   </div>
   <div class="psec">
     <h3>LINKS &amp; COREBRIDGE</h3>
@@ -2338,6 +2348,17 @@ async function pmCoverRemove(){
   if(SHARED && p.cover_path){ try{ await sb.storage.from("pm-images").remove([p.cover_path]); }catch(e){} }
   await pmPatch(p.id, {cover_url: "", cover_path: ""});
   toast("Cover removed");
+}
+
+async function pmSaveSow(){
+  const ta = document.getElementById("pmSowText"); if(!ta) return;
+  const v = ta.value;
+  const p0 = pmProjects.find(x=>x.id===openProjectId); if(!p0) return;
+  p0.sow_text = v;
+  if(!SHARED){ toast("Install SOW saved \u2713"); return; }
+  await pmPatch(p0.id, {sow_text: v});
+  const p1 = pmProjects.find(x=>x.id===openProjectId);
+  if(p1 && (p1.sow_text||"") === v) toast("Install SOW saved \u2713");
 }
 
 function pmLocCounts(lid){
