@@ -456,14 +456,14 @@
   </div>
 </div>
 <main>
-  <div class="calnav"><strong id="trkCalLabel"></strong><div class="spacer"></div><button onclick="refreshData()">↻ Refresh</button></div>
+  <div class="calnav"><strong id="trkCalLabel"></strong><div class="spacer"></div><a href="https://docs.google.com/spreadsheets/d/16w_G8r4r5rVqjIouV4fXn5IM6-L3MdxTNLd_G1Tt7LA/edit" target="_blank" rel="noopener"><button type="button">Open live tracker sheet ↗</button></a><button onclick="refreshData()">↻ Refresh</button></div>
   <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-other"></span>Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
   <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
   <div class="calgrid" id="trkCalGrid"></div>
   <div id="trkDetail"></div>
   <div id="trkSubs"></div>
   <h3 style="margin:26px 0 4px;color:var(--navy)">REMAINING JOBS — BY STATUS</h3>
-  <p class="muted" style="margin:0 0 12px">Every job on the tracker that doesn't have a set install date yet — grouped by its tracker status. This page refreshes with every tracker scan (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136).</p>
+  <p class="muted" style="margin:0 0 12px">Every job on the tracker that doesn't have a set install date yet — grouped by its tracker status. This page refreshes with every tracker scan (every 30 minutes, around the clock).</p>
   <div id="trkGroups"></div>
 </main>
 </div><!-- /screenTracker -->
