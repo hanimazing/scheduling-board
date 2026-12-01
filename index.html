@@ -377,7 +377,7 @@
 </div>
 <main>
   <div id="viewPmHub"><div id="pmHub"></div></div>
-  <div id="viewPmBoard" class="hidden"><div class="board" id="pmBoard"></div></div>
+  <div id="viewPmBoard" class="hidden"><div id="pmBoardBar"></div><div class="board" id="pmBoard"></div></div>
   <div id="viewPmArchive" class="hidden">
     <p class="muted" style="margin-top:0">Closed &amp; archived project files live here. Open one to see its images, to-dos and notes.</p>
     <div id="pmArchiveList"></div>
@@ -561,6 +561,10 @@ let editOpen = false;
 let typeFilter = "all";
 let boardStyle = "columns";
 let statusFilter = "all";
+let pmViewStyle = "columns";
+let pmStatusFilter = "all";
+function setPmViewStyle(v){ pmViewStyle = v; renderPm(); }
+function setPmStatusFilter(f){ pmStatusFilter = f; renderPm(); }
 const TYPE_META = {
   install:{label:"FIELD INSTALL", pill:"field", card:"t-install"},
   survey:{label:"SURVEY", pill:"survey2", card:"t-survey"},
@@ -1714,11 +1718,23 @@ function pmCounts(pid){
 }
 function renderPm(){
   const board = document.getElementById("pmBoard"); if(!board) return;
-  board.innerHTML = PM_STATUSES.map(s=>{
-    const items = pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===s.id);
-    return `<div class="col"><h3>${s.label} <span class="count">${items.length}</span></h3>` +
-      (items.map(pmCardHTML).join("") || `<div class="empty">No projects</div>`) + `</div>`;
-  }).join("");
+  const bar = document.getElementById("pmBoardBar");
+  if(bar) bar.innerHTML = `<div class="filterbar"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
+  const act = pmProjects.filter(p=>!p.archived);
+  if(pmViewStyle === "columns"){
+    board.className = "board";
+    board.innerHTML = PM_STATUSES.filter(s=>pmStatusFilter==="all" || s.id===pmStatusFilter).map(s=>{
+      const items = act.filter(p=>pmNormStatus(p.status)===s.id);
+      return `<div class="col"><h3>${s.label} <span class="count">${items.length}</span></h3>` +
+        (items.map(pmCardHTML).join("") || `<div class="empty">No projects</div>`) + `</div>`;
+    }).join("");
+  } else {
+    const items = act.filter(p=>pmStatusFilter==="all" || pmNormStatus(p.status)===pmStatusFilter).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
+    board.className = "";
+    board.innerHTML = pmViewStyle === "grid"
+      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">Nothing here</div>`}</div>`
+      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">Nothing here</div>`}</div>`;
+  }
   const arch = pmProjects.filter(p=>p.archived).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
   document.getElementById("pmArchiveList").innerHTML = arch.length ? arch.map(p=>`
     <div class="archrow">
@@ -1730,6 +1746,15 @@ function renderPm(){
   const nb = document.getElementById("btnNewProject");
   if(nb) nb.style.display = isEditor() ? "" : "none";
   renderPmHub();
+}
+function pmRowHTML(p){
+  const c = pmCounts(p.id);
+  return `<div class="card" onclick="openProject('${p.id}')">
+    ${pmCoverHTML(p, "coverimg")}
+    <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
+    <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
+    <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
+  </div>`;
 }
 function pmCardHTML(p){
   const c = pmCounts(p.id);
@@ -1842,6 +1867,7 @@ function pmFileHTML(im, ed){
 }
 function pmOrderCardHTML(o){
   return `<div class="loccard" onclick="openOrder('${o.id}')">
+      ${isEditor() ? `<button class="small" style="color:#B3261E;float:right" onclick="event.stopPropagation();pmDeleteOrderById('${o.id}')" title="Delete this order page">✕</button>` : ""}
       <div class="lname">${esc(o.order_number||"Order")}</div>
       ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
       <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${(o.total!==null && o.total!==undefined && o.total!=="") ? `<span class="pill">${fmtMoney(o.total)}</span>` : ""}${o.jobfiles_url ? `<span class="pill">WO + proofs ✓</span>` : `<span class="pill">WO pending</span>`}</div>
@@ -2157,6 +2183,7 @@ function renderProject(){
   <div class="psec">
     <h3>LOCATIONS</h3>
     ${locs.length ? `<div class="locgrid">${locs.map(l=>{ const lc = pmLocCounts(l.id); const lo = pmOrders.filter(o=>o.location_id===l.id); return `<div class="loccard" onclick="openLocation('${l.id}')">
+      ${ed && !p.archived ? `<button class="small" style="color:#B3261E;float:right" onclick="event.stopPropagation();pmDeleteLocationById('${l.id}')" title="Delete this location">✕</button>` : ""}
       <div class="lname">${esc(l.name||"Location")}</div>
       ${l.address ? `<div class="muted">${esc(l.address)}</div>` : ""}
       <div class="meta" style="margin-top:6px"><span class="pill">${pmStatusLabel(pmNormStatus(l.status))}</span> ${lo.length ? `<span class="pill">${lo.length} order${lo.length===1?"":"s"}</span> ` : ""}${lc.total ? `<span class="pill">${lc.open} open to-do${lc.open===1?"":"s"}</span>` : ""}</div>
@@ -2360,6 +2387,9 @@ async function pmSaveSow(){
   const p1 = pmProjects.find(x=>x.id===openProjectId);
   if(p1 && (p1.sow_text||"") === v) toast("Install SOW saved \u2713");
 }
+
+async function pmDeleteOrderById(id){ openOrderId = id; await pmDeleteOrder(); }
+async function pmDeleteLocationById(id){ openLocationId = id; await pmDeleteLocation(); }
 
 function pmLocCounts(lid){
   const t = pmTodos.filter(x=>x.location_id===lid);
@@ -2574,6 +2604,9 @@ function pmOrdEditForm(o){
       <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
       <div><label>Job Files link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
+      <div><label>CoreBridge link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
+      <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
+      <div><label>CoreBridge status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
     </div>
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveOrdEdit()">Save changes</button><button onclick="toggleOrdEdit()">Cancel</button></div>
   </div>`;
@@ -2584,7 +2617,10 @@ async function pmSaveOrdEdit(){
   await pmOrdPatch(openOrderId, { order_number: document.getElementById("oeNum").value.trim(),
     title: document.getElementById("oeTitle").value.trim(),
     companycam_url: document.getElementById("oeCcam").value.trim(),
-    jobfiles_url: document.getElementById("oeFiles").value.trim() });
+    jobfiles_url: document.getElementById("oeFiles").value.trim(),
+    corebridge_url: document.getElementById("oeCb").value.trim(),
+    due_date: document.getElementById("oeDue").value || null,
+    cb_status: document.getElementById("oeStatus").value.trim() });
   toast("Order saved");
 }
 async function pmDeleteOrder(){
@@ -2609,6 +2645,7 @@ function renderOrder(){
   const prods = Array.isArray(o.products) ? o.products : [];
   const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
   const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Job Files", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
+  const cbUrl = o.corebridge_url || (p ? p.corebridge_url : "") || "";
   wrap.innerHTML = `
   <div class="psec">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -2629,10 +2666,11 @@ function renderOrder(){
       <div><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
     </div>
     <div class="row" style="margin-top:14px">
+      ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Job Files</button></a>` : ""}
     </div>
-    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the weekday scans fill this page in from CoreBridge, the tracker, CompanyCam and the Job Files folder.</div>`}
+    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Job Files folder.</div>`}
   </div>
   <div class="psec">
     <h3>PRODUCTS (FROM COREBRIDGE)</h3>
