@@ -34,6 +34,7 @@
   main{padding:16px 20px 40px}
   /* Board */
   .board{display:grid;grid-template-columns:repeat(5,minmax(205px,1fr));gap:12px;align-items:start}
+  .pmboard{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
   .card select.statusbar{width:100%;margin-top:8px;padding:5px 6px;font-size:12.5px}
   @media (max-width:1200px){.board{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){.board{grid-template-columns:1fr}}
@@ -564,7 +565,7 @@ let editOpen = false;
 let typeFilter = "all";
 let boardStyle = "columns";
 let statusFilter = "all";
-let pmViewStyle = "columns";
+let pmViewStyle = "list";
 let pmStatusFilter = "all";
 function setPmViewStyle(v){ pmViewStyle = v; renderPm(); }
 function setPmStatusFilter(f){ pmStatusFilter = f; renderPm(); }
@@ -707,7 +708,7 @@ async function ensurePmProject(r){
     if(existing){ await updateRequest(r.id, {pm_project_id: existing.id}); return; }
   }
   const proj = { id: uid(), title: r.customer || r.job_number || "Project", customer: r.customer||"",
-    job_number: r.job_number||"", address: r.address||"", status: "new", archived: false,
+    job_number: r.job_number||"", address: r.address||"", status: "planning", archived: false,
     created_at: nowISO(), updated_at: nowISO() };
   const lines = ["Created automatically from Planning & Scheduling when this job was scheduled" +
     (r.agreed_date ? " for " + fmtDate(r.agreed_date) : "") + (r.agreed_crew ? " — crew: " + r.agreed_crew : "") + "."];
@@ -1702,15 +1703,22 @@ async function coverRemove(){
 
 /* ---------------- Project Management ---------------- */
 const PM_STATUSES = [
-  {id:"new", label:"NEW"},
-  {id:"in-review", label:"IN-REVIEW"},
-  {id:"active", label:"ACTIVE"},
-  {id:"waiting", label:"WAITING"},
-  {id:"completed", label:"COMPLETED"},
+  {id:"planning", label:"Planning"},
+  {id:"survey-pending", label:"Survey Pending"},
+  {id:"permitting", label:"Permitting"},
+  {id:"in-production", label:"In-Production"},
+  {id:"ready-for-install", label:"Ready for Install"},
+  {id:"install-scheduled", label:"Install Scheduled"},
+  {id:"install-in-progress", label:"Installation In Progress"},
+  {id:"on-hold", label:"On-Hold"},
+  {id:"needs-review", label:"Needs Review"},
+  {id:"recut-active", label:"Recut Active"},
+  {id:"completed", label:"Completed"},
 ];
-const PM_STATUS_LABELS = {new:"New","in-review":"In-Review",active:"Active",waiting:"Waiting",completed:"Completed",closed:"Closed & Archived"};
-function pmStatusLabel(id){ return PM_STATUS_LABELS[id] || id || "New"; }
-function pmNormStatus(s){ return PM_STATUS_LABELS[s] ? s : "new"; }
+const PM_STATUS_LABELS = {planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
+function pmStatusLabel(id){ return PM_STATUS_LABELS[id] || id || "Planning"; }
+const PM_STATUS_ALIASES = {new:"planning","in-review":"needs-review",active:"in-production",waiting:"on-hold",closed:"completed"};
+function pmNormStatus(s){ if(PM_STATUSES.some(x=>x.id===s)) return s; return PM_STATUS_ALIASES[s] || "planning"; }
 const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
 
 function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } showScreen("pm"); showPmView(pmView); }
@@ -1736,7 +1744,7 @@ function renderPmBoard(){
   const board = document.getElementById("pmBoard"); if(!board) return;
   const act = pmProjects.filter(p=>!p.archived && pmSearchMatch(p));
   if(pmViewStyle === "columns"){
-    board.className = "board";
+    board.className = "board pmboard";
     board.innerHTML = PM_STATUSES.filter(s=>pmStatusFilter==="all" || s.id===pmStatusFilter).map(s=>{
       const items = act.filter(p=>pmNormStatus(p.status)===s.id);
       return `<div class="col"><h3>${s.label} <span class="count">${items.length}</span></h3>` +
@@ -1810,7 +1818,7 @@ async function pmSetStatus(id, value){
   else await pmPatch(id, {status:value});
   toast("Status: " + pmStatusLabel(value));
 }
-async function pmUnarchive(id){ if(!isEditor()) return; await pmPatch(id, {archived:false, status:"new"}); }
+async function pmUnarchive(id){ if(!isEditor()) return; await pmPatch(id, {archived:false, status:"planning"}); }
 
 function openNewProject(){ document.getElementById("pmModal").classList.add("open"); }
 function closeNewProject(){ document.getElementById("pmModal").classList.remove("open"); }
@@ -1822,7 +1830,7 @@ async function pmCreateProject(){
   const row = { id: uid(), title, customer,
     job_number: document.getElementById("pJob").value.trim(),
     address: document.getElementById("pAddress").value.trim(),
-    status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
+    status: "planning", archived: false, created_at: nowISO(), updated_at: nowISO() };
   if(!SHARED){ pmProjects.push(row); }
   else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
   ["pTitle","pCustomer","pJob","pAddress"].forEach(i=>document.getElementById(i).value="");
@@ -2435,7 +2443,7 @@ async function pmAddLocation(){
   if(!name){ toast("Give the location a name"); return; }
   const row = { id: uid(), project_id: openProjectId, name,
     address: document.getElementById("pmLocAddr").value.trim(),
-    status: "active", sort: pmLocations.filter(x=>x.project_id===openProjectId).length,
+    status: "planning", sort: pmLocations.filter(x=>x.project_id===openProjectId).length,
     created_at: nowISO(), updated_at: nowISO() };
   if(!SHARED){ pmLocations.push(row); await pmRefresh(); return; }
   const { error } = await sb.from("pm_locations").insert(row);
