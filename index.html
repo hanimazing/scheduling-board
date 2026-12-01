@@ -531,15 +531,22 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const WORK_ORDERS_FOLDER_URL = "https://drive.google.com/drive/folders/1vYDki7OBo9Jp-hdlBGK9hqgo8eilgk4J";
 const SHARED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 const STATUSES = [
-  {id:"new",           label:"NEW"},
-  {id:"in-review",     label:"IN-REVIEW"},
-  {id:"ready",         label:"READY TO SCHEDULE"},
-  {id:"scheduled",     label:"SCHEDULED"},
-  {id:"subcontracted", label:"SUBCONTRACTED"},
+  {id:"planning", label:"Planning"},
+  {id:"survey-pending", label:"Survey Pending"},
+  {id:"permitting", label:"Permitting"},
+  {id:"in-production", label:"In-Production"},
+  {id:"ready-for-install", label:"Ready for Install"},
+  {id:"install-scheduled", label:"Install Scheduled"},
+  {id:"install-in-progress", label:"Installation In Progress"},
+  {id:"on-hold", label:"On-Hold"},
+  {id:"needs-review", label:"Needs Review"},
+  {id:"recut-active", label:"Recut Active"},
+  {id:"completed", label:"Completed"},
 ];
-const STATUS_LABELS = {new:"New","in-review":"In-Review",ready:"Ready to Schedule",scheduled:"Scheduled",subcontracted:"Subcontracted",closed:"Closed & Archived"};
-function statusLabel(id){ return STATUS_LABELS[id] || id || "New"; }
-function normStatus(s){ return {proposed:"ready",countered:"ready",agreed:"scheduled",tracker:"scheduled","in-progress":"scheduled",completed:"closed"}[s] || (STATUS_LABELS[s] ? s : "new"); }
+const STATUS_LABELS = {planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
+function statusLabel(id){ return STATUS_LABELS[id] || id || "Planning"; }
+const STATUS_ALIASES = {new:"planning","in-review":"needs-review",ready:"ready-for-install",scheduled:"install-scheduled",subcontracted:"in-production",proposed:"ready-for-install",countered:"ready-for-install",agreed:"install-scheduled",tracker:"install-scheduled","in-progress":"install-scheduled",completed:"closed"};
+function normStatus(s){ if(s==="closed") return "closed"; if(STATUSES.some(x=>x.id===s)) return s; return STATUS_ALIASES[s] || "planning"; }
 const INSTALLERS = ["Eli","George","MZ"];
 
 /* ---------------- State ---------------- */
@@ -642,7 +649,7 @@ async function fetchAll(table, orderCol, asc){
 async function loadData(){
   if(!SHARED){ loadLocal();
     const ts = todayStr();
-    requests.filter(r=>!r.archived && normStatus(r.status)==="scheduled" && r.agreed_date && r.agreed_date < ts)
+    requests.filter(r=>!r.archived && normStatus(r.status)==="install-scheduled" && r.agreed_date && r.agreed_date < ts)
       .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
     render(); renderPm(); return; }
   const reqs = await fetchAll("sched_requests", "created_at");
@@ -651,7 +658,7 @@ async function loadData(){
   requests = reqs; events = evs;
   // Auto-archive: a scheduled install whose date has passed files itself away.
   const tstr = todayStr();
-  for(const r of requests.filter(x=>!x.archived && normStatus(x.status)==="scheduled" && x.agreed_date && x.agreed_date < tstr)){
+  for(const r of requests.filter(x=>!x.archived && normStatus(x.status)==="install-scheduled" && x.agreed_date && x.agreed_date < tstr)){
     const ev = { id: uid(), request_id: r.id, actor: "System", type: "status",
       body: "Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date: null, crew: null, created_at: nowISO() };
     const { error: ae } = await sb.from("sched_events").insert(ev);
@@ -818,9 +825,9 @@ function schedLineFor(core){
 function cardHTML(r){
   const lp = lastProposal(r.id);
   let dateLine = "";
-  if(r.agreed_date && normStatus(r.status)==="scheduled") dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(r.agreed_date)} — ${esc(r.agreed_crew||"")}</div>`;
+  if(r.agreed_date && normStatus(r.status)==="install-scheduled") dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(r.agreed_date)} — ${esc(r.agreed_crew||"")}</div>`;
   else if(lp) dateLine = `<div class="dateline">${lp.type==="countered"?"Countered: ":"Proposed: "}${fmtDate(lp.date)}${lp.crew?" — "+esc(lp.crew):""} <span style="color:var(--grey);font-weight:400">(by ${esc(lp.actor)})</span></div>`;
-  if(normStatus(r.status)==="scheduled" && !r.agreed_date){ const ti = schedLineFor(digitRuns(r.job_number)[0]||""); if(ti) dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(ti.install_date)}${ti.crew?" — "+esc(ti.crew):""}</div>`; }
+  if(normStatus(r.status)==="install-scheduled" && !r.agreed_date){ const ti = schedLineFor(digitRuns(r.job_number)[0]||""); if(ti) dateLine = `<div class="dateline" style="color:var(--ok)">✓ ${fmtDate(ti.install_date)}${ti.crew?" — "+esc(ti.crew):""}</div>`; }
   const evs = reqEvents(r.id);
   const last = evs.length ? evs[evs.length-1] : null;
   const lastTxt = last ? `<div class="last">${esc(last.actor)}: ${esc((last.body||"").slice(0,90))}${(last.body||"").length>90?"…":""}</div>` : "";
@@ -854,7 +861,7 @@ function renderBoard(){
     board.innerHTML = `<div class="${boardStyle==="grid" ? "flatgrid" : "flatlist"}">${items.length?items.map(cardHTML).join(""):`<div class="empty">Nothing here</div>`}</div>`;
     return;
   }
-  board.className = "board";
+  board.className = "board pmboard";
   board.innerHTML = STATUSES.filter(s=>statusFilter==="all" || s.id===statusFilter).map(s=>{
     const items = requests.filter(r=>match(r) && normStatus(r.status)===s.id);
     return `<div class="col"><h3>${s.label}<span class="count">${items.length}</span></h3>
@@ -931,7 +938,7 @@ function calDayMap(scheduledOnly){
   const push = (d, e)=>{ if(d) (byDay[d] = byDay[d]||[]).push(e); };
   trackerInstalls.forEach(t=>{ if(!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled") push(t.install_date, {kind:"trk", t}); });
   requests.filter(r=>!r.archived).forEach(r=>{
-    if(normStatus(r.status)==="scheduled" && r.agreed_date){
+    if(normStatus(r.status)==="install-scheduled" && r.agreed_date){
       const core = digitRuns(r.job_number)[0]||"";
       const dup = core && trackerInstalls.some(t=>t.install_date===r.agreed_date && digitRuns(t.order_number).includes(core) && (!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled"));
       if(!dup) push(r.agreed_date, {kind:"sched", r});
@@ -1283,26 +1290,26 @@ function renderDrawer(){
     if(pp && sideOf(pp.actor) !== (isH ? "H" : "J")){
       if(isH){
         inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Accept it, or propose a different date.</div>
-          <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + (st==="ready" ? proposeForm("Propose a different date", "Propose date") : "");
+          <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + (st==="ready-for-install" ? proposeForm("Propose a different date", "Propose date") : "");
       } else {
         inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Approve it, or counter with an alternate date.</div>
-          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button></div>` + (st==="ready" ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
+          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button></div>` + (st==="ready-for-install" ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
       }
     }
     if(pp && sideOf(pp.actor) === (isH ? "H" : "J")){
       if(pp.actor === actor){
         inner += isH
-          ? `<div class="muted">Waiting on Jordan — he can approve ${fmtDate(pp.date)} or counter with another date.</div>` + (st==="ready" ? proposeForm("Change my proposal", "Re-propose date") : "") + approvalEmailHTML(r, pp)
-          : `<div class="muted">Waiting on Hannah — she can accept ${fmtDate(pp.date)} or propose a different date.</div>` + (st==="ready" ? proposeForm("Change my proposal", "Re-propose date") : "");
+          ? `<div class="muted">Waiting on Jordan — he can approve ${fmtDate(pp.date)} or counter with another date.</div>` + (st==="ready-for-install" ? proposeForm("Change my proposal", "Re-propose date") : "") + approvalEmailHTML(r, pp)
+          : `<div class="muted">Waiting on Hannah — she can accept ${fmtDate(pp.date)} or propose a different date.</div>` + (st==="ready-for-install" ? proposeForm("Change my proposal", "Re-propose date") : "");
       } else {
-        inner += `<div class="muted">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""} — waiting on ${isH ? "Jordan" : "Hannah"}.</div>` + (st==="ready" ? proposeForm("Change proposal", "Re-propose date") : "");
+        inner += `<div class="muted">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""} — waiting on ${isH ? "Jordan" : "Hannah"}.</div>` + (st==="ready-for-install" ? proposeForm("Change proposal", "Re-propose date") : "");
       }
     }
-    if(!pp && isH && st==="ready") inner += proposeForm("Propose an install date", "Propose date");
-    if(!pp && isH && st!=="ready" && st!=="scheduled" && st!=="closed") inner += `<div class="muted">Only Ready to Schedule jobs can be proposed a date — move this job to Ready to Schedule first (the status dropdown on its card, or Edit).</div>`;
-    if(!pp && isJ && st!=="ready" && st!=="scheduled" && st!=="closed") inner += `<div class="muted">Waiting on Hannah to move this job to Ready to Schedule and propose a date.</div>`;
-    if(!pp && isJ && st==="ready") inner += proposeForm("Propose an install date", "Propose date");
-    if(st==="scheduled"){
+    if(!pp && isH && st==="ready-for-install") inner += proposeForm("Propose an install date", "Propose date");
+    if(!pp && isH && st!=="ready-for-install" && st!=="install-scheduled" && st!=="closed") inner += `<div class="muted">Only Ready for Install jobs can be proposed a date — move this job to Ready for Install first (the status dropdown on its card, or Edit).</div>`;
+    if(!pp && isJ && st!=="ready-for-install" && st!=="install-scheduled" && st!=="closed") inner += `<div class="muted">Waiting on Hannah to move this job to Ready for Install and propose a date.</div>`;
+    if(!pp && isJ && st==="ready-for-install") inner += proposeForm("Propose an install date", "Propose date");
+    if(st==="install-scheduled"){
       inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. A project file is open in Project Management. This card archives itself the day after the scheduled date — or archive it now if the install finished early.</div>`;
       if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Install done → Archive</button></div>`;
 
@@ -1322,7 +1329,7 @@ function renderDrawer(){
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   let dateLine = "";
-  if(r.agreed_date && st==="scheduled") dateLine = `<div style="margin:6px 0 2px">✓ <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}</div>`;
+  if(r.agreed_date && st==="install-scheduled") dateLine = `<div style="margin:6px 0 2px">✓ <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}</div>`;
   else if(lp) dateLine = `<div style="margin:6px 0 2px">${lp.type==="countered"?"Countered: ":"Proposed: "}<b>${fmtDate(lp.date)}</b>${lp.crew?" — "+esc(lp.crew):""} <span class="muted">(by ${esc(lp.actor)})</span></div>`;
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeDrawer()">
     <div class="calmodal">
@@ -1401,21 +1408,21 @@ async function submitProposal(){
   const ev = evBase(isCounter ? "countered" : "proposed");
   ev.date = date; ev.crew = crew || null; ev.body = body;
   const cur = normStatus(r.status);
-  const patch = cur==="subcontracted" ? null : {status:"ready"};
+  const patch = {status:"ready-for-install"};
   await addEvent(ev, patch);
   toast(isCounter ? "Counter-proposal sent" : "Date proposed");
 }
 async function approve(){
   const lp = lastProposal(openId); if(!lp) return;
   const ev = evBase("approved"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Approved as proposed.";
-  await addEvent(ev, {status:"scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
+  await addEvent(ev, {status:"install-scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
   toast("Approved — date agreed");
   await ensurePmProject(requests.find(x=>x.id===openId));
 }
 async function acceptCounter(){
   const lp = lastProposal(openId); if(!lp) return;
   const ev = evBase("accepted"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Counter accepted.";
-  await addEvent(ev, {status:"scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
+  await addEvent(ev, {status:"install-scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
   toast("Counter accepted — date agreed");
   await ensurePmProject(requests.find(x=>x.id===openId));
 }
@@ -1566,7 +1573,7 @@ async function unarchive(id){
   openId = id;
   const r = requests.find(x=>x.id===id);
   const ev = evBase("unarchived"); ev.request_id = id; ev.body = "Sent back to the board.";
-  await addEvent(ev, {archived:false, status: (r && r.status==="closed") ? "new" : (r && r.agreed_date) ? "scheduled" : "new"});
+  await addEvent(ev, {archived:false, status: (r && r.status==="closed") ? "planning" : (r && r.agreed_date) ? "install-scheduled" : "planning"});
   toast("Back on the board");
 }
 
@@ -1580,7 +1587,7 @@ async function setStatus(id, value){
   const ev = evBase("status"); ev.request_id = id;
   ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(value) + "." + (value==="closed" ? " Moved to the Archive." : "");
   await addEvent(ev, value==="closed" ? {status:"closed", archived:true} : {status:value});
-  if(value==="scheduled") await ensurePmProject(requests.find(x=>x.id===id));
+  if(value==="install-scheduled") await ensurePmProject(requests.find(x=>x.id===id));
   if(!drawerOpen) openId = prevOpen;
   toast("Status set to " + statusLabel(value));
 }
@@ -1658,7 +1665,7 @@ async function saveEdit(){
   editOpen = false;
   await addEvent(ev, patch);
   toast("Changes saved");
-  if(newStatus==="scheduled") await ensurePmProject(requests.find(x=>x.id===openId));
+  if(newStatus==="install-scheduled") await ensurePmProject(requests.find(x=>x.id===openId));
 }
 
 /* ---------------- New request ---------------- */
