@@ -69,6 +69,9 @@
   .flatlist .card{padding:10px 14px}
   .flatlist .coverimg{display:block;width:110px;height:70px;object-fit:cover;border-radius:8px;margin-bottom:6px}
   .flatlist .last{display:none}
+  .pmrow{display:flex;gap:12px;align-items:flex-start}
+  .pmrow .coverimg,.pmrow .coverfile{flex:0 0 110px;width:110px;height:70px;object-fit:cover;border-radius:8px;margin:0}
+  .pmrowmain{flex:1;min-width:0}
   .fchip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:6px 12px;border-radius:20px}
   .fchip .dot{width:9px;height:9px;border-radius:50%;background:var(--navy)}
   .fchip[data-f="install"] .dot{background:#7B2CBF}
@@ -565,6 +568,19 @@ let pmViewStyle = "columns";
 let pmStatusFilter = "all";
 function setPmViewStyle(v){ pmViewStyle = v; renderPm(); }
 function setPmStatusFilter(f){ pmStatusFilter = f; renderPm(); }
+let pmSearch = "";
+function setPmSearch(v){ pmSearch = v; renderPmBoard(); }
+function pmSearchMatch(p){
+  const raw = (pmSearch || "").trim();
+  if(!raw) return true;
+  const q = raw.replace(/\D/g, "");
+  if(q){
+    if((p.job_number || "").replace(/\D/g, "").includes(q)) return true;
+    return pmOrders.some(o=>o.project_id===p.id && (o.order_number || "").replace(/\D/g, "").includes(q));
+  }
+  const t = raw.toLowerCase();
+  return (p.title || "").toLowerCase().includes(t) || (p.customer || "").toLowerCase().includes(t) || (p.job_number || "").toLowerCase().includes(t);
+}
 const TYPE_META = {
   install:{label:"FIELD INSTALL", pill:"field", card:"t-install"},
   survey:{label:"SURVEY", pill:"survey2", card:"t-survey"},
@@ -1716,25 +1732,33 @@ function pmCounts(pid){
            notes: pmNotes.filter(x=>x.project_id===pid && !x.location_id).length,
            locs: pmLocations.filter(x=>x.project_id===pid).length };
 }
-function renderPm(){
+function renderPmBoard(){
   const board = document.getElementById("pmBoard"); if(!board) return;
-  const bar = document.getElementById("pmBoardBar");
-  if(bar) bar.innerHTML = `<div class="filterbar"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
-  const act = pmProjects.filter(p=>!p.archived);
+  const act = pmProjects.filter(p=>!p.archived && pmSearchMatch(p));
   if(pmViewStyle === "columns"){
     board.className = "board";
     board.innerHTML = PM_STATUSES.filter(s=>pmStatusFilter==="all" || s.id===pmStatusFilter).map(s=>{
       const items = act.filter(p=>pmNormStatus(p.status)===s.id);
       return `<div class="col"><h3>${s.label} <span class="count">${items.length}</span></h3>` +
-        (items.map(pmCardHTML).join("") || `<div class="empty">No projects</div>`) + `</div>`;
+        (items.map(pmCardHTML).join("") || `<div class="empty">${pmSearch ? "No matches" : "No projects"}</div>`) + `</div>`;
     }).join("");
   } else {
     const items = act.filter(p=>pmStatusFilter==="all" || pmNormStatus(p.status)===pmStatusFilter).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
     board.className = "";
     board.innerHTML = pmViewStyle === "grid"
-      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">Nothing here</div>`}</div>`
-      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">Nothing here</div>`}</div>`;
+      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No job files match that number" : "Nothing here"}</div>`}</div>`
+      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No job files match that number" : "Nothing here"}</div>`}</div>`;
   }
+}
+
+function renderPm(){
+  const board = document.getElementById("pmBoard"); if(!board) return;
+  const bar = document.getElementById("pmBoardBar");
+  if(bar && !bar.dataset.built){
+    bar.dataset.built = "1";
+    bar.innerHTML = `<div class="filterbar"><input type="text" placeholder="Search by CoreBridge # (e.g. 95448)" value="${esc(pmSearch)}" oninput="setPmSearch(this.value)" style="min-width:230px;font-size:13px;padding:6px 9px"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
+  }
+  renderPmBoard();
   const arch = pmProjects.filter(p=>p.archived).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
   document.getElementById("pmArchiveList").innerHTML = arch.length ? arch.map(p=>`
     <div class="archrow">
@@ -1749,11 +1773,13 @@ function renderPm(){
 }
 function pmRowHTML(p){
   const c = pmCounts(p.id);
-  return `<div class="card" onclick="openProject('${p.id}')">
+  return `<div class="card pmrow" onclick="openProject('${p.id}')">
     ${pmCoverHTML(p, "coverimg")}
+    <div class="pmrowmain">
     <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
+    </div>
   </div>`;
 }
 function pmCardHTML(p){
