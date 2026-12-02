@@ -1266,7 +1266,7 @@ async function deleteRequest(){
   closeDrawer(); await loadData(); toast("Request deleted");
 }
 function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
-const APPROVAL_TEST_MODE = true;
+const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
 function approvalForRequest(requestId){
