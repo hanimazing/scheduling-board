@@ -808,6 +808,7 @@ function openFromHash(){
   const p = pmProjects.find(x=>(x.job_number || "").replace(/\D/g, "").includes(m[1]) || pmOrders.some(o=>o.project_id===x.id && (o.order_number || "").replace(/\D/g, "").includes(m[1])));
   if(!p) return;
   hashOpened = true;
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   enterPm(); openProject(p.id);
 }
 
@@ -1772,7 +1773,7 @@ function pmNormStatus(s){ if(PM_STATUSES.some(x=>x.id===s)) return s; return PM_
 const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
 
 function landDefault(){
-  if((location.hash||"").match(/job-\d{4,}/)) return;
+  if(hashOpened || (location.hash||"").match(/job-\d{4,}/)) return;
   if(canRoom("pm")){ enterPm(); showPmView("hub"); }
   else showScreen("lobby");
 }
