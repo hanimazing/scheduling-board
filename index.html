@@ -2272,6 +2272,48 @@ async function pmSaveCcLink(pid){
   await pmPatch(pid, {companycam_url: url});
   toast("CompanyCam link added ✓");
 }
+function pmSchedInfo(p){
+  const digits = digitRuns(p.job_number||"");
+  const cards = requests.filter(r=>!r.archived && digitRuns(r.job_number||"").some(d=>digits.includes(d)));
+  const card = cards.find(r=>r.agreed_date) || cards[0] || null;
+  let date = "", crew = "", source = "";
+  if(card && card.agreed_date){ date = card.agreed_date; crew = card.agreed_crew || ""; source = "board"; }
+  else { const ti = schedLineFor(digits[0]||""); if(ti){ date = ti.install_date; crew = ti.crew || ""; source = "tracker"; } }
+  const dues = pmOrders.filter(o=>o.project_id===p.id && o.due_date).map(o=>String(o.due_date).slice(0,10)).sort();
+  return { card, date, crew, source, productDue: dues.length ? dues[dues.length-1] : "",
+    cName: p.contact_name || (card ? card.contact_name : "") || "",
+    cPhone: p.contact_phone || (card ? card.contact_phone : "") || "",
+    cEmail: p.contact_email || (card ? card.contact_email : "") || "" };
+}
+async function pmSaveSchedContact(pid){
+  if(!isEditor()) return;
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  const cName = document.getElementById("pmCtName").value.trim();
+  const cPhone = document.getElementById("pmCtPhone").value.trim();
+  const cEmail = document.getElementById("pmCtEmail").value.trim();
+  await pmPatch(pid, { contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
+    salesperson: document.getElementById("pmSalesperson").value.trim() });
+  const date = document.getElementById("pmSchedDate").value || null;
+  const crew = crewValue("pmSchedCrew");
+  const info = pmSchedInfo(p);
+  if(info.card){
+    const patch = { agreed_date: date, agreed_crew: crew };
+    const st = normStatus(info.card.status);
+    if(date && st !== "install-scheduled" && st !== "completed" && st !== "closed") patch.status = "install-scheduled";
+    await updateRequest(info.card.id, patch);
+  } else if(date){
+    const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
+      address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
+      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+      corebridge_url: null, contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
+      status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
+      pm_project_id: p.id, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the job file.", date: null, crew: null, created_at: nowISO() };
+    await addRequest(r, ev);
+  }
+  toast("Schedule & contacts saved");
+  renderProject();
+}
 function renderProject(){
   const wrap = document.getElementById("projectProfile"); if(!wrap) return;
   const p = pmProjects.find(x=>x.id===openProjectId);
@@ -2285,6 +2327,7 @@ function renderProject(){
   const locs = pmLocations.filter(x=>x.project_id===p.id);
   const pOrders = pmOrders.filter(o=>o.project_id===p.id && !o.location_id);
   const pJobFiles = (pmOrders.find(o=>o.project_id===p.id && o.jobfiles_url)||{}).jobfiles_url || "";
+  const sched = pmSchedInfo(p);
   const pCcUrl = p.companycam_url || (pmOrders.find(o=>o.project_id===p.id && o.companycam_url)||{}).companycam_url || "";
   wrap.innerHTML = `
   <div class="psec">
@@ -2301,6 +2344,10 @@ function renderProject(){
           <div><div class="k">LOCATIONS</div><div class="v">${locs.length}</div></div>
           <div><div class="k">ORDERS</div><div class="v">${pmOrders.filter(o=>o.project_id===p.id).length}</div></div>
           <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(x=>x.project_id===p.id && x.status!=="done").length}</div></div>
+          <div><div class="k">INSTALL DATE</div><div class="v">${sched.date ? fmtDate(sched.date) + (sched.crew ? " \u2014 " + esc(sched.crew) : "") + (sched.source==="tracker" ? " (from tracker)" : "") : "Not scheduled yet"}</div></div>
+          ${sched.productDue ? `<div><div class="k">PRODUCT DUE</div><div class="v">${fmtDate(sched.productDue)}</div></div>` : ""}
+          ${sched.cName ? `<div><div class="k">SITE CONTACT</div><div class="v">${esc(sched.cName)}${sched.cPhone ? " \u2022 " + esc(sched.cPhone) : ""}</div></div>` : ""}
+          ${p.salesperson ? `<div><div class="k">SALESPERSON</div><div class="v">${esc(p.salesperson)}</div></div>` : ""}
         </div>
       </div>
       ${ed ? `<span style="display:flex;gap:8px">${!p.archived ? `<button class="editicon" onclick="togglePmEdit()" title="Edit project">✎</button>` : ""}<button class="editicon del" onclick="pmDeleteProject()" title="Remove — delete this project">✕</button></span>` : ""}
@@ -2309,6 +2356,18 @@ function renderProject(){
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
       <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
     ${ed && pmEditOpen && !p.archived ? pmEditForm(p) : ""}
+  </div>
+  <div class="psec">
+    <h3>SCHEDULE &amp; CONTACTS</h3>
+    ${ed && !p.archived ? `<div class="formgrid">
+      <div><label>Install date</label>${dateFieldHTML("pmSchedDate", sched.date||"")}</div>
+      <div><label>Crew</label>${crewSelectHTML("pmSchedCrew", sched.crew||"")}</div>
+      <div><label>Site contact name</label><input type="text" id="pmCtName" value="${esc(sched.cName)}"></div>
+      <div><label>Site contact phone</label><input type="text" id="pmCtPhone" value="${esc(sched.cPhone)}"></div>
+      <div><label>Site contact email</label><input type="text" id="pmCtEmail" value="${esc(sched.cEmail)}"></div>
+      <div><label>Salesperson</label><input type="text" id="pmSalesperson" value="${esc(p.salesperson||"")}"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the job file. Site contact and salesperson live on this job file \u2014 install guides use the salesperson name from here.</span></div>` : `<div class="muted">${sched.date ? "Install: " + fmtDate(sched.date) + (sched.crew ? " \u2014 " + esc(sched.crew) : "") : "Not scheduled yet."}${sched.cName ? "<br>Site contact: " + esc(sched.cName) + (sched.cPhone ? " \u2022 " + esc(sched.cPhone) : "") + (sched.cEmail ? " \u2022 " + esc(sched.cEmail) : "") : ""}${p.salesperson ? "<br>Salesperson: " + esc(p.salesperson) : ""}</div>`}
   </div>
   <div class="psec">
     <h3>LABELS</h3>
@@ -2747,11 +2806,35 @@ async function pmAddOrder(){
 }
 function openOrder(id){
   const o = pmOrders.find(x=>x.id===id); if(!o) return;
-  openLocationId = o.location_id; openProjectId = o.project_id; openOrderId = id; pmOrdEditOpen = false;
+  openLocationId = o.location_id; openProjectId = o.project_id; openOrderId = id; pmOrdEditOpen = false; ordEditProds = null;
   showScreen("order"); renderOrder();
 }
 function backToLocation(){ openOrderId = null; showScreen("location"); renderLocation(); }
-function toggleOrdEdit(){ pmOrdEditOpen = !pmOrdEditOpen; renderOrder(); }
+let ordEditProds = null;
+function pmOrdProdRowsHTML(o){
+  const prods = ordEditProds || (Array.isArray(o.products) ? o.products : []);
+  if(!prods.length) return `<div class="muted">No products yet \u2014 add the first line below.</div>`;
+  return prods.map((pr,i)=>`<div class="row" style="gap:6px;margin-top:6px;align-items:center">
+    <input type="text" id="oePrName${i}" value="${esc(pr.name||"")}" placeholder="Product name" style="flex:2;min-width:140px">
+    <input type="text" id="oePrDesc${i}" value="${esc(pr.desc||"")}" placeholder="Details \u2014 material, size, qty" style="flex:3;min-width:160px">
+    <input type="date" id="oePrDue${i}" value="${esc(pr.due||"")}" style="max-width:150px">
+    <input type="text" id="oePrStatus${i}" value="${esc(pr.status||"")}" placeholder="Status" style="flex:1;min-width:110px">
+    <button type="button" class="small" style="color:#B3261E" onclick="pmOrdProdDel(${i})" title="Remove this product">\u2715</button>
+  </div>`).join("");
+}
+function pmOrdProdCollect(){
+  const out = [];
+  for(let i=0; document.getElementById("oePrName"+i); i++){
+    out.push({ name: document.getElementById("oePrName"+i).value.trim(),
+      desc: document.getElementById("oePrDesc"+i).value.trim(),
+      due: document.getElementById("oePrDue"+i).value || "",
+      status: document.getElementById("oePrStatus"+i).value.trim() });
+  }
+  return out;
+}
+function pmOrdProdAdd(){ ordEditProds = pmOrdProdCollect(); ordEditProds.push({name:"",desc:"",due:"",status:""}); renderOrder(); }
+function pmOrdProdDel(i){ ordEditProds = pmOrdProdCollect(); ordEditProds.splice(i,1); renderOrder(); }
+function toggleOrdEdit(){ pmOrdEditOpen = !pmOrdEditOpen; if(pmOrdEditOpen){ const o = pmOrders.find(x=>x.id===openOrderId); ordEditProds = o ? JSON.parse(JSON.stringify(Array.isArray(o.products) ? o.products : [])) : []; } else ordEditProds = null; renderOrder(); }
 function pmOrdEditForm(o){
   return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
     <div class="formgrid">
@@ -2762,6 +2845,10 @@ function pmOrdEditForm(o){
       <div><label>CoreBridge link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
       <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
       <div><label>CoreBridge status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
+    </div>
+    <div style="margin-top:12px"><label>Products \u2014 name / details / due / status</label>
+      <div id="oeProds">${pmOrdProdRowsHTML(o)}</div>
+      <div class="row" style="margin-top:6px"><button type="button" class="small" onclick="pmOrdProdAdd()">+ Add product</button><span class="muted">CoreBridge scans refresh these lines when they re-pull the order \u2014 CoreBridge stays the source of truth.</span></div>
     </div>
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveOrdEdit()">Save changes</button><button onclick="toggleOrdEdit()">Cancel</button></div>
   </div>`;
@@ -2775,7 +2862,9 @@ async function pmSaveOrdEdit(){
     jobfiles_url: document.getElementById("oeFiles").value.trim(),
     corebridge_url: document.getElementById("oeCb").value.trim(),
     due_date: document.getElementById("oeDue").value || null,
+    products: pmOrdProdCollect(),
     cb_status: document.getElementById("oeStatus").value.trim() });
+  ordEditProds = null;
   toast("Order saved");
 }
 async function pmDeleteOrder(){
