@@ -237,6 +237,8 @@
   .projcover{width:100%;height:240px;object-fit:cover;border-radius:14px;display:block;margin-bottom:16px}
   .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
   .stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+  .stat.clickable{cursor:pointer}
+  .stat.clickable:hover{border-color:var(--grey);box-shadow:0 1px 4px rgba(10,37,64,.14)}
   .stat .n{font-size:24px;font-weight:700;color:var(--navy)}
   .stat .l{font-size:11px;letter-spacing:.6px;color:var(--grey);margin-top:2px}
   .hubgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
@@ -389,6 +391,10 @@
     <div class="rtitle">PROJECT MANAGEMENT</div>
     <div class="rsub">Hub, active projects, files &amp; CoreBridge orders</div>
   </div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
+    <button class="small" onclick="enterRoom()">Scheduling</button>
+    <button class="small" onclick="enterTracker()">The Tracker</button>
+  </div>
 </div>
 <div class="toolbar">
   <button class="viewbtn active" id="btnPmHub" onclick="showPmView('hub')">Hub</button>
@@ -415,6 +421,10 @@
     <div class="rtitle" id="projBannerTitle">PROJECT FILE</div>
     <div class="rsub" id="projBannerSub"></div>
   </div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
+    <button class="small" onclick="enterRoom()">Scheduling</button>
+    <button class="small" onclick="enterTracker()">The Tracker</button>
+  </div>
 </div>
 <main>
   <div class="profilewrap" id="projectProfile"></div>
@@ -427,6 +437,10 @@
   <div>
     <div class="rtitle" id="locBannerTitle">LOCATION</div>
     <div class="rsub" id="locBannerSub"></div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
+    <button class="small" onclick="enterRoom()">Scheduling</button>
+    <button class="small" onclick="enterTracker()">The Tracker</button>
   </div>
 </div>
 <main>
@@ -1149,11 +1163,9 @@ function openCalJob(idx){
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
-          ${kv("ORDER TOTAL", money(ord.total))}
-          ${kv("BALANCE", money(ord.balance))}
           ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
         </div>
-        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(p.name||"")}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
+        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
@@ -1216,11 +1228,9 @@ function openRowJob(r){
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
-          ${kv("ORDER TOTAL", money(ord.total))}
-          ${kv("BALANCE", money(ord.balance))}
           ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
         </div>
-        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(p.name||"")}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
+        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
@@ -1377,11 +1387,9 @@ function renderDrawer(){
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
-          ${kv("ORDER TOTAL", money(ord.total))}
-          ${kv("BALANCE", money(ord.balance))}
           ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
         </div>
-        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(p.name||"")}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
+        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
       </div>`:""}
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:"")}
@@ -1763,6 +1771,11 @@ const PM_STATUS_ALIASES = {"in-review":"needs-review",active:"in-production",wai
 function pmNormStatus(s){ if(PM_STATUSES.some(x=>x.id===s)) return s; return PM_STATUS_ALIASES[s] || "planning"; }
 const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
 
+function landDefault(){
+  if((location.hash||"").match(/job-\d{4,}/)) return;
+  if(canRoom("pm")){ enterPm(); showPmView("hub"); }
+  else showScreen("lobby");
+}
 function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } showScreen("pm"); showPmView(pmView); }
 function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
 function showPmView(v){
@@ -1948,37 +1961,78 @@ function pmOrderCardHTML(o){
       ${isEditor() ? `<button class="small" style="color:#B3261E;float:right" onclick="event.stopPropagation();pmDeleteOrderById('${o.id}')" title="Delete this order page">✕</button>` : ""}
       <div class="lname">${esc(o.order_number||"Order")}</div>
       ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
-      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${(o.total!==null && o.total!==undefined && o.total!=="") ? `<span class="pill">${fmtMoney(o.total)}</span>` : ""}${o.jobfiles_url ? `<span class="pill">WO + proofs ✓</span>` : `<span class="pill">WO pending</span>`}</div>
+      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${o.jobfiles_url ? `<span class="pill">WO + proofs ✓</span>` : `<span class="pill">WO pending</span>`}</div>
       <div style="margin-top:6px">${refreshActionHTML(o.order_number)}</div>
     </div>`;
+}
+function scrubMoney(s){ return String(s||"").replace(/\$\s?[\d,]+(\.\d{1,2})?/g, "").replace(/\s{2,}/g, " ").trim(); }
+function openStatList(kind, arg){
+  const m = document.getElementById("calModal"); if(!m) return;
+  const projName = id => { const p = pmProjects.find(x=>x.id===id); return p ? (p.title||p.customer||"Project") : "Project"; };
+  let title = "", list = [], rowFn = null, emptyMsg = "Nothing here yet.";
+  if(kind==="projects"){
+    title = "Active projects";
+    list = pmProjects.filter(p=>!p.archived && !["completed","closed"].includes(pmNormStatus(p.status)));
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Project")}</b>${p.job_number ? " \u2014 " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
+    emptyMsg = "No active projects.";
+  } else if(kind==="orders"){
+    title = "CoreBridge orders tracked";
+    list = [...pmOrders].sort((a,b)=> String(a.due_date||"9999") < String(b.due_date||"9999") ? -1 : 1);
+    rowFn = o => `<div class="duerow" onclick="closeCalJob();openOrder('${o.id}')"><span><b>${esc(o.order_number||"Order")}</b> \u2014 ${esc(projName(o.project_id))}</span>${o.due_date ? `<span class="pill">${fmtDate(o.due_date)}</span>` : ""}</div>`;
+    emptyMsg = "No orders yet.";
+  } else if(kind==="todos"){
+    title = "Open to-dos";
+    list = pmTodos.filter(t=>t.status!=="done");
+    rowFn = t => `<div class="duerow" onclick="closeCalJob();openProject('${t.project_id}')"><span>${esc(t.text||"To-do")} <span class="muted">\u2014 ${esc(projName(t.project_id))}</span></span></div>`;
+    emptyMsg = "No open to-dos.";
+  } else if(kind==="files"){
+    title = "Files & photos";
+    list = pmImages;
+    rowFn = im => `<div class="duerow" onclick="closeCalJob();openProject('${im.project_id}')"><span>${esc(im.name||"File")} <span class="muted">\u2014 ${esc(projName(im.project_id))}</span></span></div>`;
+    emptyMsg = "No files yet.";
+  } else if(kind==="status"){
+    const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
+    title = (st ? st.label : "Projects") + " \u2014 projects";
+    list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Project")}</b>${p.job_number ? " \u2014 " + esc(p.job_number) : ""}</span></div>`;
+    emptyMsg = "No projects in this status.";
+  }
+  const shown = list.slice(0, 300);
+  const rows = shown.length ? shown.map(rowFn).join("") : `<div class="muted">${emptyMsg}</div>`;
+  const more = list.length > shown.length ? `<div class="muted" style="margin-top:8px">Showing the first ${shown.length} of ${list.length}.</div>` : "";
+  m.innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
+    <div class="calmodal">
+      <div class="calmhead">
+        <div><div class="job" style="font-size:18px">${esc(title)}</div><div class="cust">${list.length} total</div></div>
+        <button class="small" onclick="closeCalJob()">\u2715 Close</button>
+      </div>
+      <div style="margin-top:8px;max-height:65vh;overflow:auto">${rows}${more}</div>
+    </div>
+  </div>`;
 }
 function renderPmHub(){
   const el = document.getElementById("pmHub"); if(!el) return;
   const act = pmProjects.filter(p=>!p.archived);
   const activeCount = act.filter(p=>!["completed","closed"].includes(pmNormStatus(p.status))).length;
   const openTodos = pmTodos.filter(t=>t.status!=="done").length;
-  const totalVal = pmOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
-  const totalBal = pmOrders.reduce((s,o)=>s+(Number(o.balance)||0),0);
   const today = new Date(); today.setHours(0,0,0,0);
   const soon = pmOrders.filter(o=>o.due_date).map(o=>({o, d:new Date(String(o.due_date).slice(0,10)+"T12:00:00")}))
     .filter(x=>!isNaN(x.d) && x.d.getTime() >= today.getTime()-86400000 && x.d.getTime() <= today.getTime()+21*86400000)
     .sort((a,b)=>a.d-b.d);
   const statusRows = PM_STATUSES.concat([{id:"closed", label:"CLOSED & ARCHIVED"}]).map(s=>({
-    label: s.label, n: s.id==="closed" ? pmProjects.filter(p=>p.archived).length : act.filter(p=>pmNormStatus(p.status)===s.id).length }));
+    id: s.id, label: s.label, n: s.id==="closed" ? pmProjects.filter(p=>p.archived).length : act.filter(p=>pmNormStatus(p.status)===s.id).length }));
   const maxS = Math.max(1, ...statusRows.map(r=>r.n));
   const byProj = {};
-  pmOrders.forEach(o=>{ const v = Number(o.total)||0; if(v) byProj[o.project_id] = (byProj[o.project_id]||0) + v; });
+  pmOrders.forEach(o=>{ if(o.project_id) byProj[o.project_id] = (byProj[o.project_id]||0) + 1; });
   const projRows = Object.entries(byProj).map(([pid,v])=>{ const p = pmProjects.find(x=>x.id===pid); return { label: p ? (p.title||p.customer||"Project") : "Project", v }; }).sort((a,b)=>b.v-a.v).slice(0,8);
   const maxV = Math.max(1, ...projRows.map(r=>r.v));
   const recent = [...pmNotes].sort((a,b)=>(a.created_at<b.created_at?1:-1)).slice(0,5);
   el.innerHTML = `
   <div class="statgrid">
-    <div class="stat"><div class="n">${activeCount}</div><div class="l">ACTIVE PROJECTS</div></div>
-    <div class="stat"><div class="n">${pmOrders.length}</div><div class="l">COREBRIDGE ORDERS TRACKED</div></div>
-    <div class="stat"><div class="n">${fmtMoney(totalVal)}</div><div class="l">TOTAL ORDER VALUE</div></div>
-    <div class="stat"><div class="n">${fmtMoney(totalBal)}</div><div class="l">BALANCES OUTSTANDING</div></div>
-    <div class="stat"><div class="n">${openTodos}</div><div class="l">OPEN TO-DOS</div></div>
-    <div class="stat"><div class="n">${pmImages.length}</div><div class="l">FILES & PHOTOS</div></div>
+    <div class="stat clickable" onclick="openStatList('projects')"><div class="n">${activeCount}</div><div class="l">ACTIVE PROJECTS</div></div>
+    <div class="stat clickable" onclick="openStatList('orders')"><div class="n">${pmOrders.length}</div><div class="l">COREBRIDGE ORDERS TRACKED</div></div>
+    <div class="stat clickable" onclick="openStatList('todos')"><div class="n">${openTodos}</div><div class="l">OPEN TO-DOS</div></div>
+    <div class="stat clickable" onclick="openStatList('files')"><div class="n">${pmImages.length}</div><div class="l">FILES & PHOTOS</div></div>
   </div>
   <div class="psec" style="cursor:pointer" onclick="showPmView('board')">
     <h3 style="margin-bottom:4px">ACTIVE PROJECTS →</h3>
@@ -1987,11 +2041,11 @@ function renderPmHub(){
   <div class="hubgrid">
     <div class="psec">
       <h3>PROJECTS BY STATUS</h3>
-      ${statusRows.map(r=>`<div class="barrow"><span class="bl">${r.label}</span><span class="bt"><span class="bf" style="width:${Math.round(r.n/maxS*100)}%"></span></span><span class="bv">${r.n}</span></div>`).join("")}
+      ${statusRows.map(r=>`<div class="barrow" style="cursor:pointer" onclick="openStatList('status','${r.id}')"><span class="bl">${r.label}</span><span class="bt"><span class="bf" style="width:${Math.round(r.n/maxS*100)}%"></span></span><span class="bv">${r.n}</span></div>`).join("")}
     </div>
     <div class="psec">
-      <h3>ORDER VALUE BY PROJECT</h3>
-      ${projRows.length ? projRows.map(r=>`<div class="barrow"><span class="bl">${esc(r.label)}</span><span class="bt"><span class="bf" style="width:${Math.round(r.v/maxV*100)}%"></span></span><span class="bv">${fmtMoney(r.v)}</span></div>`).join("") : `<div class="muted">No order values yet — the CoreBridge scans fill these in.</div>`}
+      <h3>ORDERS BY PROJECT</h3>
+      ${projRows.length ? projRows.map(r=>`<div class="barrow"><span class="bl">${esc(r.label)}</span><span class="bt"><span class="bf" style="width:${Math.round(r.v/maxV*100)}%"></span></span><span class="bv">${r.v}</span></div>`).join("") : `<div class="muted">No orders yet — the CoreBridge scans fill these in.</div>`}
     </div>
   </div>
   <div class="hubgrid" style="margin-top:14px">
@@ -2593,7 +2647,7 @@ function renderLocation(){
     ${orders.length ? `<div class="locgrid">${orders.map(o=>`<div class="loccard" onclick="openOrder('${o.id}')">
       <div class="lname">${esc(o.order_number||"Order")}</div>
       ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
-      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${(o.total!==null && o.total!==undefined && o.total!=="") ? `<span class="pill">${fmtMoney(o.total)}</span>` : ""}</div>
+      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}</div>
     </div>`).join("")}</div>` : `<div class="muted">No orders yet — add the CoreBridge order numbers for this location.</div>`}
     ${ed ? `<div class="row" style="margin-top:12px"><input type="text" id="pmOrdNum" placeholder="Order # (e.g. I-CH-95448)" style="max-width:220px"><input type="text" id="pmOrdTitle" placeholder="Title (optional)"><button class="primary" onclick="pmAddOrder()">+ Add order</button></div>` : ""}
   </div>
@@ -2761,8 +2815,6 @@ function renderOrder(){
       <div><div class="k">COREBRIDGE STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
       <div><div class="k">TRACKER STATUS</div><div class="v">${esc(o.tracker_status||"—")}</div></div>
       <div><div class="k">PRODUCT DUE DATE</div><div class="v">${o.due_date ? fmtDate(o.due_date) : "—"}</div></div>
-      <div><div class="k">ORDER TOTAL</div><div class="v">${fmtMoney(o.total)}</div></div>
-      <div><div class="k">BALANCE DUE</div><div class="v">${fmtMoney(o.balance)}</div></div>
       <div><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
     </div>
     <div class="row" style="margin-top:14px">
@@ -2775,7 +2827,7 @@ function renderOrder(){
   <div class="psec">
     <h3>PRODUCTS (FROM COREBRIDGE)</h3>
     ${prods.length ? `<table class="ordtable"><tr><th style="width:34%">Product</th><th>Details</th><th style="width:110px">Due</th><th style="width:130px">Status</th></tr>
-      ${prods.map(pr=>`<tr><td>${esc(pr.name||"")}</td><td>${esc(pr.desc||"")}</td><td>${pr.due ? fmtDate(pr.due) : "—"}</td><td>${esc(pr.status||"")}</td></tr>`).join("")}
+      ${prods.map(pr=>`<tr><td>${esc(scrubMoney(pr.name||""))}</td><td>${esc(scrubMoney(pr.desc||""))}</td><td>${pr.due ? fmtDate(pr.due) : "—"}</td><td>${esc(pr.status||"")}</td></tr>`).join("")}
     </table>` : `<div class="muted">No product data yet — the CoreBridge scan fills this in.</div>`}
   </div>`;
 }
@@ -3020,7 +3072,7 @@ async function init(){
   paintActor();
   if(!SHARED){
     document.getElementById("modeBadge").textContent = "DEMO MODE — saved on this device only";
-    loadData(); showScreen("lobby"); return;
+    loadData(); landDefault(); return;
   }
   document.getElementById("modeBadge").textContent = "SHARED MODE — live data";
   document.getElementById("modeBadge").classList.add("shared");
@@ -3040,6 +3092,7 @@ async function init(){
   document.querySelector("header .sub").textContent += "  •  Signed in as " + session.user.email + " (" + actor + ")";
   showScreen("lobby");
   await loadData();
+  landDefault();
 }
 init();
 </script>
