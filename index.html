@@ -589,6 +589,7 @@ let requests = [], events = [];
 let sb = null, session = null;
 let currentView = "board", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
+let trkSubsOpen = false;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let stageRequests = [];
@@ -1056,6 +1057,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
 
 /* ---------------- The Tracker page ---------------- */
 function selectTrkDay(di){ trkSelDay = di; renderTracker(); }
+function toggleTrkSubs(){ trkSubsOpen = !trkSubsOpen; renderTracker(); }
 function renderTracker(){
   loadWeather();
   const mon = mondayOf(0);
@@ -1081,7 +1083,10 @@ function renderTracker(){
   const rest = trackerRows.filter(r=>!r.install_date);
   const subs = rest.filter(r=>r.subcontracted);
   const sel = document.getElementById("trkSubs");
-  if(sel) sel.innerHTML = subs.length ? `<h3 style="margin:26px 0 4px;color:var(--navy)">SUBCONTRACTED INSTALLS <span class="count">${subs.length}</span></h3><p class="muted" style="margin:0 0 12px">Installs handed to a subcontractor — kept in their own section, out of the status groups below.</p>${subs.map(trkRowHTML).join("")}` : "";
+  if(sel) sel.innerHTML = subs.length ? `<div onclick="toggleTrkSubs()" style="margin:26px 0 4px;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0;color:var(--navy)">${trkSubsOpen ? "\u25BE" : "\u25B8"} SUBCONTRACTED INSTALLS <span class="count">${subs.length}</span></h3>
+      <span class="muted">${trkSubsOpen ? "Tap to collapse." : "Installs handed to a subcontractor \u2014 tap to expand."}</span>
+    </div>${trkSubsOpen ? subs.map(trkRowHTML).join("") : ""}` : "";
   const normal = rest.filter(r=>!r.subcontracted && (r.status||"").trim());
   const order = ["NEW","Pre-planning","Planning","Scheduled","On Hold","Completed"];
   const groups = {};
