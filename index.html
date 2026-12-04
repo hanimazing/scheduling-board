@@ -135,6 +135,21 @@
   .pill.dig{background:#FBEEDC;border-color:#EBCB96;color:#8A5A00}
   .calchip.prop{opacity:.55;outline:1.5px dashed rgba(255,255,255,.9);outline-offset:-3px}
   .calwx{font-size:10px;color:var(--grey);margin:0 0 3px;white-space:nowrap;overflow:hidden}
+  /* Hrs view (per-day installer hours card) */
+  .hrsbtn{display:block;width:100%;margin-top:3px;font-size:10px;font-weight:700;padding:2px 0;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--navy);cursor:pointer}
+  .hrsbtn:hover{background:var(--navy);color:#fff}
+  .hrsrow{margin:0 0 16px}
+  .hrshead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .hrsname{font-weight:800;color:var(--navy);font-size:14.5px}
+  .hrstotal{font-size:12.5px;color:var(--grey)}
+  .hrstotal .over{color:var(--bad);font-weight:800}
+  .hrsbar{position:relative;display:flex;height:30px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#F2F5F9}
+  .hrsseg{height:100%;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border-right:1px solid rgba(255,255,255,.55);box-sizing:border-box;padding:0 3px}
+  .hrsseg.open{background:transparent;color:#7A8794;font-weight:600}
+  .hrsseg.prop{opacity:.55;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
+  .hrsmark{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--bad);z-index:2}
+  .hrsmark span{position:absolute;top:1px;left:3px;font-size:9.5px;font-weight:800;color:var(--bad)}
+  .hrslist{font-size:12.5px;color:var(--grey);margin-top:5px;line-height:1.5}
   .kv input[type=text],.kv input[type=number],.kv input[type=date],.kv select,.kv textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13.5px;background:#fff;box-sizing:border-box}
   .kv textarea{min-height:52px}
   .datewrap{display:flex;gap:6px;align-items:stretch}
@@ -1011,11 +1026,66 @@ function renderCalendar(){
     const jobs = byDay[di]||[];
     const chips = jobs.slice(0,3).map(calChipHTML).join("");
     const more = jobs.length>3 ? `<div class="calmore">+${jobs.length-3} more</div>` : "";
-    return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}</div>`;
+    return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button></div>`;
   }).join("");
   renderCalDetail();
 }
 function selectCalDay(di){ calSelDay = di; renderCalendar(); }
+/* ---------------- Hrs view: per-installer 8-hour day bars ---------------- */
+function hrsEntriesFor(dayIso){
+  return (calDayMap()[dayIso]||[]).map(e=>{
+    if(e.kind==="trk") return {num:e.t.order_number||"\u2014", cust:e.t.customer||"", crew:e.t.crew||"", hours:(e.t.hours==null||e.t.hours==="")?null:Number(e.t.hours), prop:false};
+    if(e.kind==="sched") return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.r.agreed_crew||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:false};
+    return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.pp.crew||e.r.crew_needed||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:true};
+  });
+}
+function openHrsView(dayIso){
+  const entries = hrsEntriesFor(dayIso);
+  const rows = {eli:[], george:[]};
+  const order = [{key:"eli", name:"Eli Cannon"}, {key:"george", name:"George Rivas"}];
+  const extra = {};
+  entries.forEach(en=>{
+    const c = (en.crew||"").toLowerCase();
+    const e = c.includes("eli"), g = c.includes("george");
+    if(e) rows.eli.push(en);
+    if(g) rows.george.push(en);
+    if(!e && !g){ const lbl = crewLabel({crew:en.crew}); (extra[lbl] = extra[lbl]||[]).push(en); }
+  });
+  Object.keys(extra).forEach(k=>{ order.push({key:k, name:k}); rows[k] = extra[k]; });
+  const dstr = new Date(dayIso+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  const fmtH = n=>{ const v = Math.round(n*100)/100; return (v%1===0 ? v.toFixed(0) : String(v)) + " hrs"; };
+  const barFor = list=>{
+    const sched = list.filter(x=>!x.prop && x.hours!=null);
+    const prop = list.filter(x=>x.prop && x.hours!=null);
+    const sTot = sched.reduce((a,x)=>a+x.hours,0);
+    const pTot = prop.reduce((a,x)=>a+x.hours,0);
+    const scale = Math.max(8, sTot + pTot);
+    const pct = h=> (h/scale*100) + "%";
+    const seg = (x,cls)=>`<div class="hrsseg ${cls} ${crewClass(x)}" style="width:${pct(x.hours)}" title="${x.prop?"Proposed: ":""}${esc(x.num)} \u2014 ${esc(x.cust)} (${x.hours} hrs)">${x.hours>=0.75 ? esc(x.num.replace(/^I-[A-Z]+-/,"")) + " \u00B7 " + x.hours + "h" : ""}</div>`;
+    let segs = sched.map(x=>seg(x,"")).join("") + prop.map(x=>seg(x,"prop")).join("");
+    const openH = Math.max(0, 8 - sTot - pTot);
+    if(openH>0) segs += `<div class="hrsseg open" style="width:${pct(openH)}">${openH>=1 ? fmtH(openH) + " open" : ""}</div>`;
+    const mark = (sTot + pTot) > 8 ? `<div class="hrsmark" style="left:${(8/scale*100)}%"><span>8h</span></div>` : "";
+    const total = sTot > 8
+      ? `<span class="over">${fmtH(sTot)} scheduled \u2014 ${fmtH(sTot-8)} over 8</span>`
+      : `${fmtH(sTot)} scheduled \u00B7 ${fmtH(Math.max(0, 8 - sTot))} open`;
+    const propNote = pTot > 0 ? ` \u00B7 +${fmtH(pTot)} proposed` : "";
+    const listHTML = list.length
+      ? `<div class="hrslist">${list.map(x=>`${esc(x.num)} \u2014 ${esc(x.cust)} \u00B7 ${x.hours==null ? "no hours recorded" : fmtH(x.hours)}${x.prop ? " \u00B7 proposed" : ""}`).join("<br>")}</div>`
+      : `<div class="hrslist">No installs this day.</div>`;
+    return {head:`<span class="hrstotal">${total}${propNote}</span>`, bar:`<div class="hrsbar">${segs}${mark}</div>`, listHTML};
+  };
+  const body = order.map(ins=>{
+    const b = barFor(rows[ins.key]||[]);
+    return `<div class="hrsrow"><div class="hrshead"><span class="hrsname">${esc(ins.name)}</span>${b.head}</div>${b.bar}${b.listHTML}</div>`;
+  }).join("");
+  document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
+    <div class="calmodal">
+      <div class="calmhead"><h3 style="margin:0;color:var(--navy)">Installer hours \u2014 ${dstr}</h3><button class="editicon" onclick="closeCalJob()" title="Close">\u2715</button></div>
+      <p class="muted" style="margin:6px 0 14px">Each bar is that installer's 8-hour day. Colored blocks are scheduled jobs, striped blocks are proposed, and the pale space left over is open time.</p>
+      ${body}
+    </div></div>`;
+}
 function renderCalDetail(){
   const box = document.getElementById("calDetail");
   if(!box) return;
