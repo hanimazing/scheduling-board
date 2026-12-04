@@ -1026,7 +1026,8 @@ function renderCalendar(){
     const jobs = byDay[di]||[];
     const chips = jobs.slice(0,3).map(calChipHTML).join("");
     const more = jobs.length>3 ? `<div class="calmore">+${jobs.length-3} more</div>` : "";
-    return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button></div>`;
+    const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
+    return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}${hrsBtn}</div>`;
   }).join("");
   renderCalDetail();
 }
