@@ -118,6 +118,10 @@
   /* Calendar job card (modal) */
   .caloverlay{position:fixed;inset:0;background:rgba(10,37,64,.55);z-index:90;overflow:auto;padding:22px 12px;display:flex;justify-content:center;align-items:flex-start}
   .calmodal{background:#fff;border-radius:14px;max-width:740px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .calmodal.wide{max-width:1280px;width:96vw}
+  .daygrid{display:grid;gap:12px}
+  .daygrid .caljob{margin-bottom:0}
+  .daygrid.roomy .caljob{padding:18px 20px;font-size:15.5px;line-height:1.45}
   .calmhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .calkv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:10px 0}
   .calkv .k{font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em}
@@ -303,7 +307,7 @@
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Scheduling</div>
-        <div class="rdesc">The scheduling process in three stages — Proposed, Pending, Approved. Install calendar up top, pending requests below.</div>
+        <div class="rdesc">Install calendar up top, pending requests below — click a day for its installs, open a pending request to approve, deny or comment.</div>
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardTracker" onclick="enterTracker()">
@@ -346,7 +350,7 @@
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
     <div class="rtitle">SCHEDULING</div>
-    <div class="rsub">Proposed · Pending · Approved — Hannah Ewing &amp; Jordan Blake</div>
+    <div class="rsub">Install calendar &amp; pending requests — Hannah Ewing &amp; Jordan Blake</div>
   </div>
 </div>
 
@@ -390,7 +394,6 @@
     <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-other"></span>Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
     <div class="calgrid" id="calGrid"></div>
-    <div id="calDetail"></div>
   </div>
   <div id="viewPending"></div>
   </div><!-- /viewHome -->
@@ -934,16 +937,9 @@ function ppaStage(r){
 }
 function renderHome(){
   const el = document.getElementById("viewPending"); if(!el) return;
-  const act = requests.filter(r=>!r.archived);
-  const pend = act.filter(r=>ppaStage(r)==="pending");
-  const prop = act.filter(r=>ppaStage(r)==="proposed");
-  const appr = act.filter(r=>ppaStage(r)==="approved").sort((a,b)=>String(a.agreed_date||"9999-99").localeCompare(String(b.agreed_date||"9999-99")));
+  const pend = requests.filter(r=>!r.archived && ppaStage(r)==="pending");
   const cnt = n => `<span style="background:var(--navy);color:#fff;border-radius:12px;padding:0 8px;font-size:11.5px;vertical-align:2px">${n}</span>`;
-  const sec = (title, sub, items, empty) => `<div style="margin-top:26px"><h3 style="margin:0 0 4px;font-size:17px">${title} ${cnt(items.length)}</h3><div class="muted" style="margin-bottom:10px">${sub}</div><div class="flatgrid">${items.length?items.map(cardHTML).join(""):`<div class="empty">${empty}</div>`}</div></div>`;
-  el.innerHTML = `<h2 style="margin:24px 0 0;font-size:19px">Scheduling — Proposed · Pending · Approved</h2>`
-    + sec("Pending Requests", "Waiting on a decision — open one to approve, deny or comment.", pend, "Nothing waiting on a decision")
-    + sec("Proposed", "In the pipeline — not yet ready for a date decision.", prop, "Nothing in the pipeline")
-    + sec("\u2713 Approved", "Install date agreed — these are on the calendar above.", appr, "Nothing approved yet");
+  el.innerHTML = `<div style="margin-top:26px"><h3 style="margin:0 0 4px;font-size:17px">Pending Requests ${cnt(pend.length)}</h3><div class="muted" style="margin-bottom:10px">Waiting on a decision \u2014 open one to approve, deny or comment.</div><div class="flatgrid">${pend.length?pend.map(cardHTML).join(""):`<div class="empty">Nothing waiting on a decision</div>`}</div></div>`;
 }
 function mondayOf(offset){
   const d = new Date(); d.setHours(0,0,0,0);
@@ -1053,9 +1049,8 @@ function renderCalendar(){
     const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
     return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}${hrsBtn}</div>`;
   }).join("");
-  renderCalDetail();
 }
-function selectCalDay(di){ calSelDay = di; renderCalendar(); }
+function selectCalDay(di){ calSelDay = di; renderCalendar(); openDayPopout(di); }
 /* ---------------- Hrs view: per-installer 8-hour day bars ---------------- */
 function hrsEntriesFor(dayIso){
   return (calDayMap()[dayIso]||[]).map(e=>{
@@ -1148,6 +1143,52 @@ function calDayDetailHTML(dayIso, scheduledOnly){
       <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open card \u2192</button></div></div>`;
   }).join("");
   return html;
+}
+
+function calDayCardsHTML(dayIso){
+  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso);
+  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk");
+  let html = jobs.map(t=>{
+    const core = (t.order_number||"").replace(/\D/g,"");
+    const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
+    const meta = [t.crew?("Crew: "+esc(t.crew)):"", t.hours!=null?esc(t.hours)+" hrs":"", t.address?esc(t.address):""].filter(Boolean).join(" \u2022 ");
+    return `<div class="caljob" style="cursor:pointer" onclick="openCalJob(${trackerInstalls.indexOf(t)})">
+      <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
+      ${meta?`<div class="muted">${meta}</div>`:""}
+      ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
+    </div>`;
+  }).join("");
+  html += board.map(e=>{
+    const r = e.r;
+    if(e.kind==="sched") return `<div class="caljob">
+      <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
+      ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
+    return `<div class="caljob" style="opacity:.8;border-style:dashed">
+      <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
+      <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open card \u2192</button></div></div>`;
+  }).join("");
+  return { html, total: jobs.length + board.length };
+}
+function openDayPopout(dayIso){
+  const cards = calDayCardsHTML(dayIso);
+  const total = cards.total;
+  const dstr = new Date(dayIso+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  const w = wxByDate[dayIso];
+  const wxLine = w ? `<div class="muted" style="margin-bottom:10px">${wxIcon(w.code)} ${w.hi}\u00B0F / ${w.lo}\u00B0F \u2014 Charlotte forecast for this day</div>` : "";
+  let cols, roomy = "";
+  if(total<=1){ cols = "minmax(0,620px)"; roomy = " roomy"; }
+  else if(total===2){ cols = "repeat(2,minmax(0,1fr))"; roomy = " roomy"; }
+  else if(total<=4){ cols = "repeat(2,minmax(0,1fr))"; }
+  else { cols = "repeat(auto-fill,minmax(290px,1fr))"; }
+  document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
+    <div class="calmodal wide">
+      <div class="calmhead"><h3 style="margin:0;color:var(--navy)">${dstr}${total?` \u2014 ${total} install${total>1?"s":""}`:""}</h3><button class="editicon" onclick="closeCalJob()" title="Close">\u2715</button></div>
+      ${wxLine}
+      ${total?`<div class="daygrid${roomy}" style="grid-template-columns:${cols}">${cards.html}</div>`:`<div class="muted">No installs on the tracker for this day.</div>`}
+    </div></div>`;
 }
 
 /* ---------------- The Tracker page ---------------- */
