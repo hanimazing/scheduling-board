@@ -109,7 +109,7 @@
   .calday.sel{background:var(--soft);border-color:var(--red)}
   .calnum{font-size:12px;font-weight:700;margin-bottom:3px}
   .calchip{font-size:10.5px;line-height:1.25;border-radius:5px;padding:2px 4px;margin-bottom:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cc-eli{background:#1D6FB8}.cc-george{background:#1E7B34}.cc-both{background:#7B2CBF}.cc-other{background:#5A6B7F}
+  .cc-eli{background:#5E93C4}.cc-george{background:#E8B10E}.cc-both{background:#54B06A}.cc-other{background:#5A6B7F}.cc-sub{background:#E75480}
   .callegend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:12.5px;color:var(--grey)}
   .callegend .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .calcrew{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:11px;font-weight:700}
@@ -391,7 +391,7 @@
     <div class="calnav">
       <strong id="calLabel"></strong>
     </div>
-    <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-other"></span>Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
+    <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>\u26A0 Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
     <div class="calgrid" id="calGrid"></div>
   </div>
@@ -492,7 +492,7 @@
 </div>
 <main>
   <div class="calnav"><strong id="trkCalLabel"></strong><div class="spacer"></div><a href="https://docs.google.com/spreadsheets/d/16w_G8r4r5rVqjIouV4fXn5IM6-L3MdxTNLd_G1Tt7LA/edit" target="_blank" rel="noopener"><button type="button">Open live tracker sheet ↗</button></a><button onclick="refreshData()">↻ Refresh</button></div>
-  <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-other"></span>Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
+  <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>\u26A0 Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
   <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
   <div class="calgrid" id="trkCalGrid"></div>
   <div id="trkDetail"></div>
@@ -951,8 +951,8 @@ function crewHours(crewStr, installer){
   return crewStr.split("+").map(s=>s.trim()).some(p=>p.toLowerCase().startsWith(installer.toLowerCase()));
 }
 /* ---------------- Install calendar (from the Install Tracker) ---------------- */
-function crewClass(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "cc-both"; if(e) return "cc-eli"; if(g) return "cc-george"; return "cc-other"; }
-function crewLabel(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "Eli + George"; if(e) return "Eli"; if(g) return "George"; return t.crew || "Unassigned"; }
+function crewClass(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "cc-both"; if(e) return "cc-eli"; if(g) return "cc-george"; if(c.trim()) return "cc-sub"; return "cc-other"; }
+function crewLabel(t){ const c=(t.crew||"").toLowerCase(); const e=c.includes("eli"), g=c.includes("george"); if(e&&g) return "Eli + George"; if(e) return "Eli"; if(g) return "George"; return t.crew || "\u26A0 Unassigned"; }
 const CREW_OPTIONS = ["George","Eli","Both","Zieber","Oliver","Other"];
 function crewSelOf(current){
   const c = (current||"").trim(), low = c.toLowerCase();
@@ -1024,9 +1024,9 @@ function calDayMap(scheduledOnly){
   return byDay;
 }
 function calChipHTML(e){
-  if(e.kind==="trk"){ const t = e.t; return `<div class="calchip ${crewClass(t)}" onclick="event.stopPropagation();openCalJob(${trackerInstalls.indexOf(t)})">${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
-  if(e.kind==="sched"){ const r = e.r; return `<div class="calchip ${crewClass({crew:r.agreed_crew})}" onclick="event.stopPropagation();openDrawer('${r.id}')">${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
-  const r = e.r; return `<div class="calchip prop ${crewClass({crew:e.pp.crew||r.crew_needed})}" title="Proposed — awaiting approval" onclick="event.stopPropagation();openDrawer('${r.id}')">${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))} · proposed</div>`;
+  if(e.kind==="trk"){ const t = e.t; const cls = crewClass(t); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openCalJob(${trackerInstalls.indexOf(t)})">${cls==="cc-other"?"\u26A0 ":""}${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
+  if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
+  const r = e.r; const cls = crewClass({crew:e.pp.crew||r.crew_needed}); return `<div class="calchip prop ${cls}" title="Proposed — awaiting approval" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))} · proposed</div>`;
 }
 
 function renderCalendar(){
@@ -1050,7 +1050,17 @@ function renderCalendar(){
     return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}${hrsBtn}</div>`;
   }).join("");
 }
-function selectCalDay(di){ calSelDay = di; renderCalendar(); openDayPopout(di); }
+function selectCalDay(di){
+  calSelDay = di; renderCalendar();
+  const jobs = calDayMap()[di]||[];
+  if(jobs.length===1){
+    const e = jobs[0];
+    if(e.kind==="trk") openCalJob(trackerInstalls.indexOf(e.t));
+    else openDrawer(e.r.id);
+    return;
+  }
+  openDayPopout(di);
+}
 /* ---------------- Hrs view: per-installer 8-hour day bars ---------------- */
 function hrsEntriesFor(dayIso){
   return (calDayMap()[dayIso]||[]).map(e=>{
