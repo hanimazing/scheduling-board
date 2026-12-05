@@ -3485,7 +3485,6 @@ async function init(){
     return;
   }
   actor = actorFromEmail(session.user.email);
-  document.getElementById("btnSignOut").classList.remove("hidden");
   document.querySelector("header .sub").textContent += "  •  Signed in as " + session.user.email + " (" + actor + ")";
   showScreen("lobby");
   await loadData();
