@@ -302,8 +302,8 @@
     <div style="text-align:right;max-width:900px;margin:0 auto"><button class="ghost" onclick="signOut()">Sign out</button></div>
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
-        <div class="rname">Planning & Scheduling</div>
-        <div class="rdesc">Install planning & scheduling — requests, date proposals and decisions between Hannah Ewing and Jordan Blake.</div>
+        <div class="rname">Scheduling</div>
+        <div class="rdesc">The scheduling process in three stages — Proposed, Pending, Approved. Install calendar up top, pending requests below.</div>
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardTracker" onclick="enterTracker()">
@@ -345,14 +345,14 @@
 <div class="roombanner">
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
-    <div class="rtitle">PLANNING & SCHEDULING</div>
-    <div class="rsub">Install requests, date proposals &amp; decisions — Hannah Ewing &amp; Jordan Blake</div>
+    <div class="rtitle">SCHEDULING</div>
+    <div class="rsub">Proposed · Pending · Approved — Hannah Ewing &amp; Jordan Blake</div>
   </div>
 </div>
 
 <div class="toolbar">
-  <button class="viewbtn active" id="btnBoard" onclick="showView('board')">Board</button>
-  <button class="viewbtn" id="btnCalendar" onclick="showView('calendar')">Install calendar</button>
+  <button class="viewbtn active" id="btnHome" onclick="showView('home')">Scheduling</button>
+  <button class="viewbtn" id="btnBoard" onclick="showView('board')">Board</button>
   <button class="viewbtn" id="btnArchive" onclick="showView('archive')">Archive</button>
   <span class="modebadge" id="modeBadge">DEMO MODE — saved on this device only</span>
   <div class="spacer"></div>
@@ -382,7 +382,8 @@
 
 
 
-  <div id="viewCalendar" class="hidden">
+  <div id="viewHome">
+  <div id="viewCalendar">
     <div class="calnav">
       <strong id="calLabel"></strong>
     </div>
@@ -391,6 +392,8 @@
     <div class="calgrid" id="calGrid"></div>
     <div id="calDetail"></div>
   </div>
+  <div id="viewPending"></div>
+  </div><!-- /viewHome -->
 
   <div id="viewArchive" class="hidden">
     <p class="muted" style="margin-top:0">Completed installs live here — nothing is ever deleted. Open one to see the full scheduling history, or send it back to the board.</p>
@@ -602,7 +605,7 @@ const INSTALLERS = ["Eli","George","MZ"];
 let actor = localStorage.getItem("sched_actor") || "Hannah";
 let requests = [], events = [];
 let sb = null, session = null;
-let currentView = "board", openId = null;
+let currentView = "home", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let trkSubsOpen = false;
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
@@ -770,7 +773,7 @@ async function ensurePmProject(r){
   const proj = { id: uid(), title: r.customer || r.job_number || "Project", customer: r.customer||"",
     job_number: r.job_number||"", address: r.address||"", status: "new", archived: false,
     created_at: nowISO(), updated_at: nowISO() };
-  const lines = ["Created automatically from Planning & Scheduling when this job was scheduled" +
+  const lines = ["Created automatically from Scheduling when this job was scheduled" +
     (r.agreed_date ? " for " + fmtDate(r.agreed_date) : "") + (r.agreed_crew ? " — crew: " + r.agreed_crew : "") + "."];
   if(r.scope) lines.push("Scope: " + r.scope);
   const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • ");
@@ -813,7 +816,7 @@ function pendingProposal(id){
   const lp = lastProposal(id);
   if(!lp) return null;
   const li = evs.lastIndexOf(lp);
-  const decided = evs.slice(li+1).some(e=>e.type==="approved"||e.type==="accepted");
+  const decided = evs.slice(li+1).some(e=>e.type==="approved"||e.type==="accepted"||e.type==="denied");
   return decided ? null : lp;
 }
 let hashOpened = false;
@@ -845,21 +848,21 @@ function showScreen(name){
 }
 function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } showScreen("tracker"); renderTracker(); loadWeather(); }
 function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
-function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } showScreen("room"); showView("board"); }
+function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } showScreen("room"); showView("home"); }
 function goLobby(){ closeDrawer(); showScreen("lobby"); }
 
 /* ---------------- Views ---------------- */
 function showView(v){
   currentView = v;
-  ["Board","Calendar","Archive"].forEach(x=>document.getElementById("btn"+x).classList.toggle("active", x.toLowerCase()===v));
+  ["Home","Board","Archive"].forEach(x=>document.getElementById("btn"+x).classList.toggle("active", x.toLowerCase()===v));
+  document.getElementById("viewHome").classList.toggle("hidden", v!=="home");
   document.getElementById("viewBoard").classList.toggle("hidden", v!=="board");
-  document.getElementById("viewCalendar").classList.toggle("hidden", v!=="calendar");
   document.getElementById("viewArchive").classList.toggle("hidden", v!=="archive");
   render();
 }
 function render(){
+  if(currentView==="home"){ renderCalendar(); renderHome(); }
   if(currentView==="board") renderBoard();
-  if(currentView==="calendar") renderCalendar();
   if(currentView==="archive") renderArchive();
 }
 function duePill(r){
@@ -921,6 +924,27 @@ function renderBoard(){
       <div class="cards">${items.length?items.map(cardHTML).join(""):`<div class="empty">Nothing here</div>`}</div></div>`;
   }).join("");
 }
+/* ---------------- Scheduling home — PPA stages ---------------- */
+function ppaStage(r){
+  const st = normStatus(r.status);
+  if(st==="ready-for-install") return "pending";
+  if(st==="install-scheduled"||st==="install-in-progress") return "approved";
+  if(st==="completed"||st==="closed") return "done";
+  return "proposed";
+}
+function renderHome(){
+  const el = document.getElementById("viewPending"); if(!el) return;
+  const act = requests.filter(r=>!r.archived);
+  const pend = act.filter(r=>ppaStage(r)==="pending");
+  const prop = act.filter(r=>ppaStage(r)==="proposed");
+  const appr = act.filter(r=>ppaStage(r)==="approved").sort((a,b)=>String(a.agreed_date||"9999-99").localeCompare(String(b.agreed_date||"9999-99")));
+  const cnt = n => `<span style="background:var(--navy);color:#fff;border-radius:12px;padding:0 8px;font-size:11.5px;vertical-align:2px">${n}</span>`;
+  const sec = (title, sub, items, empty) => `<div style="margin-top:26px"><h3 style="margin:0 0 4px;font-size:17px">${title} ${cnt(items.length)}</h3><div class="muted" style="margin-bottom:10px">${sub}</div><div class="flatgrid">${items.length?items.map(cardHTML).join(""):`<div class="empty">${empty}</div>`}</div></div>`;
+  el.innerHTML = `<h2 style="margin:24px 0 0;font-size:19px">Scheduling — Proposed · Pending · Approved</h2>`
+    + sec("Pending Requests", "Waiting on a decision — open one to approve, deny or comment.", pend, "Nothing waiting on a decision")
+    + sec("Proposed", "In the pipeline — not yet ready for a date decision.", prop, "Nothing in the pipeline")
+    + sec("\u2713 Approved", "Install date agreed — these are on the calendar above.", appr, "Nothing approved yet");
+}
 function mondayOf(offset){
   const d = new Date(); d.setHours(0,0,0,0);
   const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay()+6)%7) + offset*7);
@@ -964,7 +988,7 @@ async function loadWeather(force){
     const fresh = {};
     (d.time||[]).forEach((t,i)=>{ fresh[t] = {code:d.weather_code[i], hi:Math.round(d.temperature_2m_max[i]), lo:Math.round(d.temperature_2m_min[i])}; });
     wxByDate = fresh; wxFetchedAt = Date.now();
-    if(currentView==="calendar") renderCalendar();
+    if(currentView==="home") renderCalendar();
     const ts = document.getElementById("screenTracker");
     if(ts && !ts.classList.contains("hidden")) renderTracker();
   }catch(e){ /* weather is a nice-to-have; the calendars work without it */ }
@@ -1109,7 +1133,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Planning & Scheduling \u2192</button></div>`:""}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
@@ -1117,7 +1141,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Planning & Scheduling \u2192</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -1252,7 +1276,7 @@ function openCalJob(idx){
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Planning & Scheduling →</button>`:""}
+        ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Scheduling →</button>`:""}
         ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
       </div>
     </div></div>`;
@@ -1353,7 +1377,7 @@ async function deleteRequest(){
   if(e2){ toast("Delete failed: " + e2.message); return; }
   closeDrawer(); await loadData(); toast("Request deleted");
 }
-function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
@@ -1402,7 +1426,7 @@ function renderDrawer(){
           <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + (st==="ready-for-install" ? proposeForm("Propose a different date", "Propose date") : "");
       } else {
         inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Approve it, or counter with an alternate date.</div>
-          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button></div>` + (st==="ready-for-install" ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
+          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button><button class="red" onclick="denyProposal()">✕ Deny</button></div><div class="muted" style="margin:6px 0 2px">Denying sends this back to Proposed. To put a reason on the record, write it in the note box below before denying.</div>` + (st==="ready-for-install" ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
       }
     }
     if(pp && sideOf(pp.actor) === (isH ? "H" : "J")){
@@ -1525,6 +1549,14 @@ async function approve(){
   await addEvent(ev, {status:"install-scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
   toast("Approved — date agreed");
   await ensurePmProject(requests.find(x=>x.id===openId));
+}
+async function denyProposal(){
+  const lp = lastProposal(openId); if(!lp) return;
+  const noteEl = document.getElementById("aNote");
+  const reason = noteEl ? noteEl.value.trim() : "";
+  const ev = evBase("denied"); ev.date = lp.date; ev.crew = lp.crew; ev.body = reason || "Denied.";
+  await addEvent(ev, {status:"new"});
+  toast("Denied — back to Proposed");
 }
 async function acceptCounter(){
   const lp = lastProposal(openId); if(!lp) return;
@@ -3008,7 +3040,7 @@ function renderOrder(){
 /* ---------------- Actor / auth ---------------- */
 
 const ALL_ROOMS = ["scheduling","tracker","pm","catalog"];
-const ROOM_DEFS = [ ["scheduling","Planning & Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","FASTSIGNS Catalog"] ];
+const ROOM_DEFS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","FASTSIGNS Catalog"] ];
 function myEmail(){ return (SHARED && session && session.user) ? (session.user.email||"").toLowerCase() : ""; }
 function myUserRow(){ const e = myEmail(); if(!e) return null; return appUsers.find(u=>(u.email||"").toLowerCase()===e) || null; }
 function myRole(){
@@ -3195,7 +3227,7 @@ async function adminSaveUser(email){
 }
 async function adminDeleteUser(email){
   if(email.toLowerCase() === myEmail()){ toast("You can't remove your own account here."); return; }
-  if(!confirm("Remove " + email + " from the user list? If they sign in again they fall back to standard access (Planning & Scheduling + Tracker only). To lock someone out instead, uncheck Active and Save.")) return;
+  if(!confirm("Remove " + email + " from the user list? If they sign in again they fall back to standard access (Scheduling + Tracker only). To lock someone out instead, uncheck Active and Save.")) return;
   if(SHARED){ const { error } = await sb.from("app_users").delete().eq("email", email); if(error){ toast("Remove failed: " + error.message); return; } }
   appUsers = appUsers.filter(u=>u.email!==email);
   renderAdmin(); toast("Removed " + email);

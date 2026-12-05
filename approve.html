@@ -82,6 +82,7 @@
       <div id="approveBox">
         <div class="row"><button class="primary" id="btnApprove">✓ Approve this date</button></div>
         <div class="row"><button id="btnShowCounter">Counter with another date…</button></div>
+        <div class="row"><button id="btnShowDeny" style="color:#B3261E;border-color:#B3261E">✕ Deny this request</button></div>
         <div class="muted" style="margin-top:10px">Approving schedules the job for this date and opens its project file.</div>
       </div>
 
@@ -102,6 +103,13 @@
         <textarea id="cComment" placeholder="Why this date — what's on the schedule, product readiness, customer timing"></textarea>
         <div class="row"><button class="navy" id="btnCounter">Submit counter-proposal</button></div>
         <div class="row"><button id="btnBack">← Back to approve</button></div>
+      </div>
+
+      <div id="denyBox" class="hidden">
+        <label for="dComment">Why is this denied? (goes to Hannah)</label>
+        <textarea id="dComment" placeholder="e.g. Crew is booked out that week, product won't be ready"></textarea>
+        <div class="row"><button id="btnDeny" style="background:#B3261E;border-color:#B3261E;color:#fff">✕ Deny the request</button></div>
+        <div class="row"><button id="btnBack2">← Back to approve</button></div>
       </div>
       <a class="mc" href="https://hanimazing.github.io/scheduling-board/" target="_blank" rel="noopener">Open this job in Mission Control →</a>
     </div>
@@ -149,6 +157,8 @@ async function load(){
     document.getElementById("alreadyTxt").textContent =
       row.action === "approved"
         ? "This date was approved: " + fmtDate(row.proposed_date) + (row.proposed_crew ? " — " + row.proposed_crew : "") + "."
+        : row.action === "denied"
+        ? "This request was denied."
         : "A counter-proposal was sent: " + fmtDate(row.counter_date) + (row.counter_crew ? " — " + row.counter_crew : "") + ".";
     show("already"); return;
   }
@@ -186,13 +196,21 @@ async function load(){
   document.getElementById("cDate").value = row.proposed_date || "";
   show("main");
   if(mode === "counter") showCounter();
+  if(mode === "deny") showDeny();
 }
 function showCounter(){
   document.getElementById("approveBox").classList.add("hidden");
+  document.getElementById("denyBox").classList.add("hidden");
   document.getElementById("counterBox").classList.remove("hidden");
+}
+function showDeny(){
+  document.getElementById("approveBox").classList.add("hidden");
+  document.getElementById("counterBox").classList.add("hidden");
+  document.getElementById("denyBox").classList.remove("hidden");
 }
 function showApprove(){
   document.getElementById("counterBox").classList.add("hidden");
+  document.getElementById("denyBox").classList.add("hidden");
   document.getElementById("approveBox").classList.remove("hidden");
 }
 async function act(action, payload){
@@ -206,6 +224,9 @@ async function act(action, payload){
   if(action === "approved"){
     document.getElementById("doneTitle").textContent = "Approved ✓";
     document.getElementById("doneTxt").textContent = (row.job_number || "The job") + " is scheduled for " + fmtDate(row.proposed_date) + (row.proposed_crew ? " with " + row.proposed_crew : "") + ". Hannah has been notified.";
+  } else if(action === "denied"){
+    document.getElementById("doneTitle").textContent = "Denied ✕";
+    document.getElementById("doneTxt").textContent = (row.job_number || "The job") + " was denied and sent back to Hannah. She has been notified.";
   } else {
     document.getElementById("doneTitle").textContent = "Counter sent ✓";
     document.getElementById("doneTxt").textContent = "Your counter-proposal (" + fmtDate(args.p_counter_date) + (args.p_counter_crew ? " — " + args.p_counter_crew : "") + ") went to Hannah for her answer.";
@@ -221,6 +242,11 @@ document.getElementById("btnCounter").addEventListener("click", ()=>{
   let crew = document.getElementById("cCrew").value;
   if(crew === "Both") crew = "Eli + George";
   act("countered", { p_counter_date: d, p_counter_crew: crew, p_comment: document.getElementById("cComment").value.trim() });
+});
+document.getElementById("btnShowDeny").addEventListener("click", showDeny);
+document.getElementById("btnBack2").addEventListener("click", showApprove);
+document.getElementById("btnDeny").addEventListener("click", ()=>{
+  act("denied", { p_comment: document.getElementById("dComment").value.trim() });
 });
 load();
 </script>
