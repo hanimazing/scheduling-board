@@ -402,7 +402,6 @@
     </div>
     <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
-    <div id="calFilterNote"></div>
     <div class="calgrid" id="calGrid"></div>
   </div>
   <div id="viewPending"></div>
@@ -1052,18 +1051,10 @@ function renderCalendar(){
   const todayIso = iso(new Date());
   if(!calSelDay) calSelDay = todayIso;
   const byDay = calDayMap();
-  const noteEl = document.getElementById("calFilterNote");
-  if(noteEl){
-    let totAll = 0, totShown = 0;
-    Object.values(byDay).forEach(list=>{ totAll += list.length; totShown += list.filter(calEntryPasses).length; });
-    noteEl.innerHTML = (totAll > 0 && totShown === 0)
-      ? `<div style="background:#FFF4D6;border:1px solid #E8B10E;border-radius:10px;padding:10px 12px;margin-bottom:10px">Everything on the calendar is hidden by your filters right now. Open <b>⚙ Customize calendar view</b> and turn items back on under "Show on the calendar".</div>`
-      : "";
-  }
   document.getElementById("calGrid").innerHTML = [...Array((calPrefs.weeks||6)*7)].map((_,i)=>{
     const d = new Date(mon); d.setDate(mon.getDate()+i);
     const di = iso(d);
-    const jobs = (byDay[di]||[]).filter(calEntryPasses);
+    const jobs = byDay[di]||[];
     const chips = jobs.slice(0,3).map(calChipHTML).join("");
     const more = jobs.length>3 ? `<div class="calmore">+${jobs.length-3} more</div>` : "";
     const evts = calEvents.filter(ev=>ev.date===di);
@@ -1217,23 +1208,9 @@ async function saveCalPrefs(){
   renderCalendar();
   try{ renderTracker(); }catch(e){}
 }
-function calEntryPasses(e){
-  const f = calPrefs;
-  let cat;
-  if(e.kind==="trk") cat = crewClass(e.t);
-  else if(e.kind==="sched") cat = crewClass({crew:e.r.agreed_crew});
-  else cat = crewClass({crew:e.pp.crew||e.r.crew_needed});
-  if(f.crew[cat.replace("cc-","")] === false) return false;
-  if(f.kinds[e.kind] === false) return false;
-  if(e.kind==="trk"){ const tk = e.t.type_key||"install"; const key = ["install","survey","removal"].includes(tk) ? tk : "other"; if(f.types[key] === false) return false; }
-  return true;
-}
-function calDayEntries(di){ return (calDayMap()[di]||[]).filter(calEntryPasses); }
+function calDayEntries(di){ return calDayMap()[di]||[]; }
 function setCalColor(k, v){ calPrefs.colors[k] = v; saveCalPrefs(); }
 function setCalWeeks(n){ calPrefs.weeks = n; saveCalPrefs(); openCustomize(); }
-function setCalCrew(k, v){ calPrefs.crew[k] = v; saveCalPrefs(); }
-function setCalKind(k, v){ calPrefs.kinds[k] = v; saveCalPrefs(); }
-function setCalType(k, v){ calPrefs.types[k] = v; saveCalPrefs(); }
 function setCalWeather(v){ calPrefs.weather = v; saveCalPrefs(); }
 function resetCalColors(){ calPrefs.colors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.colors)); saveCalPrefs(); openCustomize(); }
 function resetCalPrefs(){ calPrefs = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS)); saveCalPrefs(); openCustomize(); }
@@ -1269,14 +1246,12 @@ function custAddCalEvent(){
 function openCustomize(){
   const c = calPrefs.colors;
   const colorRow = (key, label) => `<div class="custrow"><label>${label}</label><input type="color" class="cpick" value="${c[key]}" onchange="setCalColor('${key}', this.value)"><span class="muted">${c[key]}</span></div>`;
-  const crewRow = (key, label, cls) => `<div class="custrow"><label><span class="${cls}" style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${label}</label><input type="checkbox" ${calPrefs.crew[key]?"checked":""} onchange="setCalCrew('${key}', this.checked)"> show</div>`;
-  const chkRow = (group, key, label) => `<div class="custrow"><label>${label}</label><input type="checkbox" ${calPrefs[group][key]?"checked":""} onchange="${group==="kinds"?"setCalKind":"setCalType"}('${key}', this.checked)"> show</div>`;
   const upcoming = calEvents.filter(ev=>ev.date >= todayStr()).slice(0, 30);
   const evtList = upcoming.length ? upcoming.map(ev=>`<div class="custrow"><span style="min-width:110px">${fmtDate(ev.date)}</span><span class="calevt ${esc(ev.kind||"other")}" style="margin:0">${esc(ev.title)}</span>${isEditor()?`<button class="small" onclick="delCalEvent('${ev.id}', openCustomize)">Delete</button>`:""}</div>`).join("") : `<div class="muted">No upcoming calendar events.</div>`;
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
     <div class="calmodal wide">
       <div class="calmhead"><h3 style="margin:0;color:var(--navy)">Customize calendar view</h3><button class="editicon" onclick="closeCalJob()" title="Close">✕</button></div>
-      <p class="muted" style="margin:6px 0 4px">Colors, span and filters are saved to <b>your</b> account — everyone on the team picks their own. Calendar events (PTO, blocked days, holidays) are shared with everyone.</p>
+      <p class="muted" style="margin:6px 0 4px">Colors and view options are saved to <b>your</b> account — everyone on the team picks their own. Calendar events (PTO, blocked days, holidays) are shared with everyone.</p>
       <div class="custsec"><h4 style="margin:0 0 6px">View</h4>
         <div class="custrow"><label>Calendar span</label>${[1,2,6].map(w=>`<button class="small" ${calPrefs.weeks===w?"disabled":""} onclick="setCalWeeks(${w})">${w===1?"1 week":w+" weeks"}</button>`).join("")}</div>
         <div class="custrow"><label>Weather on days</label><input type="checkbox" ${calPrefs.weather?"checked":""} onchange="setCalWeather(this.checked)"> show</div>
@@ -1289,20 +1264,6 @@ function openCustomize(){
         ${colorRow("other","Unassigned")}
         <div class="custrow"><label></label><button class="small" onclick="resetCalColors()">Reset colors</button></div>
       </div>
-      <div class="custsec"><h4 style="margin:0 0 6px">Show on the calendar</h4>
-        ${crewRow("eli","Eli","cc-eli")}
-        ${crewRow("george","George","cc-george")}
-        ${crewRow("both","Eli + George","cc-both")}
-        ${crewRow("sub","Subcontracted","cc-sub")}
-        ${crewRow("other","Unassigned","cc-other")}
-        ${chkRow("kinds","trk","Tracker installs")}
-        ${chkRow("kinds","sched","Board-scheduled installs")}
-        ${chkRow("kinds","prop","Proposed dates")}
-        ${chkRow("types","install","Type: installs")}
-        ${chkRow("types","survey","Type: surveys")}
-        ${chkRow("types","removal","Type: removals")}
-        ${chkRow("types","other","Type: everything else")}
-      </div>
       <div class="custsec"><h4 style="margin:0 0 6px">Calendar events — PTO, blocked days, holidays</h4>
         ${evtList}
         ${isEditor()?`<div class="custrow"><input type="date" id="ceDate" value="${todayStr()}"><input id="ceTitle" placeholder="Title — e.g. George PTO" style="flex:1;min-width:170px"><select id="ceKind"><option value="pto">PTO</option><option value="blocked">Blocked off</option><option value="holiday">Holiday</option><option value="other">Other</option></select><input id="ceCrew" placeholder="Crew (optional)" style="width:130px"><button class="small" onclick="custAddCalEvent()">Add event</button></div>`:`<div class="muted" style="margin-top:8px">Only Hannah can add or remove calendar events.</div>`}
@@ -1312,8 +1273,8 @@ function openCustomize(){
 }
 
 function calDayCardsHTML(dayIso){
-  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso && calEntryPasses({kind:"trk", t}));
-  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk" && calEntryPasses(e));
+  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso);
+  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk");
   let html = jobs.map(t=>{
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
