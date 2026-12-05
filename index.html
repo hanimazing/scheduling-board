@@ -402,6 +402,7 @@
     </div>
     <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>\u26A0 Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
+    <div id="calFilterNote"></div>
     <div class="calgrid" id="calGrid"></div>
   </div>
   <div id="viewPending"></div>
@@ -1051,6 +1052,14 @@ function renderCalendar(){
   const todayIso = iso(new Date());
   if(!calSelDay) calSelDay = todayIso;
   const byDay = calDayMap();
+  const noteEl = document.getElementById("calFilterNote");
+  if(noteEl){
+    let totAll = 0, totShown = 0;
+    Object.values(byDay).forEach(list=>{ totAll += list.length; totShown += list.filter(calEntryPasses).length; });
+    noteEl.innerHTML = (totAll > 0 && totShown === 0)
+      ? `<div style="background:#FFF4D6;border:1px solid #E8B10E;border-radius:10px;padding:10px 12px;margin-bottom:10px">Everything on the calendar is hidden by your filters right now. Open <b>⚙ Customize calendar view</b> and turn items back on under "Show on the calendar".</div>`
+      : "";
+  }
   document.getElementById("calGrid").innerHTML = [...Array((calPrefs.weeks||6)*7)].map((_,i)=>{
     const d = new Date(mon); d.setDate(mon.getDate()+i);
     const di = iso(d);
