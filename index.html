@@ -311,7 +311,6 @@
 
 <div id="screenLobby" class="hidden">
   <main>
-    <div style="text-align:right;max-width:900px;margin:0 auto"><button class="ghost" onclick="signOut()">Sign out</button></div>
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Scheduling</div>
@@ -375,7 +374,6 @@
   </div>
   <button onclick="refreshData()">↻ Refresh</button>
   <button class="primary" onclick="openNew()">+ New request</button>
-  <button class="ghost hidden" id="btnSignOut" onclick="signOut()">Sign out</button>
 </div>
 
 <main>
@@ -845,7 +843,15 @@ function openFromHash(){
   enterPm(); openProject(p.id);
 }
 
-function refreshData(){ loadData(); loadWeather(true); toast("Refreshed — data + live weather"); }
+function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather · tracker + CompanyCam scan queued"); }
+async function queueFullScan(){
+  if(!sb) return;
+  try{
+    const { data: open } = await sb.from("scan_requests").select("id").eq("status", "queued").limit(1);
+    if(open && open.length) return;
+    await sb.from("scan_requests").insert({ requested_by: actor, scope: "tracker+companycam", status: "queued" });
+  }catch(e){}
+}
 
 /* ---------------- Screens / rooms ---------------- */
 function showScreen(name){
