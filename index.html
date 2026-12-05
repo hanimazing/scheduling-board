@@ -109,7 +109,7 @@
   .calday.sel{background:var(--soft);border-color:var(--red)}
   .calnum{font-size:12px;font-weight:700;margin-bottom:3px}
   .calchip{font-size:10.5px;line-height:1.25;border-radius:5px;padding:2px 4px;margin-bottom:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cc-eli{background:#5E93C4}.cc-george{background:#E8B10E}.cc-both{background:#54B06A}.cc-other{background:#5A6B7F}.cc-sub{background:#E75480}
+  .cc-eli{background:var(--c-eli,#5E93C4)}.cc-george{background:var(--c-george,#E8B10E)}.cc-both{background:var(--c-both,#54B06A)}.cc-other{background:var(--c-other,#5A6B7F)}.cc-sub{background:var(--c-sub,#E75480)}
   .callegend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:12.5px;color:var(--grey)}
   .callegend .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .calcrew{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:11px;font-weight:700}
@@ -122,6 +122,13 @@
   .daygrid{display:grid;gap:12px}
   .daygrid .caljob{margin-bottom:0}
   .daygrid.roomy .caljob{padding:18px 20px;font-size:15.5px;line-height:1.45}
+  .calevt{font-size:10.5px;line-height:1.25;border-radius:5px;padding:2px 4px;margin-bottom:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .calevt.pto{background:#7C5CBF}.calevt.blocked{background:#B3261E}.calevt.holiday{background:#0E7C86}.calevt.other{background:#8A6D1F}
+  .calday.blocked{background:#FDECEC}
+  .custrow{display:flex;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap}
+  .custrow>label{min-width:150px;font-weight:600}
+  input[type=color].cpick{width:48px;height:30px;border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;cursor:pointer}
+  .custsec{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
   .calmhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .calkv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:10px 0}
   .calkv .k{font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em}
@@ -390,6 +397,8 @@
   <div id="viewCalendar">
     <div class="calnav">
       <strong id="calLabel"></strong>
+      <div class="spacer"></div>
+      <button type="button" onclick="openCustomize()">⚙ Customize calendar view</button>
     </div>
     <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>\u26A0 Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
@@ -704,7 +713,7 @@ async function fetchAll(table, orderCol, asc){
   return out;
 }
 async function loadData(){
-  if(!SHARED){ loadLocal();
+  if(!SHARED){ loadLocal(); loadCalPrefs();
     const ts = todayStr();
     requests.filter(r=>!r.archived && normStatus(r.status)==="install-scheduled" && r.agreed_date && r.agreed_date < ts)
       .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
@@ -713,6 +722,7 @@ async function loadData(){
   const evs = await fetchAll("sched_events", "created_at");
   if(!reqs || !evs){ toast("Could not load from Supabase — check connection."); return; }
   requests = reqs; events = evs;
+  await loadCalPrefs();
   // Auto-archive: a scheduled install whose date has passed files itself away.
   const tstr = todayStr();
   for(const r of requests.filter(x=>!x.archived && normStatus(x.status)==="install-scheduled" && x.agreed_date && x.agreed_date < tstr)){
@@ -1003,6 +1013,7 @@ function wxIcon(code){
   return "\u{1F321}\uFE0F";
 }
 function wxHTML(iso){
+  if(typeof calPrefs!=="undefined" && calPrefs.weather===false) return "";
   const w = wxByDate[iso]; if(!w) return "";
   return `<div class="calwx">${wxIcon(w.code)} ${w.hi}° / ${w.lo}°</div>`;
 }
@@ -1032,27 +1043,30 @@ function calChipHTML(e){
 function renderCalendar(){
   loadWeather();
   const mon = mondayOf(0);
-  const end = new Date(mon); end.setDate(mon.getDate()+41);
+  const end = new Date(mon); end.setDate(mon.getDate() + (calPrefs.weeks||6)*7 - 1);
   const lbl = d => d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
-  document.getElementById("calLabel").textContent = lbl(mon) + " \u2013 " + lbl(end) + "  (6 weeks)";
+  document.getElementById("calLabel").textContent = lbl(mon) + " \u2013 " + lbl(end) + "  (" + (calPrefs.weeks||6) + ((calPrefs.weeks||6)===1?" week":" weeks") + ")";
   const p2 = n=>String(n).padStart(2,"0");
   const iso = d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
   const todayIso = iso(new Date());
   if(!calSelDay) calSelDay = todayIso;
   const byDay = calDayMap();
-  document.getElementById("calGrid").innerHTML = [...Array(42)].map((_,i)=>{
+  document.getElementById("calGrid").innerHTML = [...Array((calPrefs.weeks||6)*7)].map((_,i)=>{
     const d = new Date(mon); d.setDate(mon.getDate()+i);
     const di = iso(d);
-    const jobs = byDay[di]||[];
+    const jobs = (byDay[di]||[]).filter(calEntryPasses);
     const chips = jobs.slice(0,3).map(calChipHTML).join("");
     const more = jobs.length>3 ? `<div class="calmore">+${jobs.length-3} more</div>` : "";
+    const evts = calEvents.filter(ev=>ev.date===di);
+    const evtChips = evts.map(ev=>`<div class="calevt ${esc(ev.kind||"other")}">${esc(ev.title)}</div>`).join("");
+    const blockedCls = evts.some(ev=>ev.kind==="blocked") ? " blocked" : "";
     const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
-    return `<div class="calday ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}${hrsBtn}</div>`;
+    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
   }).join("");
 }
 function selectCalDay(di){
   calSelDay = di; renderCalendar();
-  const jobs = calDayMap()[di]||[];
+  const jobs = calDayEntries(di);
   if(jobs.length===1){
     const e = jobs[0];
     if(e.kind==="trk") openCalJob(trackerInstalls.indexOf(e.t));
@@ -1155,9 +1169,142 @@ function calDayDetailHTML(dayIso, scheduledOnly){
   return html;
 }
 
+/* ---------------- Calendar customization (per-viewer) ---------------- */
+const CAL_PREF_DEFAULTS = { weeks:6, weather:true,
+  colors:{ eli:"#5E93C4", george:"#E8B10E", both:"#54B06A", sub:"#E75480", other:"#5A6B7F" },
+  crew:{ eli:true, george:true, both:true, sub:true, other:true },
+  kinds:{ trk:true, sched:true, prop:true },
+  types:{ install:true, survey:true, removal:true, other:true } };
+let calPrefs = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS));
+let calEvents = [];
+function myEmail(){ return (session && session.user && session.user.email) || actor; }
+function mergePrefs(p){
+  const d = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS));
+  if(!p) return d;
+  if(p.weeks) d.weeks = p.weeks;
+  if(p.weather !== undefined) d.weather = !!p.weather;
+  ["colors","crew","kinds","types"].forEach(k=>{ if(p[k]) Object.keys(d[k]).forEach(sub=>{ if(p[k][sub] !== undefined) d[k][sub] = p[k][sub]; }); });
+  return d;
+}
+function applyCalPrefs(){
+  const s = document.documentElement.style;
+  s.setProperty("--c-eli", calPrefs.colors.eli);
+  s.setProperty("--c-george", calPrefs.colors.george);
+  s.setProperty("--c-both", calPrefs.colors.both);
+  s.setProperty("--c-sub", calPrefs.colors.sub);
+  s.setProperty("--c-other", calPrefs.colors.other);
+  try{ localStorage.setItem("cal_prefs_" + myEmail(), JSON.stringify(calPrefs)); }catch(e){}
+}
+async function loadCalPrefs(){
+  try{ const raw = localStorage.getItem("cal_prefs_" + myEmail()); if(raw) calPrefs = mergePrefs(JSON.parse(raw)); }catch(e){}
+  applyCalPrefs();
+  if(!sb) return;
+  try{ const { data } = await sb.from("user_prefs").select("prefs").eq("email", myEmail()).maybeSingle(); if(data && data.prefs){ calPrefs = mergePrefs(data.prefs); applyCalPrefs(); } }catch(e){}
+  try{ const { data } = await sb.from("cal_events").select("*").order("date"); if(data) calEvents = data; }catch(e){}
+}
+async function saveCalPrefs(){
+  applyCalPrefs();
+  if(sb){ try{ await sb.from("user_prefs").upsert({ email: myEmail(), prefs: calPrefs, updated_at: new Date().toISOString() }); }catch(e){} }
+  renderCalendar();
+  try{ renderTracker(); }catch(e){}
+}
+function calEntryPasses(e){
+  const f = calPrefs;
+  let cat;
+  if(e.kind==="trk") cat = crewClass(e.t);
+  else if(e.kind==="sched") cat = crewClass({crew:e.r.agreed_crew});
+  else cat = crewClass({crew:e.pp.crew||e.r.crew_needed});
+  if(f.crew[cat.replace("cc-","")] === false) return false;
+  if(f.kinds[e.kind] === false) return false;
+  if(e.kind==="trk"){ const tk = e.t.type_key||"install"; const key = ["install","survey","removal"].includes(tk) ? tk : "other"; if(f.types[key] === false) return false; }
+  return true;
+}
+function calDayEntries(di){ return (calDayMap()[di]||[]).filter(calEntryPasses); }
+function setCalColor(k, v){ calPrefs.colors[k] = v; saveCalPrefs(); }
+function setCalWeeks(n){ calPrefs.weeks = n; saveCalPrefs(); openCustomize(); }
+function setCalCrew(k, v){ calPrefs.crew[k] = v; saveCalPrefs(); }
+function setCalKind(k, v){ calPrefs.kinds[k] = v; saveCalPrefs(); }
+function setCalType(k, v){ calPrefs.types[k] = v; saveCalPrefs(); }
+function setCalWeather(v){ calPrefs.weather = v; saveCalPrefs(); }
+function resetCalColors(){ calPrefs.colors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.colors)); saveCalPrefs(); openCustomize(); }
+function resetCalPrefs(){ calPrefs = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS)); saveCalPrefs(); openCustomize(); }
+async function addCalEvent(dateIso, title, kind, crew, note, after){
+  if(!sb){ toast("Calendar events need the shared database — not available right now."); return; }
+  const row = { date: dateIso, title: title, kind: kind||"other", crew: crew||null, note: note||null, created_by: actor };
+  const { data, error } = await sb.from("cal_events").insert(row).select().single();
+  if(error){ toast("Could not add event: " + error.message); return; }
+  calEvents.push(data); calEvents.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  renderCalendar(); try{ renderTracker(); }catch(e){}
+  toast("Event added");
+  if(after) after();
+}
+async function delCalEvent(id, after){
+  if(!sb) return;
+  const { error } = await sb.from("cal_events").delete().eq("id", id);
+  if(error){ toast("Could not delete event: " + error.message); return; }
+  calEvents = calEvents.filter(ev=>ev.id !== id);
+  renderCalendar(); try{ renderTracker(); }catch(e){}
+  if(after) after();
+}
+function popAddCalEvent(dayIso){
+  const t = document.getElementById("popEvtTitle").value.trim();
+  if(!t){ toast("Give the event a title first."); return; }
+  addCalEvent(dayIso, t, document.getElementById("popEvtKind").value, null, null, ()=>openDayPopout(dayIso));
+}
+function custAddCalEvent(){
+  const t = document.getElementById("ceTitle").value.trim();
+  const d = document.getElementById("ceDate").value;
+  if(!d || !t){ toast("Pick a date and give the event a title."); return; }
+  addCalEvent(d, t, document.getElementById("ceKind").value, document.getElementById("ceCrew").value.trim() || null, null, openCustomize);
+}
+function openCustomize(){
+  const c = calPrefs.colors;
+  const colorRow = (key, label) => `<div class="custrow"><label>${label}</label><input type="color" class="cpick" value="${c[key]}" onchange="setCalColor('${key}', this.value)"><span class="muted">${c[key]}</span></div>`;
+  const crewRow = (key, label, cls) => `<div class="custrow"><label><span class="${cls}" style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${label}</label><input type="checkbox" ${calPrefs.crew[key]?"checked":""} onchange="setCalCrew('${key}', this.checked)"> show</div>`;
+  const chkRow = (group, key, label) => `<div class="custrow"><label>${label}</label><input type="checkbox" ${calPrefs[group][key]?"checked":""} onchange="${group==="kinds"?"setCalKind":"setCalType"}('${key}', this.checked)"> show</div>`;
+  const upcoming = calEvents.filter(ev=>ev.date >= todayStr()).slice(0, 30);
+  const evtList = upcoming.length ? upcoming.map(ev=>`<div class="custrow"><span style="min-width:110px">${fmtDate(ev.date)}</span><span class="calevt ${esc(ev.kind||"other")}" style="margin:0">${esc(ev.title)}</span>${isEditor()?`<button class="small" onclick="delCalEvent('${ev.id}', openCustomize)">Delete</button>`:""}</div>`).join("") : `<div class="muted">No upcoming calendar events.</div>`;
+  document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
+    <div class="calmodal wide">
+      <div class="calmhead"><h3 style="margin:0;color:var(--navy)">Customize calendar view</h3><button class="editicon" onclick="closeCalJob()" title="Close">✕</button></div>
+      <p class="muted" style="margin:6px 0 4px">Colors, span and filters are saved to <b>your</b> account — everyone on the team picks their own. Calendar events (PTO, blocked days, holidays) are shared with everyone.</p>
+      <div class="custsec"><h4 style="margin:0 0 6px">View</h4>
+        <div class="custrow"><label>Calendar span</label>${[1,2,6].map(w=>`<button class="small" ${calPrefs.weeks===w?"disabled":""} onclick="setCalWeeks(${w})">${w===1?"1 week":w+" weeks"}</button>`).join("")}</div>
+        <div class="custrow"><label>Weather on days</label><input type="checkbox" ${calPrefs.weather?"checked":""} onchange="setCalWeather(this.checked)"> show</div>
+      </div>
+      <div class="custsec"><h4 style="margin:0 0 6px">Colors</h4>
+        ${colorRow("eli","Eli")}
+        ${colorRow("george","George")}
+        ${colorRow("both","Eli + George")}
+        ${colorRow("sub","Subcontracted")}
+        ${colorRow("other","Unassigned")}
+        <div class="custrow"><label></label><button class="small" onclick="resetCalColors()">Reset colors</button></div>
+      </div>
+      <div class="custsec"><h4 style="margin:0 0 6px">Show on the calendar</h4>
+        ${crewRow("eli","Eli","cc-eli")}
+        ${crewRow("george","George","cc-george")}
+        ${crewRow("both","Eli + George","cc-both")}
+        ${crewRow("sub","Subcontracted","cc-sub")}
+        ${crewRow("other","Unassigned","cc-other")}
+        ${chkRow("kinds","trk","Tracker installs")}
+        ${chkRow("kinds","sched","Board-scheduled installs")}
+        ${chkRow("kinds","prop","Proposed dates")}
+        ${chkRow("types","install","Type: installs")}
+        ${chkRow("types","survey","Type: surveys")}
+        ${chkRow("types","removal","Type: removals")}
+        ${chkRow("types","other","Type: everything else")}
+      </div>
+      <div class="custsec"><h4 style="margin:0 0 6px">Calendar events — PTO, blocked days, holidays</h4>
+        ${evtList}
+        ${isEditor()?`<div class="custrow"><input type="date" id="ceDate" value="${todayStr()}"><input id="ceTitle" placeholder="Title — e.g. George PTO" style="flex:1;min-width:170px"><select id="ceKind"><option value="pto">PTO</option><option value="blocked">Blocked off</option><option value="holiday">Holiday</option><option value="other">Other</option></select><input id="ceCrew" placeholder="Crew (optional)" style="width:130px"><button class="small" onclick="custAddCalEvent()">Add event</button></div>`:`<div class="muted" style="margin-top:8px">Only Hannah can add or remove calendar events.</div>`}
+      </div>
+      <div class="custsec"><button class="small" onclick="resetCalPrefs()">Reset all my view settings</button></div>
+    </div></div>`;
+}
+
 function calDayCardsHTML(dayIso){
-  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso);
-  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk");
+  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso && calEntryPasses({kind:"trk", t}));
+  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk" && calEntryPasses(e));
   let html = jobs.map(t=>{
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
@@ -1188,6 +1335,11 @@ function openDayPopout(dayIso){
   const dstr = new Date(dayIso+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   const w = wxByDate[dayIso];
   const wxLine = w ? `<div class="muted" style="margin-bottom:10px">${wxIcon(w.code)} ${w.hi}\u00B0F / ${w.lo}\u00B0F \u2014 Charlotte forecast for this day</div>` : "";
+  const evts = calEvents.filter(ev=>ev.date===dayIso);
+  const kindLbl = {pto:"PTO", blocked:"Blocked off", holiday:"Holiday", other:"Event"};
+  const kindClr = {blocked:"#B3261E", pto:"#7C5CBF", holiday:"#0E7C86", other:"#8A6D1F"};
+  const evtSection = evts.length ? `<div style="margin-bottom:12px">${evts.map(ev=>`<div class="caljob" style="border-left:6px solid ${kindClr[ev.kind]||kindClr.other}"><div><b>${esc(ev.title)}</b> <span class="pill">${kindLbl[ev.kind]||"Event"}</span>${ev.crew?` <span class="muted">${esc(ev.crew)}</span>`:""}</div>${ev.note?`<div class="muted">${esc(ev.note)}</div>`:""}</div>`).join("")}</div>` : "";
+  const addEvtForm = isEditor() ? `<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="popEvtTitle" placeholder="Add an event this day — e.g. Eli PTO" style="flex:1;min-width:200px"><select id="popEvtKind"><option value="pto">PTO</option><option value="blocked">Blocked off</option><option value="holiday">Holiday</option><option value="other">Other</option></select><button class="small" onclick="popAddCalEvent('${dayIso}')">Add event</button></div>` : "";
   let cols, roomy = "";
   if(total<=1){ cols = "minmax(0,620px)"; roomy = " roomy"; }
   else if(total===2){ cols = "repeat(2,minmax(0,1fr))"; roomy = " roomy"; }
@@ -1197,6 +1349,8 @@ function openDayPopout(dayIso){
     <div class="calmodal wide">
       <div class="calmhead"><h3 style="margin:0;color:var(--navy)">${dstr}${total?` \u2014 ${total} install${total>1?"s":""}`:""}</h3><button class="editicon" onclick="closeCalJob()" title="Close">\u2715</button></div>
       ${wxLine}
+      ${evtSection}
+      ${addEvtForm}
       ${total?`<div class="daygrid${roomy}" style="grid-template-columns:${cols}">${cards.html}</div>`:`<div class="muted">No installs on the tracker for this day.</div>`}
     </div></div>`;
 }
@@ -1207,22 +1361,25 @@ function toggleTrkSubs(){ trkSubsOpen = !trkSubsOpen; renderTracker(); }
 function renderTracker(){
   loadWeather();
   const mon = mondayOf(0);
-  const end = new Date(mon); end.setDate(mon.getDate()+41);
+  const end = new Date(mon); end.setDate(mon.getDate() + (calPrefs.weeks||6)*7 - 1);
   const lbl = d => d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
-  const lblEl = document.getElementById("trkCalLabel"); if(lblEl) lblEl.textContent = "Scheduled \u2014 " + lbl(mon) + " \u2013 " + lbl(end) + "  (6 weeks)";
+  const lblEl = document.getElementById("trkCalLabel"); if(lblEl) lblEl.textContent = "Scheduled \u2014 " + lbl(mon) + " \u2013 " + lbl(end) + "  (" + (calPrefs.weeks||6) + ((calPrefs.weeks||6)===1?" week":" weeks") + ")";
   const p2 = n=>String(n).padStart(2,"0");
   const iso = d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
   const todayIso = iso(new Date());
   if(!trkSelDay) trkSelDay = todayIso;
   const byDay = calDayMap(true);
   const grid = document.getElementById("trkCalGrid");
-  if(grid) grid.innerHTML = [...Array(42)].map((_,i)=>{
+  if(grid) grid.innerHTML = [...Array((calPrefs.weeks||6)*7)].map((_,i)=>{
     const d = new Date(mon); d.setDate(mon.getDate()+i);
     const di = iso(d);
     const jobs = byDay[di]||[];
     const chips = jobs.slice(0,3).map(calChipHTML).join("");
     const more = jobs.length>3 ? `<div class="calmore">+${jobs.length-3} more</div>` : "";
-    return `<div class="calday ${di===todayIso?"today":""} ${di===trkSelDay?"sel":""}" onclick="selectTrkDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${chips}${more}</div>`;
+    const evts = calEvents.filter(ev=>ev.date===di);
+    const evtChips = evts.map(ev=>`<div class="calevt ${esc(ev.kind||"other")}">${esc(ev.title)}</div>`).join("");
+    const blockedCls = evts.some(ev=>ev.kind==="blocked") ? " blocked" : "";
+    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===trkSelDay?"sel":""}" onclick="selectTrkDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}</div>`;
   }).join("");
   const det = document.getElementById("trkDetail");
   if(det) det.innerHTML = calDayDetailHTML(trkSelDay, true);
