@@ -110,6 +110,7 @@
   .calnum{font-size:12px;font-weight:700;margin-bottom:3px}
   .calchip{font-size:10.5px;line-height:1.25;border-radius:5px;padding:2px 4px;margin-bottom:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cc-eli{background:var(--c-eli,#5E93C4)}.cc-george{background:var(--c-george,#E8B10E)}.cc-both{background:var(--c-both,#54B06A)}.cc-other{background:var(--c-other,#5A6B7F)}.cc-sub{background:var(--c-sub,#E75480)}
+  .cc-eli,.calchip.cc-eli,.calcrew.cc-eli,.hrsseg.cc-eli{color:var(--t-eli,#fff)}.cc-george,.calchip.cc-george,.calcrew.cc-george,.hrsseg.cc-george{color:var(--t-george,#fff)}.cc-both,.calchip.cc-both,.calcrew.cc-both,.hrsseg.cc-both{color:var(--t-both,#fff)}.cc-sub,.calchip.cc-sub,.calcrew.cc-sub,.hrsseg.cc-sub{color:var(--t-sub,#fff)}.cc-other,.calchip.cc-other,.calcrew.cc-other,.hrsseg.cc-other{color:var(--t-other,#fff)}
   .callegend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:12.5px;color:var(--grey)}
   .callegend .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .calcrew{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:11px;font-weight:700}
@@ -1172,6 +1173,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
 /* ---------------- Calendar customization (per-viewer) ---------------- */
 const CAL_PREF_DEFAULTS = { weeks:6, weather:true,
   colors:{ eli:"#5E93C4", george:"#E8B10E", both:"#54B06A", sub:"#E75480", other:"#5A6B7F" },
+  textColors:{ eli:"#FFFFFF", george:"#FFFFFF", both:"#FFFFFF", sub:"#FFFFFF", other:"#FFFFFF" },
   crew:{ eli:true, george:true, both:true, sub:true, other:true },
   kinds:{ trk:true, sched:true, prop:true },
   types:{ install:true, survey:true, removal:true, other:true } };
@@ -1183,7 +1185,7 @@ function mergePrefs(p){
   if(!p) return d;
   if(p.weeks) d.weeks = p.weeks;
   if(p.weather !== undefined) d.weather = !!p.weather;
-  ["colors","crew","kinds","types"].forEach(k=>{ if(p[k]) Object.keys(d[k]).forEach(sub=>{ if(p[k][sub] !== undefined) d[k][sub] = p[k][sub]; }); });
+  ["colors","textColors","crew","kinds","types"].forEach(k=>{ if(p[k]) Object.keys(d[k]).forEach(sub=>{ if(p[k][sub] !== undefined) d[k][sub] = p[k][sub]; }); });
   return d;
 }
 function applyCalPrefs(){
@@ -1193,6 +1195,11 @@ function applyCalPrefs(){
   s.setProperty("--c-both", calPrefs.colors.both);
   s.setProperty("--c-sub", calPrefs.colors.sub);
   s.setProperty("--c-other", calPrefs.colors.other);
+  s.setProperty("--t-eli", calPrefs.textColors.eli);
+  s.setProperty("--t-george", calPrefs.textColors.george);
+  s.setProperty("--t-both", calPrefs.textColors.both);
+  s.setProperty("--t-sub", calPrefs.textColors.sub);
+  s.setProperty("--t-other", calPrefs.textColors.other);
   try{ localStorage.setItem("cal_prefs_" + myEmail(), JSON.stringify(calPrefs)); }catch(e){}
 }
 async function loadCalPrefs(){
@@ -1210,9 +1217,10 @@ async function saveCalPrefs(){
 }
 function calDayEntries(di){ return calDayMap()[di]||[]; }
 function setCalColor(k, v){ calPrefs.colors[k] = v; saveCalPrefs(); }
+function setCalTextColor(k, v){ calPrefs.textColors[k] = v; saveCalPrefs(); }
 function setCalWeeks(n){ calPrefs.weeks = n; saveCalPrefs(); openCustomize(); }
 function setCalWeather(v){ calPrefs.weather = v; saveCalPrefs(); }
-function resetCalColors(){ calPrefs.colors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.colors)); saveCalPrefs(); openCustomize(); }
+function resetCalColors(){ calPrefs.colors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.colors)); calPrefs.textColors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.textColors)); saveCalPrefs(); openCustomize(); }
 function resetCalPrefs(){ calPrefs = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS)); saveCalPrefs(); openCustomize(); }
 async function addCalEvent(dateIso, title, kind, crew, note, after){
   if(!sb){ toast("Calendar events need the shared database — not available right now."); return; }
@@ -1245,7 +1253,7 @@ function custAddCalEvent(){
 }
 function openCustomize(){
   const c = calPrefs.colors;
-  const colorRow = (key, label) => `<div class="custrow"><label>${label}</label><input type="color" class="cpick" value="${c[key]}" onchange="setCalColor('${key}', this.value)"><span class="muted">${c[key]}</span></div>`;
+  const colorRow = (key, label) => `<div class="custrow"><label>${label}</label><input type="color" class="cpick" value="${c[key]}" onchange="setCalColor('${key}', this.value)"><span class="muted">${c[key]}</span><select onchange="setCalTextColor('${key}', this.value)"><option value="#FFFFFF" ${calPrefs.textColors[key]==="#FFFFFF"?"selected":""}>White text</option><option value="#000000" ${calPrefs.textColors[key]==="#000000"?"selected":""}>Black text</option></select></div>`;
   const upcoming = calEvents.filter(ev=>ev.date >= todayStr()).slice(0, 30);
   const evtList = upcoming.length ? upcoming.map(ev=>`<div class="custrow"><span style="min-width:110px">${fmtDate(ev.date)}</span><span class="calevt ${esc(ev.kind||"other")}" style="margin:0">${esc(ev.title)}</span>${isEditor()?`<button class="small" onclick="delCalEvent('${ev.id}', openCustomize)">Delete</button>`:""}</div>`).join("") : `<div class="muted">No upcoming calendar events.</div>`;
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
