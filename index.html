@@ -635,6 +635,7 @@ let appUsers = [];
 let appLabels = [];
 let pmLocations = [], pmOrders = [];
 let pmGroups = [], openGroupId = null, openCustomer = "";
+let customerDbs = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
 let guideEditOpen = false;
@@ -750,6 +751,7 @@ async function loadData(){
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
+  try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) { /* customer_databases not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
@@ -2164,6 +2166,7 @@ function pmRowHTML(p){
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     ${labelChipsHTML(p)}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
+    ${projectActionHTML(p)}
     </div>
   </div>`;
 }
@@ -2177,6 +2180,7 @@ function pmCardHTML(p){
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
     ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
+    ${projectActionHTML(p)}
   </div>`;
 }
 async function pmAfter(){
@@ -2364,7 +2368,7 @@ function renderPmGroups(){
   const ungrouped = pmProjects.filter(p=>!p.archived && !groupById(p.group_id||""));
   const custOpts = [...new Set(pmProjects.map(p=>p.customer||"").filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
   el.innerHTML = `
-    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Add a job file to a Project from the Project page below, or from the job file's own edit (pencil) form.</p>
+    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or job file, then add more orders from the Project page or the job file itself.</p>
     ${pmGroups.length ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No Projects yet.</div>`}
     ${ed ? `<div class="psec" style="margin-top:16px"><h3>NEW PROJECT</h3><div class="row"><input type="text" id="pgName" placeholder="Project name (e.g. Piedmont Medical — 2026 Rebranding)" style="flex:1;min-width:260px"><input type="text" id="pgCustomer" placeholder="Customer" list="pgCustList" style="max-width:260px"><datalist id="pgCustList">${custOpts}</datalist><button class="primary" onclick="pmCreateGroup()">Create Project</button></div></div>` : ""}
     ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} job file${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
@@ -2442,6 +2446,70 @@ async function pmGroupAddMember(gid){
   toast("Job file added to the Project");
   renderPm();
 }
+function projectActionHTML(p){
+  if(!isEditor() || p.archived) return "";
+  const g = groupById(p.group_id||"");
+  if(g) return `<div style="margin-top:6px" onclick="event.stopPropagation()"><span class="muted">Project:</span> <a href="#" onclick="openGroupPage('${g.id}');return false">${esc(g.name)}</a></div>`;
+  return `<div style="margin-top:6px" onclick="event.stopPropagation()"><button class="small" onclick="pmConvertToProject('${p.id}')">Convert to Project</button></div>`;
+}
+function projectPanelHTML(p){
+  const g = groupById(p.group_id||"");
+  if(g){
+    return `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Project</label><a href="#" onclick="openGroupPage('${g.id}');return false">${esc(g.name)}</a><button class="small" onclick="pmRemoveFromProject('${p.id}')">Remove from Project</button></div>`;
+  }
+  const opts = pmGroups.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+  return `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Project</label><button class="primary" onclick="pmConvertToProject('${p.id}')">Convert to Project</button>${pmGroups.length ? `<span class="muted">or add to an existing Project:</span><select id="pfGroupPick" style="max-width:300px">${opts}</select><button class="small" onclick="pmAddToProject('${p.id}')">Add</button>` : ""}</div>`;
+}
+async function pmConvertToProject(pid){
+  if(!isEditor()) return;
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  if(groupById(p.group_id||"")){ toast("This order is already in a Project."); return; }
+  const base = (p.title || p.customer || "Project").trim();
+  const name = p.job_number && base.indexOf(p.job_number) < 0 ? base + " (" + p.job_number + ")" : base;
+  const row = { id: uid(), name, customer: p.customer || "", note: "", sort: pmGroups.length + 1, created_at: nowISO(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("pm_groups").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
+  pmGroups.push(row);
+  await pmPatch(pid, { group_id: row.id });
+  toast("Project created - this order is its first install");
+  openGroupPage(row.id);
+}
+async function pmAddToProject(pid){
+  if(!isEditor()) return;
+  const sel = document.getElementById("pfGroupPick"); if(!sel || !sel.value) return;
+  await pmPatch(pid, { group_id: sel.value });
+  toast("Added to the Project");
+  renderProject();
+}
+async function pmRemoveFromProject(pid){
+  if(!isEditor()) return;
+  await pmPatch(pid, { group_id: null });
+  toast("Removed from the Project");
+  renderProject();
+}
+function customerDbFor(name){ return customerDbs.find(d=>custKey(d.customer)===custKey(name)) || null; }
+async function pmCreateCustomerDb(customer){
+  if(!isEditor()) return;
+  const c = custKey(customer); if(!c) return;
+  if(customerDbFor(c)){ toast("This customer already has a database."); return; }
+  const row = { id: uid(), customer: c, created_by: actor, created_at: nowISO(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("customer_databases").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
+  customerDbs.push(row);
+  toast("Database created for " + c);
+  renderPm();
+}
+function pmCreateCustomerDbIdx(i){ const c = customerNames()[i]; if(c) pmCreateCustomerDb(c); }
+function customerDbHTML(c, ci){
+  const d = customerDbFor(c);
+  if(d) return `<span class="pill">Database &#10003;</span>`;
+  if(!isEditor()) return "";
+  return `<button class="small" onclick="event.stopPropagation();pmCreateCustomerDbIdx(${ci})">Create Database</button>`;
+}
+function customerDbPageHTML(c){
+  const d = customerDbFor(c);
+  if(d) return `<span class="pill">Database &#10003;</span> <span class="muted">Created ${fmtDate(String(d.created_at||"").slice(0,10))} - the database section itself is next on the build list.</span>`;
+  if(!isEditor()) return "";
+  return `<button class="primary" onclick="pmCreateCustomerDb(openCustomer)">Create Database</button> <span class="muted">Starts a database for this customer - we'll build out that section next.</span>`;
+}
 function customerNames(){
   const map = {};
   pmProjects.filter(p=>!p.archived).forEach(p=>{ const c = custKey(p.customer); if(c) map[c] = true; });
@@ -2452,7 +2520,7 @@ function renderPmCustomers(){
   const el = document.getElementById("pmCustomers"); if(!el) return;
   if(openCustomer){ renderCustomerPage(el); return; }
   const tISO = new Date().toISOString().slice(0,10);
-  const cards = customerNames().map(c=>{
+  const cards = customerNames().map((c,ci)=>{
     const files = pmProjects.filter(p=>!p.archived && custKey(p.customer)===c);
     const grps = pmGroups.filter(g=>custKey(g.customer)===c);
     const fids = files.map(p=>p.id);
@@ -2463,6 +2531,7 @@ function renderPmCustomers(){
       <div class="job">${esc(c)}</div>
       <div class="meta">${files.length ? `<span class="pill">${files.length} install${files.length===1?"":"s"}</span> ` : ""}${grps.length ? `<span class="pill">${grps.length} project${grps.length===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
       ${nextDue ? `<div class="muted" style="margin-top:6px">Product due ${fmtDate(nextDue)}</div>` : ""}
+      <div style="margin-top:8px">${customerDbHTML(c, ci)}</div>
     </div>`;
   }).join("");
   el.innerHTML = `<p class="muted" style="margin-top:0">Every customer's hub — all of their Projects, installs and orders in one place.</p>${cards ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No customers yet.</div>`}`;
@@ -2484,6 +2553,7 @@ function renderCustomerPage(el){
         <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
         <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>fids.includes(t.project_id) && t.status!=="done").length}</div></div>
       </div>
+      <div class="row" style="margin-top:12px">${customerDbPageHTML(c)}</div>
     </div>
     ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} install${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
     <div class="psec"><h3>INSTALLS / JOB FILES</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active job files for this customer.</div>`}</div>
@@ -2857,6 +2927,7 @@ function renderProject(){
     ${p.archived ? `<div class="row" style="margin-top:12px">${ed ? `<button onclick="pmUnarchive('${p.id}')">Back to board</button>` : ""}</div>` : ""}
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
       <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
+    ${ed && !p.archived ? projectPanelHTML(p) : ""}
     ${ed && pmEditOpen && !p.archived ? pmEditForm(p) : ""}
     ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">SCHEDULE &amp; CONTACTS</h4><div class="formgrid">
       <div><label>Install date</label>${dateFieldHTML("pmSchedDate", sched.date||"")}</div>
