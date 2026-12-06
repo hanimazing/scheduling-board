@@ -619,6 +619,7 @@ let sb = null, session = null;
 let currentView = "home", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let trkSubsOpen = false;
+let trkGroupOpen = {};
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let stageRequests = [];
@@ -1342,6 +1343,7 @@ function openDayPopout(dayIso){
 /* ---------------- The Tracker page ---------------- */
 function selectTrkDay(di){ trkSelDay = di; renderTracker(); }
 function toggleTrkSubs(){ trkSubsOpen = !trkSubsOpen; renderTracker(); }
+function toggleTrkGroup(k){ const cur = (k in trkGroupOpen) ? trkGroupOpen[k] : (k==="NEW"); trkGroupOpen[k] = !cur; renderTracker(); }
 function renderTracker(){
   loadWeather();
   const mon = mondayOf(0);
@@ -1383,9 +1385,13 @@ function renderTracker(){
     return (ia<0?50:ia) - (ib<0?50:ib) || a.localeCompare(b);
   });
   const gel = document.getElementById("trkGroups");
-  if(gel) gel.innerHTML = keys.length ? keys.map(k=>`
-    <div class="trkgroup"><h4 style="margin:0 0 8px;color:var(--navy)">${esc(k||"NO STATUS")} <span class="count">${groups[k].length}</span></h4>
-    ${groups[k].map(trkRowHTML).join("")}</div>`).join("")
+  if(gel) gel.innerHTML = keys.length ? keys.map(k=>{
+    const open = (k in trkGroupOpen) ? trkGroupOpen[k] : (k==="NEW");
+    return `<div onclick="toggleTrkGroup('${esc(k)}')" style="margin:26px 0 4px;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0;color:var(--navy)">${open ? "\u25BE" : "\u25B8"} ${esc((k||"NO STATUS").toUpperCase())} <span class="count">${groups[k].length}</span></h3>
+      <span class="muted">${open ? "Tap to collapse." : "Tap to expand."}</span>
+    </div>${open ? groups[k].map(trkRowHTML).join("") : ""}`;
+  }).join("")
     : `<div class="empty">Nothing else on the tracker right now.</div>`;
 }
 function trkLinksHTML(r){
@@ -1406,7 +1412,6 @@ function trkRowHTML(r){
   const schedDiv = tiS ? `<div style="color:var(--ok);font-weight:600">✓ Scheduled: ${fmtDate(tiS.install_date)}${tiS.crew?" — "+esc(tiS.crew):""}</div>` : "";
   const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
   return `<div class="trkcard" style="cursor:pointer" onclick="openJobByOrder('${esc(r.order_number||"")}')">
-    ${jobCoverImg(digitRuns(r.order_number)[0]||"", "")}
     <div><b>${esc(r.order_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""} <span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}</div>
     ${schedDiv}${meta?`<div class="muted">${meta}</div>`:""}
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
