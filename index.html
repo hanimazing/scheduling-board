@@ -462,7 +462,7 @@
   <button class="viewbtn" id="btnPmPlanner" onclick="showPmView('planner')">&#128156; Personal Planner</button>
   <div class="spacer"></div>
   <button onclick="refreshData()">↻ Refresh</button>
-  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New job file</button>
+  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New Install</button>
 </div>
 <main>
   <div id="viewPmHub"><div id="pmHub"></div></div>
@@ -597,13 +597,14 @@
 
 <div class="modal" id="pmModal">
   <div class="sheet">
-    <h2>New job file</h2>
+    <h2>New Install</h2>
     <div id="njStep1">
       <div class="hint">How do you want to start it?</div>
+      <div class="hint" id="njContext" style="display:none;font-weight:700"></div>
       <div style="display:grid;gap:10px;margin-top:8px">
         <button onclick="njChoose('manual')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
           <div style="font-weight:800;font-size:15px">&#128193; Upload files myself</div>
-          <div class="muted" style="margin-top:2px">Start from files you already have - photos, PDFs, work orders, proofs. You fill in the basics and the files land right on the job file.</div>
+          <div class="muted" style="margin-top:2px">Start from files you already have - photos, PDFs, work orders, proofs. You fill in the basics and the files land right on the new install.</div>
         </button>
         <button onclick="njChoose('agent')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
           <div style="font-weight:800;font-size:15px">&#10024; Describe it - Vexus writes the SOW</div>
@@ -622,7 +623,7 @@
         <div style="grid-column:1/-1"><label>Files</label><input id="pFiles" type="file" multiple style="display:block;margin-top:4px"></div>
       </div>
       <div class="row" style="margin-top:14px">
-        <button class="primary" onclick="pmCreateProject()">Create project file</button>
+        <button class="primary" onclick="pmCreateProject()">Create install</button>
         <button onclick="closeNewProject()">Cancel</button>
       </div>
     </div>
@@ -697,6 +698,7 @@ let appUsers = [];
 let appLabels = [];
 let pmLocations = [], pmOrders = [];
 let pmGroups = [], openGroupId = null, openCustomer = "";
+let njGroupId = "";
 let customerDbs = [];
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
@@ -866,7 +868,7 @@ async function ensurePmProject(r){
   const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • ");
   if(contact) lines.push("Contact: " + contact);
   if(r.companycam_url) lines.push("CompanyCam: " + r.companycam_url);
-  if(r.guide_url) lines.push("Job Files: " + r.guide_url);
+  if(r.guide_url) lines.push("Install Files: " + r.guide_url);
   const note = { id: uid(), project_id: proj.id, location_id: null, actor: "System", body: lines.join("\n"), created_at: nowISO() };
   if(!SHARED){ pmProjects.push(proj); pmNotes.push(note); }
   else {
@@ -986,7 +988,7 @@ function cardHTML(r){
     ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url)}
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
-    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">JOB FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">COREBRIDGE</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
+    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">COREBRIDGE</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px">${refreshActionHTML(r.job_number)}</div>
     ${dateLine}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}<option value="closed" ${normStatus(r.status)==="closed"?"selected":""}>Closed & Archived</option></select>` : ""}
@@ -1476,7 +1478,7 @@ function trkLinksHTML(r){
   const jf = (ord && ord.jobfiles_url) || (card && card.guide_url) || "";
   const cc = (ord && ord.companycam_url) || (card && card.companycam_url) || "";
   const pills = [
-    jf ? `<a href="${esc(jf)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill guide">JOB FILES</span></a>` : "",
+    jf ? `<a href="${esc(jf)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill guide">INSTALL FILES</span></a>` : "",
     cc ? `<a href="${esc(cc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill ccam">COMPANYCAM</span></a>` : ""
   ].filter(Boolean).join(" ");
   return pills ? `<div style="margin-top:5px">${pills}</div>` : "";
@@ -1648,7 +1650,7 @@ async function deleteRequest(){
   if(e2){ toast("Delete failed: " + e2.message); return; }
   closeDrawer(); await loadData(); toast("Request deleted");
 }
-function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Job files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Install files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
@@ -1847,7 +1849,7 @@ async function addNote(){
 function guideSection(r){
   let inner = "";
   if(r.guide_url){
-    inner += `<div style="margin-bottom:8px"><b>${esc(r.guide_name||"Job file")}</b></div>
+    inner += `<div style="margin-bottom:8px"><b>${esc(r.guide_name||"Install file")}</b></div>
       <div class="row">
         <button class="primary" onclick="window.open('${esc(r.guide_url)}','_blank')">View / print</button>
         ${isEditor() ? `<button onclick="toggleGuideEdit()">${guideEditOpen?"Cancel":"Replace link"}</button>
@@ -1866,7 +1868,7 @@ function guideSection(r){
   } else {
     inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Job Files folder</button></div>`;
   }
-  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">JOB FILES</h4>${inner}</div>`;
+  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">INSTALL FILES</h4>${inner}</div>`;
 }
 function toggleGuideEdit(){ guideEditOpen = !guideEditOpen; renderDrawer(); }
 async function attachGuide(){
@@ -1876,17 +1878,17 @@ async function attachGuide(){
   if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid Drive link first"); return; }
   const r = requests.find(x=>x.id===openId);
   const ev = evBase("guide");
-  ev.body = (r && r.guide_url ? "Job file replaced: " : "Job file attached: ") + (name || "Job file");
+  ev.body = (r && r.guide_url ? "Install file replaced: " : "Install file attached: ") + (name || "Install file");
   guideEditOpen = false;
   await addEvent(ev, {guide_url:url, guide_name:name || "Install guide"});
-  toast("Job file attached");
+  toast("Install file attached");
 }
 async function removeGuide(){
   if(!isEditor()) return;
-  const ev = evBase("guide"); ev.body = "Job file removed.";
+  const ev = evBase("guide"); ev.body = "Install file removed.";
   guideEditOpen = false;
   await addEvent(ev, {guide_url:null, guide_name:null});
-  toast("Job file removed");
+  toast("Install file removed");
 }
 
 /* ---------------- CompanyCam project link ---------------- */
@@ -2197,8 +2199,8 @@ function renderPmBoard(){
     const items = act.filter(p=>pmStatusFilter==="all" || pmNormStatus(p.status)===pmStatusFilter).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
     board.className = "";
     board.innerHTML = pmViewStyle === "grid"
-      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No job files match that number" : "Nothing here"}</div>`}</div>`
-      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No job files match that number" : "Nothing here"}</div>`}</div>`;
+      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No installs match that number" : "Nothing here"}</div>`}</div>`
+      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No installs match that number" : "Nothing here"}</div>`}</div>`;
   }
 }
 
@@ -2268,8 +2270,14 @@ async function pmSetStatus(id, value){
 }
 async function pmUnarchive(id){ if(!isEditor()) return; await pmPatch(id, {archived:false, status:"planning"}); }
 
-function openNewProject(){ njChoose(""); document.getElementById("pmModal").classList.add("open"); }
-function closeNewProject(){ document.getElementById("pmModal").classList.remove("open"); }
+function openNewProject(gid){
+  njGroupId = gid || "";
+  njChoose("");
+  const ctx = document.getElementById("njContext");
+  if(ctx){ const g = njGroupId ? groupById(njGroupId) : null; ctx.textContent = g ? ("Adding to Project: " + (g.name || "")) : ""; ctx.style.display = g ? "" : "none"; }
+  document.getElementById("pmModal").classList.add("open");
+}
+function closeNewProject(){ njGroupId = ""; document.getElementById("pmModal").classList.remove("open"); }
 async function pmCreateProject(){
   if(!isEditor()) return;
   const title = document.getElementById("pTitle").value.trim();
@@ -2280,6 +2288,7 @@ async function pmCreateProject(){
     job_number: document.getElementById("pJob").value.trim(),
     address: document.getElementById("pAddress").value.trim(),
     status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
+  if(njGroupId) row.group_id = njGroupId;
   if(!SHARED){ pmProjects.push(row); }
   else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
   ["pTitle","pCustomer","pJob","pAddress","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
@@ -2323,6 +2332,7 @@ async function pmCreateProjectAgent(){
   const status = kind === "recut" ? "recut-active" : (kind === "survey" ? "survey-pending" : "new");
   const row = { id: uid(), title, customer, job_number: related, address: document.getElementById("aAddress").value.trim(),
     contact_name: contact, status, archived: false, created_at: nowISO(), updated_at: nowISO() };
+  if(njGroupId) row.group_id = njGroupId;
   if(kind === "recut"){ const lb = appLabels.find(l=>l.name==="Recut"); if(lb) row.labels = lb.id; }
   if(!SHARED){ pmProjects.push(row); }
   else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
@@ -2331,11 +2341,11 @@ async function pmCreateProjectAgent(){
   else { const { error: ne } = await sb.from("pm_notes").insert(note); if(ne) toast("Note failed: " + ne.message); }
   if(SHARED){
     const { error: se } = await sb.from("sow_requests").insert({ id: uid(), project_id: row.id, kind, description: desc, requested_by: actor, status: "queued", created_at: nowISO() });
-    if(se) toast("Job file created, but the SOW request failed: " + se.message);
+    if(se) toast("Install created, but the SOW request failed: " + se.message);
   }
   ["aCustomer","aTitle","aAddress","aContact","aRelated","aDesc"].forEach(i=>document.getElementById(i).value="");
   closeNewProject(); await pmAfter(); openProject(row.id);
-  toast("Job file created - Vexus is writing the SOW from your description");
+  toast("Install created - Vexus is writing the SOW from your description");
 }
 
 
@@ -2373,7 +2383,7 @@ async function setJobCover(imageId){
   const im = pmImages.find(i=>i.id===imageId);
   if(!im) return;
   const proj = pmProjects.find(p=>p.id===im.project_id);
-  if(!proj){ toast("That photo is not on a job file page."); return; }
+  if(!proj){ toast("That photo is not on an install page."); return; }
   proj.cover_url = im.url; proj.cover_path = "";
   if(SHARED){ try{ await pmPatch(proj.id, {cover_url: im.url, cover_path: ""}); }catch(e){} }
   const ord = pmOrders.find(o=>o.project_id===proj.id);
@@ -2602,10 +2612,10 @@ function renderPmGroups(){
   const ungrouped = pmProjects.filter(p=>!p.archived && !groupById(p.group_id||""));
   const custOpts = [...new Set(pmProjects.map(p=>p.customer||"").filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
   el.innerHTML = `
-    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or job file, then add more orders from the Project page or the job file itself.</p>
+    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or install page, then add more installs from the Project page or the install itself.</p>
     ${pmGroups.length ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No Projects yet.</div>`}
     ${ed ? `<div class="psec" style="margin-top:16px"><h3>NEW PROJECT</h3><div class="row"><input type="text" id="pgName" placeholder="Project name (e.g. Piedmont Medical — 2026 Rebranding)" style="flex:1;min-width:260px"><input type="text" id="pgCustomer" placeholder="Customer" list="pgCustList" style="max-width:260px"><datalist id="pgCustList">${custOpts}</datalist><button class="primary" onclick="pmCreateGroup()">Create Project</button></div></div>` : ""}
-    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} job file${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
+    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} install${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
 }
 function renderGroupPage(el){
   const g = groupById(openGroupId);
@@ -2639,9 +2649,10 @@ function renderGroupPage(el){
         <div><label>Note</label><input type="text" id="pgEditNote" value="${esc(g.note||"")}"></div>
       </div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveGroup('${g.id}')">Save Project</button><button style="color:#B3261E" onclick="pmDeleteGroup('${g.id}')">Delete Project</button></div></div>` : ""}
     </div>
-    <div class="psec"><h3>INSTALLS / JOB FILES</h3>
-      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No job files in this Project yet.</div>`}
-      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Job file")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add job file</button></div>` : ""}
+    <div class="psec"><h3>INSTALLS</h3>
+      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No installs in this Project yet.</div>`}
+      ${ed ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="openNewProject('${g.id}')">+ Add new install</button><span class="muted">Creates a new install already filed in this Project.</span></div>` : ""}
+      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Install")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add install</button></div>` : ""}
     </div>
     ${locs.length ? `<div class="psec"><h3>LOCATIONS</h3><div class="locgrid">${locBlock}</div></div>` : ""}
     ${loose.length ? `<div class="psec"><h3>ORDERS NOT TIED TO A LOCATION</h3>${loose.map(pmOrderRowHTML).join("")}</div>` : ""}`;
@@ -2667,7 +2678,7 @@ async function pmSaveGroup(id){
 async function pmDeleteGroup(id){
   if(!isEditor()) return;
   const g = groupById(id); if(!g) return;
-  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts job files are NOT deleted — they just leave the Project.")) return;
+  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts installs are NOT deleted — they just leave the Project.")) return;
   for(const p of groupMembers(id)) await pmPatch(p.id, { group_id: null });
   if(SHARED){ const { error } = await sb.from("pm_groups").delete().eq("id", id); if(error){ toast("Delete failed: " + error.message); return; } }
   pmGroups = pmGroups.filter(x=>x.id!==id);
@@ -2677,7 +2688,7 @@ async function pmGroupAddMember(gid){
   if(!isEditor()) return;
   const sel = document.getElementById("pgAddMember"); if(!sel || !sel.value) return;
   await pmPatch(sel.value, { group_id: gid });
-  toast("Job file added to the Project");
+  toast("Install added to the Project");
   renderPm();
 }
 function projectActionHTML(p){
@@ -2790,7 +2801,7 @@ function renderCustomerPage(el){
       <div class="row" style="margin-top:12px">${customerDbPageHTML(c)}</div>
     </div>
     ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} install${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
-    <div class="psec"><h3>INSTALLS / JOB FILES</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active job files for this customer.</div>`}</div>
+    <div class="psec"><h3>INSTALLS</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active installs for this customer.</div>`}</div>
     ${ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : ""}`;
 }
 
@@ -2937,7 +2948,7 @@ async function queueRefresh(orderNumber){
     if(error){ toast("Could not queue the refresh: " + error.message); return; }
   }
   refreshRequests.push(row);
-  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the job files update within a few minutes.");
+  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the install files update within a few minutes.");
   renderBoard(); renderTracker(); renderPm();
 }
 function guideActionHTML(orderNumber){
@@ -2952,14 +2963,14 @@ async function requestGuideForOrder(orderNumber){
   const core = digitRuns(orderNumber||"")[0] || "";
   const ord = core ? (pmOrders.find(o=>String(o.order_number||"").trim().toLowerCase()===String(orderNumber||"").trim().toLowerCase()) || pmOrders.find(o=>digitRuns(o.order_number).includes(core))) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No job file page for this job yet — guides are built from the Project Management job file page."); return; }
+  if(!proj){ toast("No install page for this job yet — guides are built from the Project Management install page."); return; }
   if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a guide can't be built until the CoreBridge scan adds the work order + proofs."); return; }
   if(guideRequests.some(g=>String(g.order_number||"").trim().toLowerCase()===String(ord.order_number||"").trim().toLowerCase() && (g.status==="queued"||g.status==="building"))){ toast("A guide build is already queued for this line."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("guide_requests").insert(row);
   if(error){ toast("Could not queue the guide: " + error.message); return; }
   guideRequests.push(row);
-  toast("Install guide requested — it builds from the job file page and the Print button appears here when it's ready.");
+  toast("Install guide requested — it builds from the install page and the Print button appears here when it's ready.");
   if(openId) renderDrawer();
 }
 
@@ -3010,14 +3021,14 @@ async function requestStageForOrder(orderNumber){
   const core = digitRuns(orderNumber||"")[0] || "";
   const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No job file page for this job yet — parts lists are built from the Project Management job file page."); return; }
+  if(!proj){ toast("No install page for this job yet — parts lists are built from the Project Management install page."); return; }
   if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
   if(stageRequests.some(g=>g.project_id===proj.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("stage_requests").insert(row);
   if(error){ toast("Could not queue the parts list: " + error.message); return; }
   stageRequests.push(row);
-  toast("Parts list requested — it builds from the work order on the job file page.");
+  toast("Parts list requested — it builds from the work order on the install page.");
   if(openId) renderDrawer();
 }
 
@@ -3097,7 +3108,7 @@ async function pmSaveSchedContact(pid){
       corebridge_url: null, contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
       status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
       pm_project_id: p.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the job file.", date: null, crew: null, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the install page.", date: null, crew: null, created_at: nowISO() };
     await addRequest(r, ev);
   }
   toast("Schedule & contacts saved");
@@ -3172,22 +3183,22 @@ function renderProject(){
       <div><label>Site contact email</label><input type="text" id="pmCtEmail" value="${esc(sched.cEmail)}"></div>
       <div><label>Salesperson</label><input type="text" id="pmSalesperson" value="${esc(p.salesperson||"")}"></div>
     </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the job file. Site contact and salesperson live on this job file — install guides use the salesperson name from here.</span></div></div>` : ""}
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the install. Site contact and salesperson live on this install — install guides use the salesperson name from here.</span></div></div>` : ""}
   </div>
   <div class="psec sowsec">
     <h3>INSTALL SOW &amp; NOTES</h3>
     ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Install scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this job file \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No install SOW entered yet.</div>`)}
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this install \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No install SOW entered yet.</div>`)}
   </div>
   <div class="psec">
     <h3>LINKS &amp; COREBRIDGE</h3>
     <div class="row">
       ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
-      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Job Files (WO + proofs)</button></a>` : ""}
-      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Job Files link yet${ed ? " — CoreBridge and Job Files can be added with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Install Files (WO + proofs)</button></a>` : ""}
+      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Install Files link yet${ed ? " — CoreBridge and Install Files can be added with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
-    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this job file yet.</span></div>
+    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this install yet.</span></div>
     <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
     ${guideBlockHTML(p, ed)}
     ${stageBlockHTML(p)}
@@ -3673,7 +3684,7 @@ function renderOrder(){
   const ed = isEditor() && !(p && p.archived);
   const prods = Array.isArray(o.products) ? o.products : [];
   const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
-  const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Job Files", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
+  const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Install Files", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
   const cbUrl = o.corebridge_url || (p ? p.corebridge_url : "") || "";
   wrap.innerHTML = `
   <div class="psec">
@@ -3837,7 +3848,7 @@ function renderAdmin(){
     <div class="hqgrid">
       <section class="hqcard">
         <h3>Labels</h3>
-        <p class="sub">Colored chips on job files — board cards, list rows and the project page. Deleting a label also removes it from every project using it.</p>
+        <p class="sub">Colored chips on installs — board cards, list rows and the project page. Deleting a label also removes it from every project using it.</p>
         ${labelRows}
         <div class="hqadd">
           <input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px">
@@ -3849,10 +3860,10 @@ function renderAdmin(){
       <section class="hqcard">
         <h3>Data health</h3>
         <p class="sub">What still needs a link or a file, across every active project.</p>
-        ${healthList(noJF, "No Job Files PDF yet")}
+        ${healthList(noJF, "No Install Files PDF yet")}
         ${healthList(noCC, "No CompanyCam link")}
         ${healthList(noCB, "No CoreBridge link")}
-        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active project has its Job Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
+        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active project has its Install Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
       </section>
       <section class="hqcard">
         <h3>Build queues</h3>
