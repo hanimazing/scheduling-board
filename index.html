@@ -2380,8 +2380,9 @@ function plannerEnsure(){
   const ds = plannerDate || plannerTodayStr();
   if(plannerWork && plannerWorkDate === ds) return plannerWork;
   const row = plannerRow(ds);
-  plannerWork = row ? JSON.parse(JSON.stringify(row)) : { id: null, day: ds, blocks: [], notes: "", tomorrow: "", mood: "", song: "", win: "" };
+  plannerWork = row ? JSON.parse(JSON.stringify(row)) : { id: null, day: ds, blocks: [], mytasks: [], notes: "", tomorrow: "", mood: "", song: "", win: "" };
   if(!Array.isArray(plannerWork.blocks)) plannerWork.blocks = [];
+  if(!Array.isArray(plannerWork.mytasks)) plannerWork.mytasks = [];
   plannerWorkDate = ds;
   return plannerWork;
 }
@@ -2407,7 +2408,22 @@ function plannerAddBlock(){
   renderPlanner();
 }
 function plannerBlockHTML(b, i){
-  return `<div class="dblock ${b.done ? "done" : ""}"><input type="checkbox" ${b.done ? "checked" : ""} onchange="plannerToggleBlock(${i}, this.checked)" style="accent-color:#C77FB8;width:17px;height:17px;flex:none"><input type="text" class="dt" value="${esc(b.time||"")}" placeholder="time" onchange="plannerEditBlock(${i}, 'time', this.value)"><input type="text" class="dx" value="${esc(b.text||"")}" onchange="plannerEditBlock(${i}, 'text', this.value)"><button class="dbtn" onclick="plannerDelBlock(${i})" title="Remove">&#10005;</button></div>`;
+  return `<div class="dblock ${b.done ? "done" : ""}"><input type="checkbox" ${b.done ? "checked" : ""} onchange="plannerToggleBlock(${i}, this.checked)" style="accent-color:#C77FB8;width:17px;height:17px;flex:none"><span class="dt">${esc(b.time||"")}</span><span class="dx">${esc(b.text||"")}</span><button class="dbtn" onclick="plannerMoveAuto(${i},-1)" title="Move up">&uarr;</button><button class="dbtn" onclick="plannerMoveAuto(${i},1)" title="Move down">&darr;</button><button class="dbtn" onclick="plannerDelBlock(${i})" title="Remove">&#10005;</button></div>`;
+}
+function plannerMoveAuto(i, dir){ const w = plannerHarvest(); const j = i + dir; if(j < 0 || j >= w.blocks.length) return; const t = w.blocks[i]; w.blocks[i] = w.blocks[j]; w.blocks[j] = t; renderPlanner(); }
+function plannerMineHTML(t, i){
+  return `<div class="dblock ${t.done ? "done" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} onchange="plannerToggleMine(${i}, this.checked)" style="accent-color:#9FD8C9;width:17px;height:17px;flex:none"><input type="text" class="dx" value="${esc(t.text||"")}" onchange="plannerEditMine(${i}, this.value)"><button class="dbtn" onclick="plannerMoveMine(${i},-1)" title="Move up">&uarr;</button><button class="dbtn" onclick="plannerMoveMine(${i},1)" title="Move down">&darr;</button><button class="dbtn" onclick="plannerDelMine(${i})" title="Remove">&#10005;</button></div>`;
+}
+function plannerToggleMine(i, done){ const w = plannerEnsure(); if(w.mytasks[i]) w.mytasks[i].done = !!done; renderPlanner(); }
+function plannerEditMine(i, v){ const w = plannerEnsure(); if(w.mytasks[i]) w.mytasks[i].text = v; }
+function plannerDelMine(i){ const w = plannerHarvest(); w.mytasks.splice(i, 1); renderPlanner(); }
+function plannerMoveMine(i, dir){ const w = plannerHarvest(); const j = i + dir; if(j < 0 || j >= w.mytasks.length) return; const t = w.mytasks[i]; w.mytasks[i] = w.mytasks[j]; w.mytasks[j] = t; renderPlanner(); }
+function plannerAddMine(){
+  const w = plannerHarvest();
+  const x = document.getElementById("plMineText");
+  const text = (x && x.value || "").trim(); if(!text){ toast("Write the task first, then add it."); return; }
+  w.mytasks.push({ text, done: false });
+  renderPlanner();
 }
 function renderPlanner(){
   const el = document.getElementById("pmPlanner"); if(!el) return;
@@ -2427,10 +2443,14 @@ function renderPlanner(){
       <button class="dbtn" onclick="plannerNav(1)">tomorrow &rarr;</button>
     </div>
     ${prev && prev.tomorrow ? `<div class="dletter">\uD83D\uDC8C a note from yesterday-you: &ldquo;${esc(prev.tomorrow)}&rdquo;</div>` : ""}
-    <div class="dcard"><h3>\uD83D\uDDD3&#65038; today's game plan</h3>
-      <div>${row.blocks.map((b,i)=>plannerBlockHTML(b,i)).join("")}</div>
-      <div class="dblock"><input type="text" class="dt" id="plNewTime" placeholder="9:00 AM"><input type="text" class="dx" id="plNewText" placeholder="add something to the plan..."><button class="dbtn" onclick="plannerAddBlock()">+ add</button></div>
-      <div style="font-size:12px;color:#7A5C8C;margin-top:4px">Vexus drops your designed day in here with your morning briefing - rearrange it however you like, then hit save.</div>
+    <div class="dcard"><h3>\uD83D\uDDD3&#65038; your day, designed by Vexus</h3>
+      <div>${row.blocks.length ? row.blocks.map((b,i)=>plannerBlockHTML(b,i)).join("") : `<div style="color:#7A5C8C;font-size:13.5px">Nothing here yet - your designed day lands with the morning briefing. &#9825;</div>`}</div>
+      <div style="font-size:12px;color:#7A5C8C;margin-top:6px">This is my proposal, times and all. Check things off, shuffle the order with the arrows, or &#10005; anything that doesn't fit - then hit save.</div>
+    </div>
+    <div class="dcard"><h3>\uD83D\uDCAC from my conversations</h3>
+      <div>${row.mytasks.map((t,i)=>plannerMineHTML(t,i)).join("")}</div>
+      <div class="dblock"><input type="text" class="dx" id="plMineText" placeholder="something someone told you, a call to return, a thing to grab..."><button class="dbtn" onclick="plannerAddMine()">+ add</button></div>
+      <div style="font-size:12px;color:#7A5C8C;margin-top:4px">Your stuff from calls, texts and conversations - no times here, timing the day is my job. Work these in where they fit.</div>
     </div>
     <div class="dcard"><h3>\uD83D\uDCAD brain dump &amp; notes</h3>
       <textarea class="dnote" id="plNotes" placeholder="get it out of your head and onto the page...">${esc(row.notes||"")}</textarea>
@@ -2450,7 +2470,7 @@ function renderPlanner(){
 }
 async function plannerSave(){
   const w = plannerHarvest();
-  const payload = { day: w.day, blocks: w.blocks, notes: w.notes || "", tomorrow: w.tomorrow || "", mood: w.mood || "", song: w.song || "", win: w.win || "", updated_at: nowISO() };
+  const payload = { day: w.day, blocks: w.blocks, mytasks: w.mytasks || [], notes: w.notes || "", tomorrow: w.tomorrow || "", mood: w.mood || "", song: w.song || "", win: w.win || "", updated_at: nowISO() };
   if(SHARED){
     if(w.id){ const { error } = await sb.from("personal_planner").update(payload).eq("id", w.id); if(error){ toast("Save failed: " + error.message); return; } }
     else { payload.id = uid(); payload.created_at = nowISO(); const { error } = await sb.from("personal_planner").insert(payload); if(error){ toast("Save failed: " + error.message); return; } w.id = payload.id; }
