@@ -617,9 +617,9 @@
       <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Start from your files.</div>
       <div class="formgrid">
         <div><label>Title</label><input id="pTitle" type="text" placeholder="e.g. Lobby rebrand — Phase 2"></div>
-        <div><label>Customer</label><input id="pCustomer" type="text"></div>
-        <div><label>Job #</label><input id="pJob" type="text" placeholder="I-CH-00000 (blank is fine)"></div>
-        <div><label>Address</label><input id="pAddress" type="text"></div>
+        <div><label>CompanyCam link</label><input id="pCc" type="text" placeholder="Paste the CompanyCam page link"></div>
+        <div><label>Product Due Date</label><input id="pProdDue" type="date"></div>
+        <div><label>Install Due Date</label><input id="pInstDue" type="date"></div>
         <div style="grid-column:1/-1"><label>Files</label><input id="pFiles" type="file" multiple style="display:block;margin-top:4px"></div>
       </div>
       <div class="row" style="margin-top:14px">
@@ -2285,18 +2285,35 @@ function closeNewProject(){ njGroupId = ""; document.getElementById("pmModal").c
 async function pmCreateProject(){
   if(!isEditor()) return;
   const title = document.getElementById("pTitle").value.trim();
-  const customer = document.getElementById("pCustomer").value.trim();
-  if(!title && !customer){ toast("Give the project a title or a customer"); return; }
+  if(!title){ toast("Give the install a title"); return; }
   const fileList = Array.from((document.getElementById("pFiles")||{}).files||[]);
-  const row = { id: uid(), title, customer,
-    job_number: document.getElementById("pJob").value.trim(),
-    address: document.getElementById("pAddress").value.trim(),
-    status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
+  const cc = document.getElementById("pCc").value.trim();
+  const prodDue = document.getElementById("pProdDue").value || "";
+  const instDue = document.getElementById("pInstDue").value || "";
+  const row = { id: uid(), title, customer: "", job_number: "", address: "",
+    companycam_url: cc, status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
   if(njGroupId) row.group_id = njGroupId;
   if(!SHARED){ pmProjects.push(row); }
   else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
-  ["pTitle","pCustomer","pJob","pAddress","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
-  closeNewProject(); await ensureProjectOrder(row); await pmAfter(); if(fileList.length){ await pmUploadFilesTo(row.id, fileList); } openProject(row.id);
+  if(prodDue){
+    const orow = { id: uid(), location_id: null, project_id: row.id, order_number: "", title: "",
+      cb_status: "", tracker_status: "", due_date: prodDue, total: null, balance: null,
+      companycam_url: cc, jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
+      created_at: nowISO(), updated_at: nowISO() };
+    if(!SHARED){ pmOrders.push(orow); }
+    else { const { error: oe } = await sb.from("pm_orders").insert(orow); if(oe) toast("Install created, but the product due date failed: " + oe.message); else pmOrders.push(orow); }
+  }
+  if(instDue){
+    const r = { id: uid(), job_number: "", type: "Install", customer: "", address: "", scope: title, hours: null, due_date: prodDue || null,
+      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+      corebridge_url: null, companycam_url: cc || null, contact_name: "", contact_phone: "", contact_email: "",
+      status: "install-scheduled", agreed_date: instDue, agreed_crew: "", archived: false,
+      pm_project_id: row.id, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor, type: "created", body: "Schedule set from the install page.", date: null, crew: null, created_at: nowISO() };
+    await addRequest(r, ev);
+  }
+  ["pTitle","pCc","pProdDue","pInstDue","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
+  closeNewProject(); await pmAfter(); if(fileList.length){ await pmUploadFilesTo(row.id, fileList); } openProject(row.id);
 }
 function njChoose(mode){
   document.getElementById("njStep1").classList.toggle("hidden", !!mode);
@@ -3139,7 +3156,7 @@ async function pmSaveCcLink(pid){
 }
 function pmSchedInfo(p){
   const digits = digitRuns(p.job_number||"");
-  const cards = requests.filter(r=>!r.archived && digitRuns(r.job_number||"").some(d=>digits.includes(d)));
+  const cards = requests.filter(r=>!r.archived && (r.pm_project_id===p.id || digitRuns(r.job_number||"").some(d=>digits.includes(d))));
   const card = cards.find(r=>r.agreed_date) || cards[0] || null;
   let date = "", crew = "", source = "";
   if(card && card.agreed_date){ date = card.agreed_date; crew = card.agreed_crew || ""; source = "board"; }
