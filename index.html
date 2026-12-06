@@ -2860,8 +2860,26 @@ async function pmPrepToggle(pid, field, checked){
   if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
   renderPmHub();
 }
+
+let hubShowDismissed = false;
+function hubToggleDismissed(){ hubShowDismissed = !hubShowDismissed; renderPmHub(); }
+async function pmDismissAlert(pid, dateStr){
+  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
+  cur.dismissed = true; cur.dismissed_for = dateStr; cur.updated_by = actor; cur.updated_at = nowISO();
+  installPrep[pid] = cur;
+  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
+  renderPmHub();
+}
+async function pmUndismissAlert(pid){
+  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
+  cur.dismissed = false; cur.dismissed_for = ""; cur.updated_by = actor; cur.updated_at = nowISO();
+  installPrep[pid] = cur;
+  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
+  renderPmHub();
+}
+
 function hubAlertsHTML(today){
-  const rows = [];
+  const rows = [], dismissedRows = [];
   pmProjects.filter(p=>!p.archived && !["completed","closed"].includes(pmNormStatus(p.status))).forEach(p=>{
     const info = pmSchedInfo(p); if(!info.date) return;
     const d = new Date(String(info.date).slice(0,10) + "T12:00:00"); if(isNaN(d)) return;
@@ -2884,25 +2902,34 @@ function hubAlertsHTML(today){
     if(!prep.email) issues.push(bd < 0 ? "Heads-up email not sent - install date has passed" : (bd === 0 ? "Heads-up email not sent - install is TODAY" : "Heads-up email not sent - install in " + bd + " business day" + (bd===1?"":"s")));
     const myT = pmTodos.filter(t=>t.project_id===p.id && t.status!=="done");
     if(myT.length) issues.push(myT.length + " open to-do" + (myT.length===1?"":"s") + " on this install");
-    rows.push({ p, info, days, bd, issues, prep });
+    const rec = installPrep[p.id] || {};
+    const isDismissed = !!rec.dismissed && rec.dismissed_for === String(info.date).slice(0,10);
+    (isDismissed ? dismissedRows : rows).push({ p, info, days, bd, issues, prep });
   });
   rows.sort((a,b)=> a.info.date < b.info.date ? -1 : 1);
-  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs in the next 3 business days.</div></div>`;
-  const body = rows.map(r=>{
-    const ed = isEditor();
+  dismissedRows.sort((a,b)=> a.info.date < b.info.date ? -1 : 1);
+  const ed = isEditor();
+  const rowHTML = (r, isDis) => {
     const cb = (field, label, done) => ed
       ? `<label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${done?"checked":""} onchange="pmPrepToggle('${r.p.id}','${field}',this.checked)" style="width:14px;height:14px">${label}</label>`
       : `<span>${done ? "&#10003;" : "&#9711;"} ${label}</span>`;
-    return `<div style="padding:7px 0;border-bottom:1px solid var(--line)">
+    const xBtn = !ed ? "" : (isDis
+      ? `<button class="small" onclick="pmUndismissAlert('${r.p.id}')" title="Bring this alert back">Restore</button>`
+      : `<button class="small" onclick="pmDismissAlert('${r.p.id}','${String(r.info.date).slice(0,10)}')" title="Remove this alert from the hub">&#10005;</button>`);
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--line)${isDis ? ";opacity:.55" : ""}">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
         <span onclick="openProject('${r.p.id}')" style="cursor:pointer;min-width:0"><b>${esc(r.p.title||r.p.customer||"Install")}</b>${r.p.job_number ? ` <span class="muted">${esc(r.p.job_number)}</span>` : ""}${r.p.customer && r.p.title ? ` <span class="muted">&middot; ${esc(r.p.customer)}</span>` : ""}</span>
-        <span class="pill" style="flex:none">${fmtDate(r.info.date)}${r.info.crew ? " &middot; " + esc(r.info.crew) : ""}</span>
+        <span style="flex:none;display:inline-flex;gap:6px;align-items:center"><span class="pill">${fmtDate(r.info.date)}${r.info.crew ? " &middot; " + esc(r.info.crew) : ""}</span>${xBtn}</span>
       </div>
       ${r.issues.length ? `<div style="margin-top:3px">${r.issues.map(i=>`<span class="pill" style="background:#FDECEA;color:#B3261E;margin:0 4px 3px 0">&#9888; ${i}</span>`).join("")}</div>` : ""}
       <div style="margin-top:3px;display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px">${cb("guide_done","Guide",r.prep.guide)}${cb("staged_done","Staged",r.prep.staged)}${cb("heads_up_sent","Heads-up email",r.prep.email)}${!r.issues.length ? `<span class="muted">&#10003; No issues</span>` : ""}</div>
     </div>`;
-  }).join("");
-  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 3 BUSINESS DAYS</h3>${body}<div class="muted" style="margin-top:6px;font-size:12px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here.</div></div>`;
+  };
+  const disFooter = dismissedRows.length ? `<div class="muted" style="margin-top:6px;font-size:12px">${dismissedRows.length} alert${dismissedRows.length===1?"":"s"} removed for ${dismissedRows.length===1?"its":"their"} current date${dismissedRows.length===1?"":"s"}. <a href="#" onclick="hubToggleDismissed();return false">${hubShowDismissed ? "Hide" : "Show"}</a></div>` : "";
+  const disBody = hubShowDismissed ? dismissedRows.map(r=>rowHTML(r, true)).join("") : "";
+  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs in the next 3 business days.</div></div>`;
+  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 3 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
+  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 3 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
 }
 
 function renderPmHub(){
