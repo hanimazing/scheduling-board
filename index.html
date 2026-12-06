@@ -2447,10 +2447,9 @@ function renderPlanner(){
       <div>${row.blocks.length ? row.blocks.map((b,i)=>plannerBlockHTML(b,i)).join("") : `<div style="color:#7A5C8C;font-size:13.5px">Nothing here yet - your designed day lands with the morning briefing. &#9825;</div>`}</div>
       <div style="font-size:12px;color:#7A5C8C;margin-top:6px">This is my proposal, times and all. Check things off, shuffle the order with the arrows, or &#10005; anything that doesn't fit - then hit save.</div>
     </div>
-    <div class="dcard"><h3>\uD83D\uDCAC from my conversations</h3>
+    <div class="dcard"><h3>\uD83D\uDCA9 shit to do</h3>
       <div>${row.mytasks.map((t,i)=>plannerMineHTML(t,i)).join("")}</div>
       <div class="dblock"><input type="text" class="dx" id="plMineText" placeholder="something someone told you, a call to return, a thing to grab..."><button class="dbtn" onclick="plannerAddMine()">+ add</button></div>
-      <div style="font-size:12px;color:#7A5C8C;margin-top:4px">Your stuff from calls, texts and conversations - no times here, timing the day is my job. Work these in where they fit.</div>
     </div>
     <div class="dcard"><h3>\uD83D\uDCAD brain dump &amp; notes</h3>
       <textarea class="dnote" id="plNotes" placeholder="get it out of your head and onto the page...">${esc(row.notes||"")}</textarea>
