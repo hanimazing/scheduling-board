@@ -335,6 +335,7 @@
 <header>
   <h1>PROJECT MISSION CONTROL</h1>
   <div class="sub">FASTSIGNS Charlotte — South Tryon &nbsp;•&nbsp; One app for the whole operation. Pick a section to get started.</div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="small" onclick="goBack()">&#8592; Back</button><button class="small" onclick="goHome()">&#8962; Home &mdash; PM Hub</button></div>
 </header>
 
 <div id="screenLobby" class="hidden">
@@ -934,7 +935,43 @@ async function queueFullScan(){
 }
 
 /* ---------------- Screens / rooms ---------------- */
+
+let currentScreenName = "lobby";
+const navStack = [];
+let navRestoring = false, navSuppressOnce = false;
+function navSnapshot(){ return { screen: currentScreenName, view: (typeof currentView !== "undefined" ? currentView : "home"), pmView: pmView, proj: openProjectId, loc: openLocationId, ord: openOrderId, grp: (typeof openGroupId !== "undefined" ? openGroupId : null), cust: (typeof openCustomer !== "undefined" ? openCustomer : "") }; }
+function navPush(){
+  if(navRestoring) return;
+  if(navSuppressOnce){ navSuppressOnce = false; return; }
+  const s = navSnapshot(); const key = JSON.stringify(s);
+  if(navStack.length && JSON.stringify(navStack[navStack.length-1]) === key) return;
+  navStack.push(s); if(navStack.length > 60) navStack.shift();
+}
+function navRestore(s){
+  navRestoring = true;
+  try{
+    openProjectId = s.proj; openLocationId = s.loc; openOrderId = s.ord; openGroupId = s.grp; openCustomer = s.cust;
+    if(s.screen === "pm"){ showScreen("pm"); showPmView(s.pmView); }
+    else if(s.screen === "project"){ showScreen("project"); renderProject(); }
+    else if(s.screen === "location"){ showScreen("location"); renderLocation(); }
+    else if(s.screen === "order"){ showScreen("order"); renderOrder(); }
+    else if(s.screen === "room"){ showScreen("room"); showView(s.view || "home"); }
+    else if(s.screen === "tracker"){ showScreen("tracker"); renderTracker(); }
+    else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
+    else if(s.screen === "admin"){ showScreen("admin"); renderAdmin(); }
+    else showScreen("lobby");
+  } finally { navRestoring = false; }
+}
+function goBack(){ const s = navStack.pop(); if(!s){ goHome(); return; } navRestore(s); }
+function goHome(){
+  navStack.length = 0;
+  openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false;
+  if(canRoom("pm")){ showScreen("pm"); showPmView("hub"); }
+  else goLobby();
+}
+
 function showScreen(name){
+  currentScreenName = name;
   document.getElementById("screenLobby").classList.toggle("hidden", name!=="lobby");
   document.getElementById("screenRoom").classList.toggle("hidden", name!=="room");
   document.getElementById("screenPm").classList.toggle("hidden", name!=="pm");
@@ -946,13 +983,14 @@ function showScreen(name){
   document.getElementById("screenAdmin").classList.toggle("hidden", name!=="admin");
   if(name==="lobby") applyAccess();
 }
-function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } showScreen("tracker"); renderTracker(); loadWeather(); }
-function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
-function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } showScreen("room"); showView("home"); }
-function goLobby(){ closeDrawer(); showScreen("lobby"); }
+function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } navPush(); showScreen("tracker"); renderTracker(); loadWeather(); }
+function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
+function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); }
+function goLobby(){ closeDrawer(); navPush(); showScreen("lobby"); }
 
 /* ---------------- Views ---------------- */
 function showView(v){
+  navPush();
   currentView = v;
   ["Home","Board","Archive"].forEach(x=>document.getElementById("btn"+x).classList.toggle("active", x.toLowerCase()===v));
   document.getElementById("viewHome").classList.toggle("hidden", v!=="home");
@@ -2164,9 +2202,10 @@ function landDefault(){
   if(canRoom("pm")){ enterPm(); showPmView("hub"); }
   else showScreen("lobby");
 }
-function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } showScreen("pm"); showPmView(pmView); }
+function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } navPush(); navSuppressOnce = true; showScreen("pm"); showPmView(pmView); }
 function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
 function showPmView(v){
+  navPush();
   pmView = v;
   document.getElementById("btnPmHub").classList.toggle("active", v==="hub");
   document.getElementById("btnPmBoard").classList.toggle("active", v==="board");
@@ -2616,9 +2655,9 @@ async function plannerSave(){
 /* ---------------- Projects (groups) & Customer Files ---------------- */
 function groupById(id){ return pmGroups.find(g=>g.id===id) || null; }
 function groupMembers(gid){ return pmProjects.filter(p=>p.group_id===gid && !p.archived); }
-function openGroupPage(id){ openGroupId = id; showPmView("groups"); }
+function openGroupPage(id){ navPush(); navSuppressOnce = true; openGroupId = id; showPmView("groups"); }
 function closeGroupPage(){ openGroupId = null; renderPm(); }
-function openCustomerPage(name){ openCustomer = name; showPmView("customers"); }
+function openCustomerPage(name){ navPush(); navSuppressOnce = true; openCustomer = name; showPmView("customers"); }
 function closeCustomerPage(){ openCustomer = ""; renderPm(); }
 function custKey(s){ return (s||"").trim(); }
 function pmOrderRowHTML(o){
@@ -3016,7 +3055,7 @@ function backFromOrder(){
 }
 
 /* ---------------- Project profile page ---------------- */
-function openProject(id){ openProjectId = id; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("project"); renderProject(); }
+function openProject(id){ navPush(); openProjectId = id; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("project"); renderProject(); }
 function fmtDT(iso){
   if(!iso) return "";
   const d = new Date(iso);
@@ -3553,6 +3592,7 @@ async function pmAddLocation(){
 }
 function openLocation(id){
   const l = pmLocations.find(x=>x.id===id); if(!l) return;
+  navPush();
   openProjectId = l.project_id; openLocationId = id; openOrderId = null; pmLocEditOpen = false;
   showScreen("location"); renderLocation();
 }
@@ -3726,6 +3766,7 @@ async function pmAddOrder(){
 }
 function openOrder(id){
   const o = pmOrders.find(x=>x.id===id); if(!o) return;
+  navPush();
   openLocationId = o.location_id; openProjectId = o.project_id; openOrderId = id; pmOrdEditOpen = false; ordEditProds = null;
   showScreen("order"); renderOrder();
 }
@@ -3869,7 +3910,7 @@ function applyAccess(){
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
 }
-function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } showScreen("admin"); renderAdmin(); }
+function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } navPush(); showScreen("admin"); renderAdmin(); }
 function projLabelIds(p){ return (p.labels || "").split(",").map(s=>s.trim()).filter(Boolean); }
 function labelById(id){ return appLabels.find(l=>l.id===id); }
 function labelChipsHTML(p){
