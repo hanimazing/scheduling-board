@@ -2461,7 +2461,7 @@ function openStatList(kind, arg){
   } else if(kind==="todos"){
     title = "Open to-dos";
     list = pmTodos.filter(t=>t.status!=="done");
-    rowFn = t => `<div class="duerow" onclick="closeCalJob();openProject('${t.project_id}')"><span>${esc(t.text||"To-do")} <span class="muted">\u2014 ${esc(projName(t.project_id))}</span></span></div>`;
+    rowFn = t => `<div class="duerow"><span style="display:flex;gap:8px;align-items:center;min-width:0">${isEditor() ? `<input type="checkbox" onchange="pmHubTodoToggle('${t.id}', this.checked)" style="width:16px;height:16px;flex:none">` : ""}<span onclick="closeCalJob();openProject('${t.project_id}')" style="cursor:pointer">${esc(t.text||"To-do")} <span class="muted">— ${esc(projName(t.project_id))}</span></span></span></div>`;
     emptyMsg = "No open to-dos.";
   } else if(kind==="files"){
     title = "Files & photos";
@@ -2487,6 +2487,15 @@ function openStatList(kind, arg){
       <div style="margin-top:8px;max-height:65vh;overflow:auto">${rows}${more}</div>
     </div>
   </div>`;
+}
+
+
+async function pmHubTodoToggle(id, checked){
+  const t = pmTodos.find(x=>x.id===id); if(!t) return;
+  t.status = checked ? "done" : "open";
+  if(SHARED){ const { error } = await sb.from("pm_todos").update({ status: t.status }).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
+  openStatList("todos");
+  renderPmHub();
 }
 
 /* ---------------- Personal Planner (Hannah's diary) ---------------- */
