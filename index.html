@@ -691,6 +691,7 @@ let trkGroupOpen = {};
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
 let sowRequests = [];
+let installPrep = {};
 let stageRequests = [];
 let refreshRequests = [];
 let emailApprovals = [];
@@ -813,6 +814,7 @@ async function loadData(){
   const grs = await fetchAll("guide_requests", "created_at");
   try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
   try { const sws = await fetchAll("sow_requests", "created_at"); if(sws) sowRequests = sws; } catch(e) { /* sow_requests not created yet */ }
+  try { const ips = await fetchAll("install_prep", "project_id"); if(ips){ installPrep = {}; ips.forEach(r=>{ installPrep[r.project_id] = r; }); } } catch(e) { /* install_prep not created yet */ }
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
@@ -1079,6 +1081,7 @@ async function loadWeather(force){
     (d.time||[]).forEach((t,i)=>{ fresh[t] = {code:d.weather_code[i], hi:Math.round(d.temperature_2m_max[i]), lo:Math.round(d.temperature_2m_min[i])}; });
     wxByDate = fresh; wxFetchedAt = Date.now();
     if(currentView==="home") renderCalendar();
+    const hubEl = document.getElementById("pmHub"); if(hubEl && hubEl.innerHTML) renderPmHub();
     const ts = document.getElementById("screenTracker");
     if(ts && !ts.classList.contains("hidden")) renderTracker();
   }catch(e){ /* weather is a nice-to-have; the calendars work without it */ }
@@ -1254,7 +1257,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
 }
 
 /* ---------------- Calendar customization (per-viewer) ---------------- */
-const CAL_PREF_DEFAULTS = { weeks:6, weather:true,
+const CAL_PREF_DEFAULTS = { weeks:6, weather:true, hubDueDays:21,
   colors:{ eli:"#5E93C4", george:"#E8B10E", both:"#54B06A", sub:"#E75480", other:"#5A6B7F" },
   textColors:{ eli:"#FFFFFF", george:"#FFFFFF", both:"#FFFFFF", sub:"#FFFFFF", other:"#FFFFFF" },
   crew:{ eli:true, george:true, both:true, sub:true, other:true },
@@ -1267,6 +1270,7 @@ function mergePrefs(p){
   const d = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS));
   if(!p) return d;
   if(p.weeks) d.weeks = p.weeks;
+  if(p.hubDueDays) d.hubDueDays = p.hubDueDays;
   if(p.weather !== undefined) d.weather = !!p.weather;
   ["colors","textColors","crew","kinds","types"].forEach(k=>{ if(p[k]) Object.keys(d[k]).forEach(sub=>{ if(p[k][sub] !== undefined) d[k][sub] = p[k][sub]; }); });
   return d;
@@ -2428,15 +2432,15 @@ function openStatList(kind, arg){
   const projName = id => { const p = pmProjects.find(x=>x.id===id); return p ? (p.title||p.customer||"Project") : "Project"; };
   let title = "", list = [], rowFn = null, emptyMsg = "Nothing here yet.";
   if(kind==="projects"){
-    title = "Active projects";
-    list = pmProjects.filter(p=>!p.archived && !["completed","closed"].includes(pmNormStatus(p.status)));
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Project")}</b>${p.job_number ? " \u2014 " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
-    emptyMsg = "No active projects.";
-  } else if(kind==="orders"){
-    title = "CoreBridge orders tracked";
-    list = [...pmOrders].sort((a,b)=> String(a.due_date||"9999") < String(b.due_date||"9999") ? -1 : 1);
-    rowFn = o => `<div class="duerow" onclick="closeCalJob();openOrder('${o.id}')"><span><b>${esc(o.order_number||"Order")}</b> \u2014 ${esc(projName(o.project_id))}</span>${o.due_date ? `<span class="pill">${fmtDate(o.due_date)}</span>` : ""}</div>`;
-    emptyMsg = "No orders yet.";
+    title = "Projects";
+    list = pmGroups;
+    rowFn = g => { const n = pmProjects.filter(p=>p.group_id===g.id && !p.archived).length; return `<div class="duerow" onclick="closeCalJob();openGroupPage('${g.id}')"><span><b>${esc(g.name||"Project")}</b>${g.customer ? " — " + esc(g.customer) : ""}</span><span class="pill">${n} install${n===1?"":"s"}</span></div>`; };
+    emptyMsg = "No projects yet.";
+  } else if(kind==="installs"){
+    title = "Installs tracked";
+    list = pmProjects.filter(p=>!p.archived);
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Install")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
+    emptyMsg = "No installs yet.";
   } else if(kind==="todos"){
     title = "Open to-dos";
     list = pmTodos.filter(t=>t.status!=="done");
@@ -2449,10 +2453,10 @@ function openStatList(kind, arg){
     emptyMsg = "No files yet.";
   } else if(kind==="status"){
     const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
-    title = (st ? st.label : "Projects") + " \u2014 projects";
+    title = (st ? st.label : "Installs") + " — installs";
     list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Project")}</b>${p.job_number ? " \u2014 " + esc(p.job_number) : ""}</span></div>`;
-    emptyMsg = "No projects in this status.";
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Install")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span></div>`;
+    emptyMsg = "No installs in this status.";
   }
   const shown = list.slice(0, 300);
   const rows = shown.length ? shown.map(rowFn).join("") : `<div class="muted">${emptyMsg}</div>`;
@@ -2805,48 +2809,109 @@ function renderCustomerPage(el){
     ${ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : ""}`;
 }
 
+
+function setHubDueDays(v){ calPrefs.hubDueDays = parseInt(v, 10) || 21; saveCalPrefs(); renderPmHub(); }
+function bizDaysUntil(dateStr){
+  const target = new Date(String(dateStr).slice(0,10) + "T12:00:00");
+  const now = new Date(); now.setHours(12,0,0,0);
+  if(target.getTime() < now.getTime() - 43200000) return -1;
+  if(target.getTime() <= now.getTime()) return 0;
+  let n = 0; const d = new Date(now);
+  while(d.getTime() < target.getTime()){ d.setDate(d.getDate()+1); const wd = d.getDay(); if(wd !== 0 && wd !== 6) n++; }
+  return n;
+}
+function prepState(p){
+  const prep = installPrep[p.id] || {};
+  const g = p.job_number ? guideForOrder(p.job_number) : latestGuideReq(p.id);
+  const guide = !!prep.guide_done || !!(g && g.status === "done" && g.guide_url);
+  const st = stageRequests.some(s=>s.project_id===p.id && s.status==="done") || (p.job_number && stageRequests.some(s=>s.order_number===p.job_number && s.status==="done"));
+  return { guide, staged: !!prep.staged_done || !!st, email: !!prep.heads_up_sent };
+}
+async function pmPrepToggle(pid, field, checked){
+  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
+  cur[field] = !!checked; cur.updated_by = actor; cur.updated_at = nowISO();
+  installPrep[pid] = cur;
+  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
+  renderPmHub();
+}
+function hubAlertsHTML(today){
+  const rows = [];
+  pmProjects.filter(p=>!p.archived && !["completed","closed"].includes(pmNormStatus(p.status))).forEach(p=>{
+    const info = pmSchedInfo(p); if(!info.date) return;
+    const d = new Date(String(info.date).slice(0,10) + "T12:00:00"); if(isNaN(d)) return;
+    const days = Math.round((d.getTime() - today.getTime()) / 86400000);
+    if(days < -1 || days > 14) return;
+    const issues = [];
+    const ords = pmOrders.filter(o=>o.project_id===p.id);
+    const notReady = [];
+    ords.forEach(o=>{ (o.products||[]).forEach(pr=>{ if(pr.status && !/^BUILT/i.test(String(pr.status).trim())) notReady.push(pr); }); });
+    if(info.productDue && info.productDue > info.date) issues.push("Product due " + fmtDate(info.productDue) + " - AFTER this install");
+    else if(notReady.length) issues.push("Products not ready yet (" + notReady.slice(0,2).map(x=>esc(x.name||"item")).join(", ") + (notReady.length>2 ? " +" + (notReady.length-2) + " more" : "") + ")");
+    else if(info.productDue && info.productDue < plannerTodayStr() && ords.length) issues.push("Product was due " + fmtDate(info.productDue) + " - readiness unconfirmed");
+    const wx = wxByDate[String(info.date).slice(0,10)];
+    if(wx){
+      if((wx.code>=51&&wx.code<=67)||(wx.code>=80&&wx.code<=82)||wx.code>=95) issues.push(wxIcon(wx.code) + " Rain in the forecast for install day");
+      else if((wx.code>=71&&wx.code<=77)||wx.code===85||wx.code===86) issues.push(wxIcon(wx.code) + " Snow in the forecast for install day");
+    }
+    const prep = prepState(p);
+    const bd = bizDaysUntil(info.date);
+    if(!prep.email && bd <= 3) issues.push(bd < 0 ? "Heads-up email not sent - install date has passed" : "Heads-up email due - install in " + bd + " business day" + (bd===1?"":"s"));
+    const myT = pmTodos.filter(t=>t.project_id===p.id && t.status!=="done");
+    if(myT.length) issues.push(myT.length + " open to-do" + (myT.length===1?"":"s") + " on this install");
+    rows.push({ p, info, days, issues, prep });
+  });
+  rows.sort((a,b)=> a.info.date < b.info.date ? -1 : 1);
+  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs scheduled in the next 14 days.</div></div>`;
+  const anyIssues = rows.some(r=>r.issues.length);
+  const body = rows.map(r=>{
+    const ed = isEditor();
+    const cb = (field, label, done) => ed
+      ? `<label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" ${done?"checked":""} onchange="pmPrepToggle('${r.p.id}','${field}',this.checked)">${label}</label>`
+      : `<span>${done ? "&#10003;" : "&#9711;"} ${label}</span>`;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="duerow" style="border:none;padding:0" onclick="openProject('${r.p.id}')"><span><b>${esc(r.p.title||r.p.customer||"Install")}</b>${r.p.job_number ? " - " + esc(r.p.job_number) : ""}</span><span class="pill">${fmtDate(r.info.date)}${r.info.crew ? " &middot; " + esc(r.info.crew) : ""}</span></div>
+      ${r.issues.length ? `<div style="margin-top:4px">${r.issues.map(i=>`<span class="pill" style="background:#FDECEA;color:#B3261E;margin:0 4px 4px 0">&#9888; ${i}</span>`).join("")}</div>` : `<div class="muted" style="margin-top:4px">Looks ready - just the prep checks below.</div>`}
+      <div style="margin-top:6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px">${cb("guide_done","Install guide",r.prep.guide)}${cb("staged_done","Staged",r.prep.staged)}${cb("heads_up_sent","Heads-up email sent",r.prep.email)}</div>
+    </div>`;
+  }).join("");
+  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 14 DAYS</h3>${anyIssues ? "" : `<div class="muted" style="margin-bottom:4px">&#10003; Everything upcoming looks ready.</div>`}${body}<div class="muted" style="margin-top:8px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Tick the boxes as you clear them - anything unfinished lands here.</div></div>`;
+}
+
 function renderPmHub(){
   const el = document.getElementById("pmHub"); if(!el) return;
+  loadWeather();
   const act = pmProjects.filter(p=>!p.archived);
   const activeCount = act.filter(p=>!["completed","closed"].includes(pmNormStatus(p.status))).length;
   const openTodos = pmTodos.filter(t=>t.status!=="done").length;
   const today = new Date(); today.setHours(0,0,0,0);
   const soon = pmOrders.filter(o=>o.due_date).map(o=>({o, d:new Date(String(o.due_date).slice(0,10)+"T12:00:00")}))
-    .filter(x=>!isNaN(x.d) && x.d.getTime() >= today.getTime()-86400000 && x.d.getTime() <= today.getTime()+21*86400000)
+    .filter(x=>!isNaN(x.d) && x.d.getTime() >= today.getTime()-86400000 && x.d.getTime() <= today.getTime()+(calPrefs.hubDueDays||21)*86400000)
     .sort((a,b)=>a.d-b.d);
   const statusRows = PM_STATUSES.concat([{id:"closed", label:"CLOSED & ARCHIVED"}]).map(s=>({
     id: s.id, label: s.label, n: s.id==="closed" ? pmProjects.filter(p=>p.archived).length : act.filter(p=>pmNormStatus(p.status)===s.id).length }));
   const maxS = Math.max(1, ...statusRows.map(r=>r.n));
-  const byProj = {};
-  pmOrders.forEach(o=>{ if(o.project_id) byProj[o.project_id] = (byProj[o.project_id]||0) + 1; });
-  const projRows = Object.entries(byProj).map(([pid,v])=>{ const p = pmProjects.find(x=>x.id===pid); return { label: p ? (p.title||p.customer||"Project") : "Project", v }; }).sort((a,b)=>b.v-a.v).slice(0,8);
-  const maxV = Math.max(1, ...projRows.map(r=>r.v));
   const recent = [...pmNotes].sort((a,b)=>(a.created_at<b.created_at?1:-1)).slice(0,5);
   el.innerHTML = `
   <div class="statgrid">
-    <div class="stat clickable" onclick="openStatList('projects')"><div class="n">${activeCount}</div><div class="l">ACTIVE PROJECTS</div></div>
-    <div class="stat clickable" onclick="openStatList('orders')"><div class="n">${pmOrders.length}</div><div class="l">COREBRIDGE ORDERS TRACKED</div></div>
+    <div class="stat clickable" onclick="openStatList('projects')"><div class="n">${pmGroups.length}</div><div class="l">PROJECTS</div></div>
+    <div class="stat clickable" onclick="openStatList('installs')"><div class="n">${act.length}</div><div class="l">INSTALLS TRACKED</div></div>
     <div class="stat clickable" onclick="openStatList('todos')"><div class="n">${openTodos}</div><div class="l">OPEN TO-DOS</div></div>
-    <div class="stat clickable" onclick="openStatList('files')"><div class="n">${pmImages.length}</div><div class="l">FILES & PHOTOS</div></div>
   </div>
+  ${hubAlertsHTML(today)}
   <div class="psec" style="cursor:pointer" onclick="showPmView('board')">
-    <h3 style="margin-bottom:4px">ACTIVE PROJECTS →</h3>
-    <div class="muted">The project database — every project file with its locations, CoreBridge orders, work orders & proofs, files, to-dos and notes. ${act.length} project${act.length===1?"":"s"} on the board.</div>
+    <h3 style="margin-bottom:4px">INSTALLS →</h3>
+    <div class="muted">The install database — every install with its locations, CoreBridge orders, work orders & proofs, files, to-dos and notes. ${act.length} install${act.length===1?"":"s"} on the board.</div>
   </div>
   <div class="hubgrid">
     <div class="psec">
-      <h3>PROJECTS BY STATUS</h3>
+      <h3>INSTALLS BY STATUS</h3>
       ${statusRows.map(r=>`<div class="barrow" style="cursor:pointer" onclick="openStatList('status','${r.id}')"><span class="bl">${r.label}</span><span class="bt"><span class="bf" style="width:${Math.round(r.n/maxS*100)}%"></span></span><span class="bv">${r.n}</span></div>`).join("")}
-    </div>
-    <div class="psec">
-      <h3>ORDERS BY PROJECT</h3>
-      ${projRows.length ? projRows.map(r=>`<div class="barrow"><span class="bl">${esc(r.label)}</span><span class="bt"><span class="bf" style="width:${Math.round(r.v/maxV*100)}%"></span></span><span class="bv">${r.v}</span></div>`).join("") : `<div class="muted">No orders yet — the CoreBridge scans fill these in.</div>`}
     </div>
   </div>
   <div class="hubgrid" style="margin-top:14px">
     <div class="psec">
-      <h3>DUE IN THE NEXT 3 WEEKS</h3>
-      ${soon.length ? soon.map(x=>{ const p = pmProjects.find(pp=>pp.id===x.o.project_id); const l = pmLocations.find(ll=>ll.id===x.o.location_id); return `<div class="duerow" onclick="openOrder('${x.o.id}')"><span><b>${esc(x.o.order_number||"Order")}</b> — ${esc(p ? (p.title||"") : "")}${l ? " • " + esc(l.name||"") : ""}</span><span class="pill">${fmtDate(x.o.due_date)}</span></div>`; }).join("") : `<div class="muted">Nothing due in the next 3 weeks.</div>`}
+      <h3>DUE IN THE NEXT <select id="hubDueSel" onchange="setHubDueDays(this.value)" style="font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:1px 4px">${[3,7,14,21,30].map(d=>`<option value="${d}" ${(calPrefs.hubDueDays||21)===d?"selected":""}>${d===7?"1 WEEK":d===14?"2 WEEKS":d===21?"3 WEEKS":d+" DAYS"}</option>`).join("")}</select></h3>
+      ${soon.length ? soon.map(x=>{ const p = pmProjects.find(pp=>pp.id===x.o.project_id); const l = pmLocations.find(ll=>ll.id===x.o.location_id); return `<div class="duerow" onclick="openOrder('${x.o.id}')"><span><b>${esc(x.o.order_number||"Order")}</b> — ${esc(p ? (p.title||"") : "")}${l ? " • " + esc(l.name||"") : ""}</span><span class="pill">${fmtDate(x.o.due_date)}</span></div>`; }).join("") : `<div class="muted">Nothing due in that window.</div>`}
     </div>
     <div class="psec">
       <h3>RECENT NOTES</h3>
