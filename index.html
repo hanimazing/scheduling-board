@@ -303,6 +303,32 @@
   .kv{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
   .kv .k{font-size:11px;letter-spacing:.5px;color:var(--grey)}
   .kv .v{font-weight:600;color:var(--navy);margin-top:2px}
+
+  /* ---- Personal Planner (Hannah's diary) ---- */
+  #pmPlanner .diary{max-width:860px;margin:0 auto;background:linear-gradient(160deg,#F7E9F8 0%,#F0EAFB 45%,#E3F5EE 100%);border:2px dashed #C99BD6;border-radius:24px;padding:22px 22px 26px;box-shadow:0 6px 24px rgba(160,110,190,.18);color:#4A3550}
+  #pmPlanner .diary h2{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:27px;margin:0;color:#8E4A9E;text-align:center}
+  #pmPlanner .dsub{text-align:center;color:#7A5C8C;margin:2px 0 14px;font-size:13px}
+  #pmPlanner .dnav{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+  #pmPlanner .dbtn{background:#fff;border:2px solid #D9B8E6;color:#8E4A9E;border-radius:999px;padding:5px 14px;font-weight:700;cursor:pointer;font-size:13px}
+  #pmPlanner .dbtn:hover{background:#F3E4F9}
+  #pmPlanner .dcard{background:rgba(255,255,255,.85);border:2px solid #E4CBEE;border-radius:18px;padding:14px 16px;margin-top:14px}
+  #pmPlanner .dcard h3{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;margin:0 0 8px;color:#8E4A9E;font-size:17px}
+  #pmPlanner .dblock{display:flex;gap:8px;align-items:center;margin:6px 0}
+  #pmPlanner .dblock input[type="text"]{border:1.5px solid #E0C6EC;border-radius:10px;padding:6px 9px;font-size:14px;background:#FFFDFE;color:#4A3550}
+  #pmPlanner .dblock .dt{width:104px;flex:none;text-align:center;font-weight:700;color:#8E4A9E}
+  #pmPlanner .dblock .dx{flex:1}
+  #pmPlanner .dblock.done .dx{text-decoration:line-through;opacity:.55}
+  #pmPlanner .dnote{width:100%;min-height:110px;border:1.5px solid #BFE3D6;border-radius:12px;padding:8px 12px;font-size:14.5px;line-height:28px;background:repeating-linear-gradient(#FFFEF9,#FFFEF9 27px,#D9EFE6 28px);color:#3E4A44;resize:vertical;box-sizing:border-box;font-family:inherit}
+  #pmPlanner .drow{display:flex;gap:14px;flex-wrap:wrap}
+  #pmPlanner .drow>div{flex:1;min-width:180px}
+  #pmPlanner .dlabel{font-size:12px;font-weight:700;letter-spacing:.03em;color:#7A5C8C;text-transform:uppercase;margin-bottom:4px}
+  #pmPlanner .din{width:100%;border:1.5px solid #E0C6EC;border-radius:10px;padding:7px 10px;font-size:14px;background:#FFFDFE;box-sizing:border-box;color:#4A3550}
+  #pmPlanner .dmood{font-size:21px;background:none;border:2px solid transparent;border-radius:50%;cursor:pointer;padding:2px 5px}
+  #pmPlanner .dmood.sel{border-color:#C77FB8;background:#F9ECFB}
+  #pmPlanner .dsave{background:linear-gradient(135deg,#C77FB8,#9B7EDE);color:#fff;border:none;border-radius:999px;padding:9px 22px;font-weight:800;cursor:pointer;font-size:14px}
+  #pmPlanner .dsave:hover{filter:brightness(1.07)}
+  #pmPlanner .dletter{background:#FFF6FB;border:1.5px dashed #D9A5CE;border-radius:14px;padding:10px 14px;margin-top:14px;font-style:italic;color:#6B4A72}
+  #pmPlanner .dstickers{text-align:center;font-size:17px;letter-spacing:6px}
 </style>
 </head>
 <body>
@@ -433,6 +459,7 @@
   <button class="viewbtn" id="btnPmArchive" onclick="showPmView('archive')">Archive</button>
   <button class="viewbtn" id="btnPmGroups" onclick="showPmView('groups')">Projects</button>
   <button class="viewbtn" id="btnPmCustomers" onclick="showPmView('customers')">Customers</button>
+  <button class="viewbtn" id="btnPmPlanner" onclick="showPmView('planner')">&#128156; Personal Planner</button>
   <div class="spacer"></div>
   <button onclick="refreshData()">↻ Refresh</button>
   <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New job file</button>
@@ -446,6 +473,7 @@
   </div>
   <div id="viewPmGroups" class="hidden"><div id="pmGroups"></div></div>
   <div id="viewPmCustomers" class="hidden"><div id="pmCustomers"></div></div>
+  <div id="viewPmPlanner" class="hidden"><div id="pmPlanner"></div></div>
 </main>
 </div><!-- /screenPm -->
 
@@ -752,6 +780,7 @@ async function loadData(){
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
   try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) { /* customer_databases not created yet */ }
+  try { const pls = await fetchAll("personal_planner", "day"); if(pls){ plannerDays = pls; plannerWork = null; } } catch(e) { /* personal_planner not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
@@ -2101,11 +2130,13 @@ function showPmView(v){
   document.getElementById("btnPmArchive").classList.toggle("active", v==="archive");
   document.getElementById("btnPmGroups").classList.toggle("active", v==="groups");
   document.getElementById("btnPmCustomers").classList.toggle("active", v==="customers");
+  document.getElementById("btnPmPlanner").classList.toggle("active", v==="planner");
   document.getElementById("viewPmHub").classList.toggle("hidden", v!=="hub");
   document.getElementById("viewPmBoard").classList.toggle("hidden", v!=="board");
   document.getElementById("viewPmArchive").classList.toggle("hidden", v!=="archive");
   document.getElementById("viewPmGroups").classList.toggle("hidden", v!=="groups");
   document.getElementById("viewPmCustomers").classList.toggle("hidden", v!=="customers");
+  document.getElementById("viewPmPlanner").classList.toggle("hidden", v!=="planner");
   if(v!=="groups") openGroupId = null;
   if(v!=="customers") openCustomer = "";
   renderPm();
@@ -2155,7 +2186,7 @@ function renderPm(){
   const nb = document.getElementById("btnNewProject");
   if(nb) nb.style.display = isEditor() ? "" : "none";
   renderPmGroups(); renderPmCustomers();
-  renderPmHub();
+  renderPmHub(); renderPlanner();
 }
 function pmRowHTML(p){
   const c = pmCounts(p.id);
@@ -2337,6 +2368,101 @@ function openStatList(kind, arg){
     </div>
   </div>`;
 }
+
+/* ---------------- Personal Planner (Hannah's diary) ---------------- */
+let plannerDays = [], plannerDate = "", plannerWork = null, plannerWorkDate = "";
+function plannerIsMine(){ if(!SHARED) return true; const e = myEmail(); return e === "hannah.ewing@fastsigns.com" || e.indexOf("hanimazing") === 0; }
+function plannerTodayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function plannerShift(dateStr, n){ const d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate()+n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function plannerRow(dateStr){ return plannerDays.find(r=>String(r.day).slice(0,10)===dateStr) || null; }
+function plannerDateLabel(dateStr){ const d = new Date(dateStr + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }); }
+function plannerEnsure(){
+  const ds = plannerDate || plannerTodayStr();
+  if(plannerWork && plannerWorkDate === ds) return plannerWork;
+  const row = plannerRow(ds);
+  plannerWork = row ? JSON.parse(JSON.stringify(row)) : { id: null, day: ds, blocks: [], notes: "", tomorrow: "", mood: "", song: "", win: "" };
+  if(!Array.isArray(plannerWork.blocks)) plannerWork.blocks = [];
+  plannerWorkDate = ds;
+  return plannerWork;
+}
+function plannerHarvest(){
+  const w = plannerEnsure();
+  const n = document.getElementById("plNotes"); if(n) w.notes = n.value;
+  const t = document.getElementById("plTomorrow"); if(t) w.tomorrow = t.value;
+  const s = document.getElementById("plSong"); if(s) w.song = s.value;
+  const wn = document.getElementById("plWin"); if(wn) w.win = wn.value;
+  return w;
+}
+function plannerNav(n){ plannerHarvest(); plannerDate = plannerShift(plannerDate || plannerTodayStr(), n); plannerWork = null; renderPlanner(); }
+function plannerGoToday(){ plannerHarvest(); plannerDate = plannerTodayStr(); plannerWork = null; renderPlanner(); }
+function plannerSetMood(m){ const w = plannerHarvest(); w.mood = (w.mood === m) ? "" : m; renderPlanner(); }
+function plannerToggleBlock(i, done){ const w = plannerEnsure(); if(w.blocks[i]) w.blocks[i].done = !!done; renderPlanner(); }
+function plannerEditBlock(i, k, v){ const w = plannerEnsure(); if(w.blocks[i]) w.blocks[i][k] = v; }
+function plannerDelBlock(i){ const w = plannerHarvest(); w.blocks.splice(i, 1); renderPlanner(); }
+function plannerAddBlock(){
+  const w = plannerHarvest();
+  const t = document.getElementById("plNewTime"), x = document.getElementById("plNewText");
+  const text = (x && x.value || "").trim(); if(!text){ toast("Write the plan item first, then add it."); return; }
+  w.blocks.push({ time: (t && t.value || "").trim(), text, done: false });
+  renderPlanner();
+}
+function plannerBlockHTML(b, i){
+  return `<div class="dblock ${b.done ? "done" : ""}"><input type="checkbox" ${b.done ? "checked" : ""} onchange="plannerToggleBlock(${i}, this.checked)" style="accent-color:#C77FB8;width:17px;height:17px;flex:none"><input type="text" class="dt" value="${esc(b.time||"")}" placeholder="time" onchange="plannerEditBlock(${i}, 'time', this.value)"><input type="text" class="dx" value="${esc(b.text||"")}" onchange="plannerEditBlock(${i}, 'text', this.value)"><button class="dbtn" onclick="plannerDelBlock(${i})" title="Remove">&#10005;</button></div>`;
+}
+function renderPlanner(){
+  const el = document.getElementById("pmPlanner"); if(!el) return;
+  if(!plannerIsMine()){ el.innerHTML = `<div class="diary"><h2>~ my personal planner ~</h2><div class="dsub">this diary belongs to Hannah &#9825; - nothing to see here!</div></div>`; return; }
+  if(!plannerDate) plannerDate = plannerTodayStr();
+  const ds = plannerDate;
+  const row = plannerEnsure();
+  const prev = plannerRow(plannerShift(ds, -1));
+  const moods = [["\uD83D\uDE16","rough"],["\uD83D\uDE10","meh"],["\uD83D\uDE42","okay"],["\uD83D\uDE0A","good"],["\uD83E\uDD29","amazing"]];
+  el.innerHTML = `<div class="diary">
+    <div class="dstickers">&#10047; &#9825; &#10023; \uD83E\uDD8B &#10023; &#9825; &#10047;</div>
+    <h2>~ my personal planner ~</h2>
+    <div class="dsub">${plannerDateLabel(ds)} - a brand new page, just for you &#9825;</div>
+    <div class="dnav">
+      <button class="dbtn" onclick="plannerNav(-1)">&larr; yesterday</button>
+      <button class="dbtn" onclick="plannerGoToday()">today!</button>
+      <button class="dbtn" onclick="plannerNav(1)">tomorrow &rarr;</button>
+    </div>
+    ${prev && prev.tomorrow ? `<div class="dletter">\uD83D\uDC8C a note from yesterday-you: &ldquo;${esc(prev.tomorrow)}&rdquo;</div>` : ""}
+    <div class="dcard"><h3>\uD83D\uDDD3&#65038; today's game plan</h3>
+      <div>${row.blocks.map((b,i)=>plannerBlockHTML(b,i)).join("")}</div>
+      <div class="dblock"><input type="text" class="dt" id="plNewTime" placeholder="9:00 AM"><input type="text" class="dx" id="plNewText" placeholder="add something to the plan..."><button class="dbtn" onclick="plannerAddBlock()">+ add</button></div>
+      <div style="font-size:12px;color:#7A5C8C;margin-top:4px">Vexus drops your designed day in here with your morning briefing - rearrange it however you like, then hit save.</div>
+    </div>
+    <div class="dcard"><h3>\uD83D\uDCAD brain dump &amp; notes</h3>
+      <textarea class="dnote" id="plNotes" placeholder="get it out of your head and onto the page...">${esc(row.notes||"")}</textarea>
+    </div>
+    <div class="dcard"><h3>&#10024; today's little things</h3>
+      <div class="drow">
+        <div><div class="dlabel">mood check</div><div>${moods.map(m=>`<button class="dmood ${row.mood===m[1] ? "sel" : ""}" title="${m[1]}" onclick="plannerSetMood('${m[1]}')">${m[0]}</button>`).join("")}</div></div>
+        <div><div class="dlabel">song stuck in my head</div><input type="text" class="din" id="plSong" value="${esc(row.song||"")}" placeholder="\uD83C\uDFB5 ..."></div>
+        <div><div class="dlabel">today's win</div><input type="text" class="din" id="plWin" value="${esc(row.win||"")}" placeholder="one thing that went right"></div>
+      </div>
+    </div>
+    <div class="dcard"><h3>\uD83D\uDC8C note to tomorrow-me</h3>
+      <textarea class="dnote" id="plTomorrow" style="min-height:70px" placeholder="future you says thanks...">${esc(row.tomorrow||"")}</textarea>
+    </div>
+    <div style="text-align:center;margin-top:16px"><button class="dsave" onclick="plannerSave()">\uD83D\uDCBE save my page</button></div>
+  </div>`;
+}
+async function plannerSave(){
+  const w = plannerHarvest();
+  const payload = { day: w.day, blocks: w.blocks, notes: w.notes || "", tomorrow: w.tomorrow || "", mood: w.mood || "", song: w.song || "", win: w.win || "", updated_at: nowISO() };
+  if(SHARED){
+    if(w.id){ const { error } = await sb.from("personal_planner").update(payload).eq("id", w.id); if(error){ toast("Save failed: " + error.message); return; } }
+    else { payload.id = uid(); payload.created_at = nowISO(); const { error } = await sb.from("personal_planner").insert(payload); if(error){ toast("Save failed: " + error.message); return; } w.id = payload.id; }
+  }
+  const saved = Object.assign({}, w, payload);
+  const ix = plannerDays.findIndex(r=>String(r.day).slice(0,10)===saved.day);
+  if(ix >= 0) plannerDays[ix] = saved; else plannerDays.push(saved);
+  plannerWork = JSON.parse(JSON.stringify(saved)); plannerWorkDate = saved.day;
+  toast("Page saved &#9825;");
+  renderPlanner();
+}
+
 /* ---------------- Projects (groups) & Customer Files ---------------- */
 function groupById(id){ return pmGroups.find(g=>g.id===id) || null; }
 function groupMembers(gid){ return pmProjects.filter(p=>p.group_id===gid && !p.archived); }
