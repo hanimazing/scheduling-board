@@ -669,14 +669,15 @@ const STATUSES = [
   {id:"ready-for-install", label:"Ready for Install"},
   {id:"install-scheduled", label:"Install Scheduled"},
   {id:"install-in-progress", label:"Installation In Progress"},
+  {id:"subcontracted", label:"Subcontracted"},
   {id:"on-hold", label:"On-Hold"},
   {id:"needs-review", label:"Needs Review"},
   {id:"recut-active", label:"Recut Active"},
   {id:"completed", label:"Completed"},
 ];
-const STATUS_LABELS = {new:"New",planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
+const STATUS_LABELS = {new:"New",planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress",subcontracted:"Subcontracted","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
 function statusLabel(id){ return STATUS_LABELS[id] || id || "Planning"; }
-const STATUS_ALIASES = {"in-review":"needs-review",ready:"ready-for-install",scheduled:"install-scheduled",subcontracted:"in-production",proposed:"ready-for-install",countered:"ready-for-install",agreed:"install-scheduled",tracker:"install-scheduled","in-progress":"install-scheduled",completed:"closed"};
+const STATUS_ALIASES = {"in-review":"needs-review",ready:"ready-for-install",scheduled:"install-scheduled",proposed:"ready-for-install",countered:"ready-for-install",agreed:"install-scheduled",tracker:"install-scheduled","in-progress":"install-scheduled",completed:"closed"};
 function normStatus(s){ if(s==="closed") return "closed"; if(STATUSES.some(x=>x.id===s)) return s; return STATUS_ALIASES[s] || "planning"; }
 const INSTALLERS = ["Eli","George","MZ"];
 
@@ -2146,12 +2147,13 @@ const PM_STATUSES = [
   {id:"ready-for-install", label:"Ready for Install"},
   {id:"install-scheduled", label:"Install Scheduled"},
   {id:"install-in-progress", label:"Installation In Progress"},
+  {id:"subcontracted", label:"Subcontracted"},
   {id:"on-hold", label:"On-Hold"},
   {id:"needs-review", label:"Needs Review"},
   {id:"recut-active", label:"Recut Active"},
   {id:"completed", label:"Completed"},
 ];
-const PM_STATUS_LABELS = {new:"New",planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
+const PM_STATUS_LABELS = {new:"New",planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress",subcontracted:"Subcontracted","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
 function pmStatusLabel(id){ return PM_STATUS_LABELS[id] || id || "Planning"; }
 const PM_STATUS_ALIASES = {"in-review":"needs-review",active:"in-production",waiting:"on-hold",closed:"completed"};
 function pmNormStatus(s){ if(PM_STATUSES.some(x=>x.id===s)) return s; return PM_STATUS_ALIASES[s] || "planning"; }
