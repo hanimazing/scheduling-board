@@ -1541,7 +1541,7 @@ function openCalJob(idx){
         </div>
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
+          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(t.order_number)}
           ${stageActionHTML(t.order_number)}
@@ -1606,7 +1606,7 @@ function openRowJob(r){
         </div>
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:""}
+          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(r.order_number)}
           ${stageActionHTML(r.order_number)}
@@ -1766,7 +1766,7 @@ function renderDrawer(){
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
       </div>`:""}
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Job Files (WO + proofs)</button></a>`:"")}
+        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
         ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
@@ -1856,17 +1856,17 @@ function guideSection(r){
         <button class="red" onclick="removeGuide()">Remove</button>` : ""}
       </div>`;
   } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No install file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Job Files</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
+    inner += `<div class="muted" style="margin-bottom:8px">No install file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Installs</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
   }
   if(isEditor() && (!r.guide_url || guideEditOpen)){
     inner += `<label>Drive link to the guide PDF</label>
       <input type="text" id="gUrl" placeholder="Paste the Google Drive link">
       <label>File name (optional)</label>
-      <input type="text" id="gName" placeholder="e.g. I-CH-96917 Job Files.pdf">
+      <input type="text" id="gName" placeholder="e.g. I-CH-96917 Install Files.pdf">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachGuide()">Attach guide</button>
-      <button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Job Files folder</button></div>`;
+      <button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Installs folder</button></div>`;
   } else {
-    inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Job Files folder</button></div>`;
+    inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Installs folder</button></div>`;
   }
   return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">INSTALL FILES</h4>${inner}</div>`;
 }
@@ -3637,7 +3637,7 @@ function pmOrdEditForm(o){
       <div><label>Order #</label><input type="text" id="oeNum" value="${esc(o.order_number||"")}"></div>
       <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
-      <div><label>Job Files link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
+      <div><label>Install Files link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
       <div><label>CoreBridge link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
       <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
       <div><label>CoreBridge status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
@@ -3706,10 +3706,10 @@ function renderOrder(){
     <div class="row" style="margin-top:14px">
       ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Job Files</button></a>` : ""}
+      ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Install Files</button></a>` : ""}
       ${guideActionHTML(o.order_number)}${printGuideBtnHTML(o.order_number)}
     </div>
-    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Job Files folder.</div>`}
+    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Installs folder.</div>`}
   </div>
   <div class="psec">
     <h3>PRODUCTS (FROM COREBRIDGE)</h3>
