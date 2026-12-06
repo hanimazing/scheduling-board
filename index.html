@@ -2894,7 +2894,9 @@ function hubAlertsHTML(today){
     else if(notReady.length) issues.push("Products not ready yet (" + notReady.slice(0,2).map(x=>esc(x.name||"item")).join(", ") + (notReady.length>2 ? " +" + (notReady.length-2) + " more" : "") + ")");
     else if(info.productDue && info.productDue < plannerTodayStr() && ords.length) issues.push("Product was due " + fmtDate(info.productDue) + " - readiness unconfirmed");
     const wx = wxByDate[String(info.date).slice(0,10)];
-    if(wx){
+    const extLbl = (typeof appLabels !== "undefined" ? appLabels : []).find(l=>/^exterior$/i.test(String(l.name||"")));
+    const isExterior = !!extLbl && String(p.labels||"").split(",").map(s=>s.trim()).includes(extLbl.id);
+    if(wx && isExterior){
       if((wx.code>=51&&wx.code<=67)||(wx.code>=80&&wx.code<=82)||wx.code>=95) issues.push(wxIcon(wx.code) + " Rain in the forecast for install day");
       else if((wx.code>=71&&wx.code<=77)||wx.code===85||wx.code===86) issues.push(wxIcon(wx.code) + " Snow in the forecast for install day");
     }
