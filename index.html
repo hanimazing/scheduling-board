@@ -2885,7 +2885,7 @@ function hubAlertsHTML(today){
     const d = new Date(String(info.date).slice(0,10) + "T12:00:00"); if(isNaN(d)) return;
     const days = Math.round((d.getTime() - today.getTime()) / 86400000);
     const bd = bizDaysUntil(info.date);
-    if(bd > 3 || days < -3) return;
+    if(bd > 5 || days < -3) return;
     const issues = [];
     const ords = pmOrders.filter(o=>o.project_id===p.id);
     const notReady = [];
@@ -2927,9 +2927,9 @@ function hubAlertsHTML(today){
   };
   const disFooter = dismissedRows.length ? `<div class="muted" style="margin-top:6px;font-size:12px">${dismissedRows.length} alert${dismissedRows.length===1?"":"s"} removed for ${dismissedRows.length===1?"its":"their"} current date${dismissedRows.length===1?"":"s"}. <a href="#" onclick="hubToggleDismissed();return false">${hubShowDismissed ? "Hide" : "Show"}</a></div>` : "";
   const disBody = hubShowDismissed ? dismissedRows.map(r=>rowHTML(r, true)).join("") : "";
-  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs in the next 3 business days.</div></div>`;
-  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 3 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
-  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 3 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
+  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs in the next 5 business days.</div></div>`;
+  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 5 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
+  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 5 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
 }
 
 function renderPmHub(){
