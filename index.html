@@ -420,7 +420,7 @@
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
     <div class="rtitle">PROJECT MANAGEMENT</div>
-    <div class="rsub">Hub, active projects, files &amp; CoreBridge orders</div>
+    <div class="rsub">Hub, installs, projects, customers, files &amp; CoreBridge orders</div>
   </div>
   <div style="margin-left:auto;display:flex;gap:8px;flex:none">
     <button class="small" onclick="enterRoom()">Scheduling</button>
@@ -429,11 +429,13 @@
 </div>
 <div class="toolbar">
   <button class="viewbtn active" id="btnPmHub" onclick="showPmView('hub')">Hub</button>
-  <button class="viewbtn" id="btnPmBoard" onclick="showPmView('board')">Active Projects</button>
+  <button class="viewbtn" id="btnPmBoard" onclick="showPmView('board')">Installs</button>
   <button class="viewbtn" id="btnPmArchive" onclick="showPmView('archive')">Archive</button>
+  <button class="viewbtn" id="btnPmGroups" onclick="showPmView('groups')">Projects</button>
+  <button class="viewbtn" id="btnPmCustomers" onclick="showPmView('customers')">Customers</button>
   <div class="spacer"></div>
   <button onclick="refreshData()">↻ Refresh</button>
-  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New project</button>
+  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New job file</button>
 </div>
 <main>
   <div id="viewPmHub"><div id="pmHub"></div></div>
@@ -442,6 +444,8 @@
     <p class="muted" style="margin-top:0">Closed &amp; archived project files live here. Open one to see its images, to-dos and notes.</p>
     <div id="pmArchiveList"></div>
   </div>
+  <div id="viewPmGroups" class="hidden"><div id="pmGroups"></div></div>
+  <div id="viewPmCustomers" class="hidden"><div id="pmCustomers"></div></div>
 </main>
 </div><!-- /screenPm -->
 
@@ -630,6 +634,7 @@ let emailApprovals = [];
 let appUsers = [];
 let appLabels = [];
 let pmLocations = [], pmOrders = [];
+let pmGroups = [], openGroupId = null, openCustomer = "";
 let pmView = "hub", openProjectId = null, pmEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
 let guideEditOpen = false;
@@ -744,6 +749,7 @@ async function loadData(){
   try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
+  try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
@@ -2091,9 +2097,15 @@ function showPmView(v){
   document.getElementById("btnPmHub").classList.toggle("active", v==="hub");
   document.getElementById("btnPmBoard").classList.toggle("active", v==="board");
   document.getElementById("btnPmArchive").classList.toggle("active", v==="archive");
+  document.getElementById("btnPmGroups").classList.toggle("active", v==="groups");
+  document.getElementById("btnPmCustomers").classList.toggle("active", v==="customers");
   document.getElementById("viewPmHub").classList.toggle("hidden", v!=="hub");
   document.getElementById("viewPmBoard").classList.toggle("hidden", v!=="board");
   document.getElementById("viewPmArchive").classList.toggle("hidden", v!=="archive");
+  document.getElementById("viewPmGroups").classList.toggle("hidden", v!=="groups");
+  document.getElementById("viewPmCustomers").classList.toggle("hidden", v!=="customers");
+  if(v!=="groups") openGroupId = null;
+  if(v!=="customers") openCustomer = "";
   renderPm();
 }
 function pmCounts(pid){
@@ -2140,6 +2152,7 @@ function renderPm(){
     </div>`).join("") : `<div class="empty">Nothing archived yet. Closed project files will live here.</div>`;
   const nb = document.getElementById("btnNewProject");
   if(nb) nb.style.display = isEditor() ? "" : "none";
+  renderPmGroups(); renderPmCustomers();
   renderPmHub();
 }
 function pmRowHTML(p){
@@ -2320,6 +2333,163 @@ function openStatList(kind, arg){
     </div>
   </div>`;
 }
+/* ---------------- Projects (groups) & Customer Files ---------------- */
+function groupById(id){ return pmGroups.find(g=>g.id===id) || null; }
+function groupMembers(gid){ return pmProjects.filter(p=>p.group_id===gid && !p.archived); }
+function openGroupPage(id){ openGroupId = id; showPmView("groups"); }
+function closeGroupPage(){ openGroupId = null; renderPm(); }
+function openCustomerPage(name){ openCustomer = name; showPmView("customers"); }
+function closeCustomerPage(){ openCustomer = ""; renderPm(); }
+function custKey(s){ return (s||"").trim(); }
+function pmOrderRowHTML(o){
+  const owner = pmProjects.find(p=>p.id===o.project_id);
+  return `<div class="duerow" onclick="openOrder('${o.id}')"><span><b>${esc(o.order_number||"Order")}</b>${o.title ? " — " + esc(o.title) : ""}${owner ? ` <span class="muted">(${esc(owner.title||owner.customer||"")})</span>` : ""}</span><span>${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span>` : ""}</span></div>`;
+}
+function renderPmGroups(){
+  const el = document.getElementById("pmGroups"); if(!el) return;
+  if(openGroupId){ renderGroupPage(el); return; }
+  const ed = isEditor();
+  const cards = pmGroups.map(g=>{
+    const mem = groupMembers(g.id);
+    const memIds = mem.map(p=>p.id);
+    const ords = pmOrders.filter(o=>memIds.includes(o.project_id));
+    const locCount = pmLocations.filter(l=>memIds.includes(l.project_id)).length;
+    return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer">
+      <div class="job">${esc(g.name)}</div>
+      <div class="cust">${esc(g.customer||"")}</div>
+      <div class="meta">${mem.length ? `<span class="pill">${mem.length} install${mem.length===1?"":"s"}</span> ` : ""}${locCount ? `<span class="pill">${locCount} location${locCount===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
+      ${g.note ? `<div class="muted" style="margin-top:6px">${esc(g.note)}</div>` : ""}
+    </div>`;
+  }).join("");
+  const ungrouped = pmProjects.filter(p=>!p.archived && !groupById(p.group_id||""));
+  const custOpts = [...new Set(pmProjects.map(p=>p.customer||"").filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
+  el.innerHTML = `
+    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Add a job file to a Project from the Project page below, or from the job file's own edit (pencil) form.</p>
+    ${pmGroups.length ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No Projects yet.</div>`}
+    ${ed ? `<div class="psec" style="margin-top:16px"><h3>NEW PROJECT</h3><div class="row"><input type="text" id="pgName" placeholder="Project name (e.g. Piedmont Medical — 2026 Rebranding)" style="flex:1;min-width:260px"><input type="text" id="pgCustomer" placeholder="Customer" list="pgCustList" style="max-width:260px"><datalist id="pgCustList">${custOpts}</datalist><button class="primary" onclick="pmCreateGroup()">Create Project</button></div></div>` : ""}
+    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} job file${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
+}
+function renderGroupPage(el){
+  const g = groupById(openGroupId);
+  if(!g){ openGroupId = null; renderPmGroups(); return; }
+  const ed = isEditor();
+  const mem = groupMembers(g.id);
+  const memIds = mem.map(p=>p.id);
+  const locs = pmLocations.filter(l=>memIds.includes(l.project_id));
+  const ords = pmOrders.filter(o=>memIds.includes(o.project_id));
+  const locBlock = locs.map(l=>{
+    const lo = ords.filter(o=>o.location_id===l.id);
+    return `<div class="loccard"><div class="lname">${esc(l.name||"Location")}</div>${l.address ? `<div class="muted">${esc(l.address)}</div>` : ""}<div class="meta" style="margin-top:6px"><span class="pill">${pmStatusLabel(pmNormStatus(l.status))}</span></div>${lo.length ? `<div style="margin-top:8px">${lo.map(pmOrderRowHTML).join("")}</div>` : `<div class="muted" style="margin-top:6px">No orders at this location.</div>`}</div>`;
+  }).join("");
+  const loose = ords.filter(o=>!o.location_id);
+  const candidates = pmProjects.filter(p=>!p.archived && p.group_id!==g.id);
+  el.innerHTML = `
+    <button class="small" onclick="closeGroupPage()">← All Projects</button>
+    <div class="psec" style="margin-top:12px">
+      <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(g.name)}</h2>
+      ${g.customer ? `<div class="muted" style="margin-top:4px">Customer: <a href="#" onclick="openCustomerPage('${esc(g.customer).replace(/'/g,"\\'")}');return false">${esc(g.customer)}</a></div>` : ""}
+      ${g.note ? `<div style="margin-top:8px;white-space:pre-wrap">${esc(g.note)}</div>` : ""}
+      <div class="calkv" style="margin-top:12px">
+        <div><div class="k">INSTALLS</div><div class="v">${mem.length}</div></div>
+        <div><div class="k">LOCATIONS</div><div class="v">${locs.length}</div></div>
+        <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
+        <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>memIds.includes(t.project_id) && t.status!=="done").length}</div></div>
+      </div>
+      ${ed ? `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div class="formgrid">
+        <div><label>Project name</label><input type="text" id="pgEditName" value="${esc(g.name)}"></div>
+        <div><label>Customer</label><input type="text" id="pgEditCustomer" value="${esc(g.customer||"")}"></div>
+        <div><label>Note</label><input type="text" id="pgEditNote" value="${esc(g.note||"")}"></div>
+      </div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveGroup('${g.id}')">Save Project</button><button style="color:#B3261E" onclick="pmDeleteGroup('${g.id}')">Delete Project</button></div></div>` : ""}
+    </div>
+    <div class="psec"><h3>INSTALLS / JOB FILES</h3>
+      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No job files in this Project yet.</div>`}
+      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Job file")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add job file</button></div>` : ""}
+    </div>
+    ${locs.length ? `<div class="psec"><h3>LOCATIONS</h3><div class="locgrid">${locBlock}</div></div>` : ""}
+    ${loose.length ? `<div class="psec"><h3>ORDERS NOT TIED TO A LOCATION</h3>${loose.map(pmOrderRowHTML).join("")}</div>` : ""}`;
+}
+async function pmCreateGroup(){
+  if(!isEditor()) return;
+  const name = document.getElementById("pgName").value.trim();
+  const customer = document.getElementById("pgCustomer").value.trim();
+  if(!name){ toast("Give the Project a name first."); return; }
+  const row = { id: uid(), name, customer, note: "", sort: pmGroups.length + 1, created_at: nowISO(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("pm_groups").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
+  pmGroups.push(row);
+  toast("Project created");
+  openGroupPage(row.id);
+}
+async function pmSaveGroup(id){
+  if(!isEditor()) return;
+  const patch = { name: document.getElementById("pgEditName").value.trim(), customer: document.getElementById("pgEditCustomer").value.trim(), note: document.getElementById("pgEditNote").value.trim(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("pm_groups").update(patch).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
+  const g = groupById(id); if(g) Object.assign(g, patch);
+  toast("Project saved"); renderPm();
+}
+async function pmDeleteGroup(id){
+  if(!isEditor()) return;
+  const g = groupById(id); if(!g) return;
+  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts job files are NOT deleted — they just leave the Project.")) return;
+  for(const p of groupMembers(id)) await pmPatch(p.id, { group_id: null });
+  if(SHARED){ const { error } = await sb.from("pm_groups").delete().eq("id", id); if(error){ toast("Delete failed: " + error.message); return; } }
+  pmGroups = pmGroups.filter(x=>x.id!==id);
+  openGroupId = null; toast("Project deleted"); renderPm();
+}
+async function pmGroupAddMember(gid){
+  if(!isEditor()) return;
+  const sel = document.getElementById("pgAddMember"); if(!sel || !sel.value) return;
+  await pmPatch(sel.value, { group_id: gid });
+  toast("Job file added to the Project");
+  renderPm();
+}
+function customerNames(){
+  const map = {};
+  pmProjects.filter(p=>!p.archived).forEach(p=>{ const c = custKey(p.customer); if(c) map[c] = true; });
+  pmGroups.forEach(g=>{ const c = custKey(g.customer); if(c) map[c] = true; });
+  return Object.keys(map).sort((a,b)=>a.localeCompare(b));
+}
+function renderPmCustomers(){
+  const el = document.getElementById("pmCustomers"); if(!el) return;
+  if(openCustomer){ renderCustomerPage(el); return; }
+  const tISO = new Date().toISOString().slice(0,10);
+  const cards = customerNames().map(c=>{
+    const files = pmProjects.filter(p=>!p.archived && custKey(p.customer)===c);
+    const grps = pmGroups.filter(g=>custKey(g.customer)===c);
+    const fids = files.map(p=>p.id);
+    const ords = pmOrders.filter(o=>fids.includes(o.project_id));
+    const dues = ords.filter(o=>o.due_date).map(o=>String(o.due_date).slice(0,10)).sort();
+    const nextDue = dues.find(d=>d>=tISO) || dues[dues.length-1] || "";
+    return `<div class="card" onclick="openCustomerPage('${esc(c).replace(/'/g,"\\'")}')" style="cursor:pointer">
+      <div class="job">${esc(c)}</div>
+      <div class="meta">${files.length ? `<span class="pill">${files.length} install${files.length===1?"":"s"}</span> ` : ""}${grps.length ? `<span class="pill">${grps.length} project${grps.length===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
+      ${nextDue ? `<div class="muted" style="margin-top:6px">Product due ${fmtDate(nextDue)}</div>` : ""}
+    </div>`;
+  }).join("");
+  el.innerHTML = `<p class="muted" style="margin-top:0">Every customer's hub — all of their Projects, installs and orders in one place.</p>${cards ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No customers yet.</div>`}`;
+}
+function renderCustomerPage(el){
+  const c = openCustomer;
+  const files = pmProjects.filter(p=>custKey(p.customer)===c).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
+  const act = files.filter(p=>!p.archived);
+  const fids = files.map(p=>p.id);
+  const grps = pmGroups.filter(g=>custKey(g.customer)===c);
+  const ords = pmOrders.filter(o=>fids.includes(o.project_id)).sort((a,b)=>String(a.due_date||"9999")<String(b.due_date||"9999")?-1:1);
+  el.innerHTML = `
+    <button class="small" onclick="closeCustomerPage()">← All Customers</button>
+    <div class="psec" style="margin-top:12px">
+      <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(c)}</h2>
+      <div class="calkv" style="margin-top:12px">
+        <div><div class="k">INSTALLS</div><div class="v">${act.length}</div></div>
+        <div><div class="k">PROJECTS</div><div class="v">${grps.length}</div></div>
+        <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
+        <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>fids.includes(t.project_id) && t.status!=="done").length}</div></div>
+      </div>
+    </div>
+    ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} install${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
+    <div class="psec"><h3>INSTALLS / JOB FILES</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active job files for this customer.</div>`}</div>
+    ${ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : ""}`;
+}
+
 function renderPmHub(){
   const el = document.getElementById("pmHub"); if(!el) return;
   const act = pmProjects.filter(p=>!p.archived);
@@ -2672,6 +2842,7 @@ function renderProject(){
         <div class="calkv" style="margin-top:12px">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
+          ${groupById(p.group_id||"") ? `<div><div class="k">PROJECT</div><div class="v"><a href="#" onclick="openGroupPage('${p.group_id}');return false">${esc(groupById(p.group_id).name)}</a></div></div>` : ""}
           <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(x=>x.project_id===p.id && x.status!=="done").length}</div></div>
           <div><div class="k">INSTALL DATE</div><div class="v">${sched.date ? fmtDate(sched.date) + (sched.crew ? " \u2014 " + esc(sched.crew) : "") + (sched.source==="tracker" ? " (from tracker)" : "") : "Not scheduled yet"}</div></div>
           ${sched.productDue ? `<div><div class="k">PRODUCT DUE</div><div class="v">${fmtDate(sched.productDue)}</div></div>` : ""}
@@ -2753,6 +2924,7 @@ function pmEditForm(p){
       <div><label>Address</label><input type="text" id="peAddress" value="${esc(p.address||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
       <div><label>CoreBridge link</label><input type="text" id="peCb" value="${esc(p.corebridge_url||"")}"></div>
+      <div><label>Project</label><select id="peGroup"><option value="">— None —</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
     </div>
     <div style="margin-top:12px"><label>Cover photo or file</label>
       ${p.cover_url ? (fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image" ? `<img class="coverprev" src="${esc(p.cover_url)}" alt="">` : `<div style="max-width:340px"><a class="filebox" href="${esc(p.cover_url)}" target="_blank" rel="noopener"><span class="ext">${fileExt((p.cover_path||"").split("/").pop()||"", p.cover_url)}</span><span class="fn">${esc((p.cover_path||"").split("/").pop()||"Cover file")}</span></a></div>`) : `<div class="muted">No cover yet — it shows at the top of this project file and on its board card. PDFs and other files work too.</div>`}
@@ -2772,7 +2944,8 @@ async function pmSaveEdit(){
     job_number: document.getElementById("peJob").value.trim(),
     address: document.getElementById("peAddress").value.trim(),
     companycam_url: document.getElementById("peCcam").value.trim(),
-    corebridge_url: document.getElementById("peCb").value.trim() };
+    corebridge_url: document.getElementById("peCb").value.trim(),
+    group_id: (document.getElementById("peGroup")||{}).value || null };
   pmEditOpen = false;
   await pmPatch(p.id, patch);
   toast("Project saved");
