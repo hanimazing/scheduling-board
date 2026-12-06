@@ -597,17 +597,50 @@
 
 <div class="modal" id="pmModal">
   <div class="sheet">
-    <h2>New project file</h2>
-    <div class="hint">Start a project file. Add images, to-dos and notes on its profile page.</div>
-    <div class="formgrid">
-      <div><label>Title</label><input id="pTitle" type="text" placeholder="e.g. Lobby rebrand — Phase 2"></div>
-      <div><label>Customer</label><input id="pCustomer" type="text"></div>
-      <div><label>Job #</label><input id="pJob" type="text" placeholder="I-CH-00000"></div>
-      <div><label>Address</label><input id="pAddress" type="text"></div>
+    <h2>New job file</h2>
+    <div id="njStep1">
+      <div class="hint">How do you want to start it?</div>
+      <div style="display:grid;gap:10px;margin-top:8px">
+        <button onclick="njChoose('manual')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
+          <div style="font-weight:800;font-size:15px">&#128193; Upload files myself</div>
+          <div class="muted" style="margin-top:2px">Start from files you already have - photos, PDFs, work orders, proofs. You fill in the basics and the files land right on the job file.</div>
+        </button>
+        <button onclick="njChoose('agent')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
+          <div style="font-weight:800;font-size:15px">&#10024; Describe it - Vexus writes the SOW</div>
+          <div class="muted" style="margin-top:2px">For recuts, removals, surveys and other additional installs with no CoreBridge order. Give a brief description and Vexus generates the SOW for you.</div>
+        </button>
+      </div>
+      <div class="row" style="margin-top:14px"><button onclick="closeNewProject()">Cancel</button></div>
     </div>
-    <div class="row" style="margin-top:14px">
-      <button class="primary" onclick="pmCreateProject()">Create project file</button>
-      <button onclick="closeNewProject()">Cancel</button>
+    <div id="njManual" class="hidden">
+      <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Start from your files.</div>
+      <div class="formgrid">
+        <div><label>Title</label><input id="pTitle" type="text" placeholder="e.g. Lobby rebrand — Phase 2"></div>
+        <div><label>Customer</label><input id="pCustomer" type="text"></div>
+        <div><label>Job #</label><input id="pJob" type="text" placeholder="I-CH-00000 (blank is fine)"></div>
+        <div><label>Address</label><input id="pAddress" type="text"></div>
+        <div style="grid-column:1/-1"><label>Files</label><input id="pFiles" type="file" multiple style="display:block;margin-top:4px"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" onclick="pmCreateProject()">Create project file</button>
+        <button onclick="closeNewProject()">Cancel</button>
+      </div>
+    </div>
+    <div id="njAgent" class="hidden">
+      <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Describe it and Vexus writes the SOW - no CoreBridge order needed.</div>
+      <div class="formgrid">
+        <div><label>Type</label><select id="aKind"><option value="recut">Recut</option><option value="removal">Removal</option><option value="survey">Survey</option><option value="other">Other additional install</option></select></div>
+        <div><label>Customer</label><input id="aCustomer" type="text"></div>
+        <div><label>Title (optional)</label><input id="aTitle" type="text" placeholder="Named from type + customer if blank"></div>
+        <div><label>Address</label><input id="aAddress" type="text"></div>
+        <div><label>Site contact (optional)</label><input id="aContact" type="text" placeholder="Name + phone, if you have them"></div>
+        <div><label>Related order # (optional)</label><input id="aRelated" type="text" placeholder="e.g. I-CH-90005, if this ties to an existing job"></div>
+        <div style="grid-column:1/-1"><label>Brief description for the SOW</label><textarea id="aDesc" rows="4" placeholder="What happened / what needs doing / where exactly / anything the crew needs to know..." style="width:100%;box-sizing:border-box"></textarea></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" onclick="pmCreateProjectAgent()">Create + generate SOW</button>
+        <button onclick="closeNewProject()">Cancel</button>
+      </div>
     </div>
   </div>
 </div>
@@ -656,6 +689,7 @@ let trkSubsOpen = false;
 let trkGroupOpen = {};
 let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
 let guideRequests = [];
+let sowRequests = [];
 let stageRequests = [];
 let refreshRequests = [];
 let emailApprovals = [];
@@ -776,6 +810,7 @@ async function loadData(){
   const ords = await fetchAll("pm_orders", "created_at");
   const grs = await fetchAll("guide_requests", "created_at");
   try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
+  try { const sws = await fetchAll("sow_requests", "created_at"); if(sws) sowRequests = sws; } catch(e) { /* sow_requests not created yet */ }
   try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
@@ -2233,22 +2268,76 @@ async function pmSetStatus(id, value){
 }
 async function pmUnarchive(id){ if(!isEditor()) return; await pmPatch(id, {archived:false, status:"planning"}); }
 
-function openNewProject(){ document.getElementById("pmModal").classList.add("open"); }
+function openNewProject(){ njChoose(""); document.getElementById("pmModal").classList.add("open"); }
 function closeNewProject(){ document.getElementById("pmModal").classList.remove("open"); }
 async function pmCreateProject(){
   if(!isEditor()) return;
   const title = document.getElementById("pTitle").value.trim();
   const customer = document.getElementById("pCustomer").value.trim();
   if(!title && !customer){ toast("Give the project a title or a customer"); return; }
+  const fileList = Array.from((document.getElementById("pFiles")||{}).files||[]);
   const row = { id: uid(), title, customer,
     job_number: document.getElementById("pJob").value.trim(),
     address: document.getElementById("pAddress").value.trim(),
     status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
   if(!SHARED){ pmProjects.push(row); }
   else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
-  ["pTitle","pCustomer","pJob","pAddress"].forEach(i=>document.getElementById(i).value="");
-  closeNewProject(); await ensureProjectOrder(row); await pmAfter(); openProject(row.id);
+  ["pTitle","pCustomer","pJob","pAddress","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
+  closeNewProject(); await ensureProjectOrder(row); await pmAfter(); if(fileList.length){ await pmUploadFilesTo(row.id, fileList); } openProject(row.id);
 }
+function njChoose(mode){
+  document.getElementById("njStep1").classList.toggle("hidden", !!mode);
+  document.getElementById("njManual").classList.toggle("hidden", mode!=="manual");
+  document.getElementById("njAgent").classList.toggle("hidden", mode!=="agent");
+}
+async function pmUploadFilesTo(pid, files){
+  if(!files || !files.length) return;
+  if(!SHARED){
+    for(const f of files){
+      const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
+      pmImages.push({ id: uid(), project_id: pid, url, path: "", name: f.name, created_by: actor, created_at: nowISO() });
+    }
+    await pmAfter(); return;
+  }
+  for(const f of files){
+    const path = pid + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
+    const { error } = await sb.storage.from("pm-images").upload(path, f);
+    if(error){ toast("Upload failed: " + error.message); continue; }
+    const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
+    const { error: e2 } = await sb.from("pm_images").insert({ id: uid(), project_id: pid, url, path, name: f.name, created_by: actor, created_at: nowISO() });
+    if(e2) toast("Save failed: " + e2.message);
+  }
+  await pmAfter();
+}
+async function pmCreateProjectAgent(){
+  if(!isEditor()) return;
+  const kind = document.getElementById("aKind").value;
+  const customer = document.getElementById("aCustomer").value.trim();
+  const desc = document.getElementById("aDesc").value.trim();
+  if(!customer){ toast("Give the customer - Vexus needs to know whose job this is."); return; }
+  if(!desc){ toast("Give a brief description - that is what Vexus writes the SOW from."); return; }
+  const kindLabel = { recut: "Recut", removal: "Removal", survey: "Survey", other: "Additional install" }[kind] || "Additional install";
+  const title = document.getElementById("aTitle").value.trim() || (customer + " - " + kindLabel);
+  const contact = document.getElementById("aContact").value.trim();
+  const related = document.getElementById("aRelated").value.trim();
+  const status = kind === "recut" ? "recut-active" : (kind === "survey" ? "survey-pending" : "new");
+  const row = { id: uid(), title, customer, job_number: related, address: document.getElementById("aAddress").value.trim(),
+    contact_name: contact, status, archived: false, created_at: nowISO(), updated_at: nowISO() };
+  if(kind === "recut"){ const lb = appLabels.find(l=>l.name==="Recut"); if(lb) row.labels = lb.id; }
+  if(!SHARED){ pmProjects.push(row); }
+  else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
+  const note = { id: uid(), project_id: row.id, actor, body: "SOW requested (" + kindLabel + ")" + (related ? " - related order " + related : "") + ":\n" + desc, created_at: nowISO() };
+  if(!SHARED){ pmNotes.push(note); }
+  else { const { error: ne } = await sb.from("pm_notes").insert(note); if(ne) toast("Note failed: " + ne.message); }
+  if(SHARED){
+    const { error: se } = await sb.from("sow_requests").insert({ id: uid(), project_id: row.id, kind, description: desc, requested_by: actor, status: "queued", created_at: nowISO() });
+    if(se) toast("Job file created, but the SOW request failed: " + se.message);
+  }
+  ["aCustomer","aTitle","aAddress","aContact","aRelated","aDesc"].forEach(i=>document.getElementById(i).value="");
+  closeNewProject(); await pmAfter(); openProject(row.id);
+  toast("Job file created - Vexus is writing the SOW from your description");
+}
+
 
 
 /* ---------------- PM Hub ---------------- */
@@ -3064,6 +3153,7 @@ function renderProject(){
           ${sched.cName ? `<div><div class="k">SITE CONTACT</div><div class="v">${esc(sched.cName)}${sched.cPhone ? " \u2022 " + esc(sched.cPhone) : ""}</div></div>` : ""}
           ${p.salesperson ? `<div><div class="k">SALESPERSON</div><div class="v">${esc(p.salesperson)}</div></div>` : ""}
         </div>
+        ${!p.sow_text && sowRequests.some(r=>r.project_id===p.id && r.status==="queued") ? `<div style="margin-top:12px;background:#F6E8F7;border:1.5px dashed #C99BD6;border-radius:12px;padding:10px 12px">&#10024; Vexus is writing this SOW from your description - it will appear here in a few minutes.</div>` : ""}
         ${sowWhat ? `<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHAT IT IS</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhat)}</div></div>` : ""}
         ${sowWhere ? `<div style="margin-top:10px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHERE IT'S GOING</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhere)}</div></div>` : ""}
       </div>
