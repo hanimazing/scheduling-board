@@ -1856,7 +1856,7 @@ function guideSection(r){
         <button class="red" onclick="removeGuide()">Remove</button>` : ""}
       </div>`;
   } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No job file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Job Files</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
+    inner += `<div class="muted" style="margin-bottom:8px">No install file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Job Files</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
   }
   if(isEditor() && (!r.guide_url || guideEditOpen)){
     inner += `<label>Drive link to the guide PDF</label>
