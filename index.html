@@ -333,6 +333,9 @@
 .collaphead .chev{margin-left:auto;color:var(--mut);font-size:13px;transition:transform .15s}
 .collapsec.closed .collapbody{display:none}
 .collapsec.closed .chev{transform:rotate(-90deg)}
+.calday.dropok{outline:2px dashed var(--red);outline-offset:-4px;background:var(--soft)}
+.calchip[draggable="true"]{cursor:grab}
+.calchip[draggable="true"]:active{cursor:grabbing}
 </style>
 </head>
 <body>
@@ -1165,10 +1168,29 @@ function calDayMap(scheduledOnly){
 }
 function calChipHTML(e){
   if(e.kind==="trk"){ const t = e.t; const cls = crewClass(t); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openCalJob(${trackerInstalls.indexOf(t)})">${cls==="cc-other"?"\u26A0 ":""}${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
-  if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
+  if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" draggable="true" ondragstart="calDragStart(event,'${r.id}')" title="Drag to another day to reschedule" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
   const r = e.r; const cls = crewClass({crew:e.pp.crew||r.crew_needed}); return `<div class="calchip prop ${cls}" title="Proposed — awaiting approval" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))} · proposed</div>`;
 }
 
+function calDragStart(ev, rid){ try{ ev.dataTransfer.setData("text/plain", rid); ev.dataTransfer.effectAllowed = "move"; }catch(e){} }
+function calDragOver(ev){ ev.preventDefault(); try{ ev.dataTransfer.dropEffect = "move"; }catch(e){} ev.currentTarget.classList.add("dropok"); }
+function calDragLeave(ev){ ev.currentTarget.classList.remove("dropok"); }
+async function calDrop(ev, date){
+  ev.preventDefault(); ev.currentTarget.classList.remove("dropok");
+  let rid = ""; try{ rid = ev.dataTransfer.getData("text/plain"); }catch(e){}
+  const r = requests.find(x=>x.id===rid); if(!r || r.agreed_date===date) return;
+  await updateRequest(rid, { agreed_date: date });
+  toast("Rescheduled to " + fmtDate(date));
+  renderCalendar();
+}
+async function calRemove(rid){
+  const r = requests.find(x=>x.id===rid); if(!r) return;
+  await updateRequest(rid, { agreed_date: null, agreed_crew: "", status: "ready-for-install" });
+  toast("Removed from the calendar");
+  try{ closeCalJob(); }catch(e){}
+  if(openId===rid) closeDrawer();
+  if(document.getElementById("calGrid")) renderCalendar();
+}
 function renderCalendar(){
   loadWeather();
   const mon = mondayOf(0);
@@ -1190,7 +1212,7 @@ function renderCalendar(){
     const evtChips = evts.map(ev=>`<div class="calevt ${esc(ev.kind||"other")}">${esc(ev.title)}</div>`).join("");
     const blockedCls = evts.some(ev=>ev.kind==="blocked") ? " blocked" : "";
     const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
-    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
+    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')" ondragover="calDragOver(event)" ondragleave="calDragLeave(event)" ondrop="calDrop(event,'${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
   }).join("");
 }
 function selectCalDay(di){
@@ -1289,7 +1311,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button> <button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -1428,7 +1450,7 @@ function calDayCardsHTML(dayIso){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button> <button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -1814,6 +1836,7 @@ function renderDrawer(){
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
+        ${r.agreed_date && normStatus(r.status)==="install-scheduled" ? `<button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button>` : ""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
         ${guideActionHTML(r.job_number)}
         ${stageActionHTML(r.job_number)}
@@ -2280,7 +2303,7 @@ function pmRowHTML(p){
     <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     ${labelChipsHTML(p)}
-    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px"><span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
+    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px">${pmCalBtnHTML(p)}</div>` : ""}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${projectActionHTML(p)}
     </div>
@@ -2293,7 +2316,7 @@ function pmCardHTML(p){
     <div class="job">${esc(p.title||"Untitled project")}</div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     ${labelChipsHTML(p)}
-    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px"><span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
+    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px">${pmCalBtnHTML(p)}</div>` : ""}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
     ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
@@ -2501,7 +2524,7 @@ function openStatList(kind, arg){
   } else if(kind==="installs"){
     title = "Work orders tracked";
     list = pmProjects.filter(p=>!p.archived);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span style="display:flex;gap:8px;align-items:center"><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span>${pmNormStatus(p.status)==="install-scheduled" ? `<span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span>` : ""}</span></div>`;
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span style="display:flex;gap:8px;align-items:center"><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span>${pmNormStatus(p.status)==="install-scheduled" ? pmCalBtnHTML(p) : ""}</span></div>`;
     emptyMsg = "No work orders yet.";
   } else if(kind==="todos"){
     title = "Open to-dos";
@@ -2517,7 +2540,7 @@ function openStatList(kind, arg){
     const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
     title = (st ? st.label : "Work orders") + " — work orders";
     list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span>${arg==="install-scheduled" ? `<span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span>` : ""}</div>`;
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span>${arg==="install-scheduled" ? pmCalBtnHTML(p) : ""}</div>`;
     emptyMsg = "No work orders in this status.";
   }
   const shown = list.slice(0, 300);
@@ -3346,7 +3369,7 @@ function renderProject(){
         ${(ed && pmEditOpen && !p.archived) ? `<input type="text" id="peTitle" value="${esc(p.title||"")}" style="font-size:20px;font-weight:700;width:100%;padding:6px 8px">` : `<h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>`}
         ${(ed && pmEditOpen && !p.archived) ? `<div style="margin-top:6px;display:grid;gap:6px;max-width:520px"><input type="text" id="peCustomer" placeholder="Customer" value="${esc(p.customer||"")}"><input type="text" id="peJob" placeholder="Job #" value="${esc(p.job_number||"")}"><input type="text" id="peAddress" placeholder="Address" value="${esc(p.address||"")}"></div>` : `<div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>`}
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${pmNormStatus(p.status)==="install-scheduled" && !p.archived ? `<div style="margin-top:8px"><span class="caladd"><button class="small" onclick="pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
+        ${pmNormStatus(p.status)==="install-scheduled" && !p.archived ? `<div style="margin-top:8px">${pmCalBtnHTML(p)}</div>` : ""}
         ${labelChipsHTML(p)}
         <div class="calkv" style="margin-top:12px;${(ed && pmEditOpen && !p.archived) ? "display:none" : ""}">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
@@ -3471,12 +3494,43 @@ function pmInlineEditHTML(p, sched){
   </div>`;
 }
 function toggleSowEdit(){ pmSowEditOpen = !pmSowEditOpen; renderProject(); }
-function pmCalAddStart(btn, pid){
+function pmCalBtnHTML(p){
+  const info = pmSchedInfo(p);
+  const onCal = !!(info.card && info.date);
+  return `<span class="caladd"><button class="small" ${onCal ? `style="color:#B3261E"` : ""} onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">${onCal ? "Remove from Calendar" : "Add to Install Calendar"}</button></span>`;
+}
+async function pmCalAddStart(btn, pid){
   const p = pmProjects.find(x=>x.id===pid); if(!p) return;
   const info = pmSchedInfo(p);
+  if(info.card && info.date){
+    if(!confirm("Remove " + (p.job_number || p.title || "this install") + " from the Install Calendar?")) return;
+    await updateRequest(info.card.id, { agreed_date: null, agreed_crew: "", status: "ready-for-install" });
+    if(pmNormStatus(p.status)==="install-scheduled") await pmPatch(pid, { status: "ready-for-install" });
+    toast("Removed from the Install Calendar");
+    if(openProjectId===pid) renderProject(); else renderPm();
+    return;
+  }
+  const date = info.date || info.productDue;
+  if(date){
+    if(info.card){
+      await updateRequest(info.card.id, { agreed_date: date, status: "install-scheduled" });
+    } else {
+      const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
+        address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
+        crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+        corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
+        status: "install-scheduled", agreed_date: date, agreed_crew: info.crew || "", archived: false,
+        pm_project_id: p.id, created_at: nowISO() };
+      const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Added to the Install Calendar.", date: null, crew: null, created_at: nowISO() };
+      await addRequest(r, ev);
+    }
+    toast("Added to the Install Calendar \u2014 " + fmtDate(date));
+    if(openProjectId===pid) renderProject(); else renderPm();
+    return;
+  }
   const span = btn.closest(".caladd"); if(!span) return;
   span.dataset.orig = span.innerHTML;
-  span.innerHTML = `<input type="date" value="${info.date||info.productDue||""}" style="width:155px"> <button class="small primary" onclick="event.stopPropagation();pmCalAddSave(this,'${pid}')">Add</button> <button class="small" onclick="event.stopPropagation();pmCalAddCancel(this)">Cancel</button>`;
+  span.innerHTML = `<input type="date" value="" style="width:155px"> <button class="small primary" onclick="event.stopPropagation();pmCalAddSave(this,'${pid}')">Add</button> <button class="small" onclick="event.stopPropagation();pmCalAddCancel(this)">Cancel</button>`;
 }
 function pmCalAddCancel(btn){ const span = btn.closest(".caladd"); if(span && span.dataset.orig) span.innerHTML = span.dataset.orig; }
 async function pmCalAddSave(btn, pid){
@@ -3498,7 +3552,7 @@ async function pmCalAddSave(btn, pid){
     await addRequest(r, ev);
   }
   toast("Added to the Install Calendar \u2014 " + fmtDate(date));
-  if(span) span.innerHTML = `<button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${pid}')">Add to Install Calendar</button>`;
+  if(span && p) span.outerHTML = pmCalBtnHTML(p);
   if(openProjectId===pid) renderProject(); else renderPm();
 }
 
