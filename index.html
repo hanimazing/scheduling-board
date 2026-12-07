@@ -2501,7 +2501,7 @@ function openStatList(kind, arg){
   } else if(kind==="installs"){
     title = "Work orders tracked";
     list = pmProjects.filter(p=>!p.archived);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span style="display:flex;gap:8px;align-items:center"><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span>${pmNormStatus(p.status)==="install-scheduled" ? `<span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span>` : ""}</span></div>`;
     emptyMsg = "No work orders yet.";
   } else if(kind==="todos"){
     title = "Open to-dos";
@@ -2517,7 +2517,7 @@ function openStatList(kind, arg){
     const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
     title = (st ? st.label : "Work orders") + " — work orders";
     list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span></div>`;
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span>${arg==="install-scheduled" ? `<span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span>` : ""}</div>`;
     emptyMsg = "No work orders in this status.";
   }
   const shown = list.slice(0, 300);
