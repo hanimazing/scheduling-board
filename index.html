@@ -1303,7 +1303,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button>${card.agreed_date && normStatus(card.status)==="install-scheduled" ? ` <button class="small" style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}</div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
@@ -1442,7 +1442,7 @@ function calDayCardsHTML(dayIso){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button>${card.agreed_date && normStatus(card.status)==="install-scheduled" ? ` <button class="small" style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}</div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
