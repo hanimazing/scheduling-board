@@ -576,6 +576,12 @@
   <div class="sheet">
     <h2>New work order request</h2>
     <div class="hint">Log the request as it came in. Hannah reviews it and proposes a date; Jordan approves or counters on the card.</div>
+    <div style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px">
+      <label class="muted">Add from project file</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="nProjFile" style="flex:1;min-width:240px"></select><button class="primary" onclick="createRequestFromProject()">Create request from project file</button></div>
+      <div class="hint" style="margin-top:6px">Pick an existing project file and the install request is generated for you \u2014 job #, customer, address, site contact and product due date come straight from the file. If that file already has a request, it opens instead.</div>
+    </div>
+    <div class="hint" style="margin-bottom:8px">\u2014 or log a brand-new request below \u2014</div>
     <div class="grid2">
       <div><label class="muted">Job #</label><input id="nJob" placeholder="I-CH-97xxx"></div>
       <div><label class="muted">Type</label><select id="nType"><option value="install">Field install</option><option value="survey">Survey</option><option value="removal">Removal</option></select></div>
@@ -717,7 +723,8 @@ let cbEditOpen = false;
 let trackerRows = [], wxByDate = {}, wxFetchedAt = 0, trkSelDay = null;
 let editOpen = false;
 let typeFilter = "all";
-let boardStyle = "columns";
+let boardStyle = "list";
+let boardSearch = "";
 let statusFilter = "all";
 let pmViewStyle = "list";
 let pmStatusFilter = "all";
@@ -1042,23 +1049,25 @@ function cardHTML(r){
   </div>`;
 }
 function setTypeFilter(f){ typeFilter = f; renderBoard(); }
-function setBoardStyle(v){ boardStyle = v; renderBoard(); }
+function setBoardStyle(v){ boardStyle = "list"; renderBoard(); }
+function setBoardSearch(v){ boardSearch = v; renderBoard(); const i = document.getElementById("boardSearch"); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }
 function setStatusFilter(f){ statusFilter = f; renderBoard(); }
 function renderFilterBar(){
   const counts = {all:0, install:0, survey:0, removal:0};
   requests.filter(r=>!r.archived).forEach(r=>{ counts.all++; counts[reqType(r)]++; });
   const chip = (f,label)=>`<button class="fchip ${typeFilter===f?"active":""}" data-f="${f}" onclick="setTypeFilter('${f}')"><span class="dot"></span>${label} <b>${counts[f]||0}</b></button>`;
   document.getElementById("filterBar").innerHTML = `<span class="muted" style="font-size:13px">Show:</span>` + chip("all","All types") + chip("install","Field installs") + chip("survey","Surveys") + chip("removal","Removals")
-    + `<span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setBoardStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${boardStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setStatusFilter(this.value)"><option value="all" ${statusFilter==="all"?"selected":""}>All statuses</option>${STATUSES.map(s=>`<option value="${s.id}" ${statusFilter===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}</select></label></span>`;
+    + `<span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="text" id="boardSearch" placeholder="Search job #, customer, address\u2026" value="${esc(boardSearch)}" oninput="setBoardSearch(this.value)" style="min-width:220px"><label class="muted" style="font-size:13px">Status <select onchange="setStatusFilter(this.value)"><option value="all" ${statusFilter==="all"?"selected":""}>All statuses</option>${STATUSES.map(s=>`<option value="${s.id}" ${statusFilter===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}</select></label></span>`;
 }
 function renderBoard(){
+  boardStyle = "list";
   renderFilterBar();
   const board = document.getElementById("board");
-  const match = r => !r.archived && (typeFilter==="all" || reqType(r)===typeFilter) && (statusFilter==="all" || normStatus(r.status)===statusFilter);
+  const match = r => !r.archived && (typeFilter==="all" || reqType(r)===typeFilter) && (statusFilter==="all" || normStatus(r.status)===statusFilter) && (boardSearch==="" || ((r.job_number||"")+" "+(r.customer||"")+" "+(r.address||"")+" "+(r.scope||"")).toLowerCase().includes(boardSearch.toLowerCase()));
   if(boardStyle==="grid" || boardStyle==="list"){
     const items = requests.filter(match);
     board.className = "board flat";
-    board.innerHTML = `<div class="${boardStyle==="grid" ? "flatgrid" : "flatlist"}">${items.length?items.map(cardHTML).join(""):`<div class="empty">Nothing here</div>`}</div>`;
+    board.innerHTML = `<div class="flatlist">${items.length?items.map(cardHTML).join(""):`<div class="empty">${boardSearch ? "No matches for \u201C" + esc(boardSearch) + "\u201D" : "Nothing here"}</div>`}</div>`;
     return;
   }
   board.className = "board pmboard";
@@ -2150,7 +2159,30 @@ async function saveEdit(){
 }
 
 /* ---------------- New request ---------------- */
-function openNew(){ document.getElementById("newModal").classList.add("open"); }
+function openNew(){
+  const sel = document.getElementById("nProjFile");
+  if(sel) sel.innerHTML = pmProjects.filter(p=>!p.archived).slice().sort((a,b)=>String(a.job_number||a.title||"").localeCompare(String(b.job_number||b.title||""))).map(p=>`<option value="${p.id}">${esc(p.job_number||"")} \u2014 ${esc(p.title||p.customer||"")}</option>`).join("");
+  document.getElementById("newModal").classList.add("open");
+}
+async function createRequestFromProject(){
+  const pid = (document.getElementById("nProjFile")||{}).value;
+  if(!pid){ toast("Pick a project file first."); return; }
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  const existing = requests.find(r=>!r.archived && r.pm_project_id===pid);
+  if(existing){ closeNew(); openDrawer(existing.id); toast("That project file already has a request \u2014 opened it."); return; }
+  const info = pmSchedInfo(p);
+  const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
+    address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
+    crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+    corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
+    status: "new", agreed_date: null, agreed_crew: null, archived: false, pm_project_id: p.id, created_at: nowISO() };
+  const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Request generated from the project file.", date: null, crew: null, created_at: nowISO() };
+  await addRequest(r, ev);
+  closeNew();
+  openDrawer(r.id);
+  toast("Request created from the project file \u2014 set the date and crew on the card.");
+}
+
 function closeNew(){ document.getElementById("newModal").classList.remove("open"); }
 async function createRequest(){
   const customer = document.getElementById("nCustomer").value.trim();
