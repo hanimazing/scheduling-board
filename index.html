@@ -343,7 +343,7 @@
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Scheduling</div>
-        <div class="rdesc">Install calendar up top, pending requests below — click a day for its installs, open a pending request to approve, deny or comment.</div>
+        <div class="rdesc">Install calendar up top, pending requests below — click a day for its work orders, open a pending request to approve, deny or comment.</div>
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardTracker" onclick="enterTracker()">
@@ -436,7 +436,7 @@
   </div><!-- /viewHome -->
 
   <div id="viewArchive" class="hidden">
-    <p class="muted" style="margin-top:0">Completed installs live here — nothing is ever deleted. Open one to see the full scheduling history, or send it back to the board.</p>
+    <p class="muted" style="margin-top:0">Completed work orders live here — nothing is ever deleted. Open one to see the full scheduling history, or send it back to the board.</p>
     <div id="archiveList"></div>
   </div>
 </main>
@@ -447,7 +447,7 @@
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
     <div class="rtitle">PROJECT MANAGEMENT</div>
-    <div class="rsub">Hub, installs, projects, customers, files &amp; CoreBridge orders</div>
+    <div class="rsub">Hub, work orders, projects, customers, files &amp; CoreBridge</div>
   </div>
   <div style="margin-left:auto;display:flex;gap:8px;flex:none">
     <button class="small" onclick="enterRoom()">Scheduling</button>
@@ -456,14 +456,14 @@
 </div>
 <div class="toolbar">
   <button class="viewbtn active" id="btnPmHub" onclick="showPmView('hub')">Hub</button>
-  <button class="viewbtn" id="btnPmBoard" onclick="showPmView('board')">Installs</button>
+  <button class="viewbtn" id="btnPmBoard" onclick="showPmView('board')">Work Orders</button>
   <button class="viewbtn" id="btnPmArchive" onclick="showPmView('archive')">Archive</button>
   <button class="viewbtn" id="btnPmGroups" onclick="showPmView('groups')">Projects</button>
   <button class="viewbtn" id="btnPmCustomers" onclick="showPmView('customers')">Customers</button>
   <button class="viewbtn" id="btnPmPlanner" onclick="showPmView('planner')">&#128156; Personal Planner</button>
   <div class="spacer"></div>
   <button onclick="refreshData()">↻ Refresh</button>
-  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New Install</button>
+  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New Work Order</button>
 </div>
 <main>
   <div id="viewPmHub"><div id="pmHub"></div></div>
@@ -482,7 +482,7 @@
 <div class="roombanner">
   <button class="small" onclick="backToPm()">← Project Management</button>
   <div>
-    <div class="rtitle" id="projBannerTitle">PROJECT FILE</div>
+    <div class="rtitle" id="projBannerTitle">WORK ORDER</div>
     <div class="rsub" id="projBannerSub"></div>
   </div>
   <div style="margin-left:auto;display:flex;gap:8px;flex:none">
@@ -567,7 +567,7 @@
 
 <div class="modal" id="newModal">
   <div class="sheet">
-    <h2>New install request</h2>
+    <h2>New work order request</h2>
     <div class="hint">Log the request as it came in. Hannah reviews it and proposes a date; Jordan approves or counters on the card.</div>
     <div class="grid2">
       <div><label class="muted">Job #</label><input id="nJob" placeholder="I-CH-97xxx"></div>
@@ -598,18 +598,18 @@
 
 <div class="modal" id="pmModal">
   <div class="sheet">
-    <h2>New Install</h2>
+    <h2>New Work Order</h2>
     <div id="njStep1">
       <div class="hint">How do you want to start it?</div>
       <div class="hint" id="njContext" style="display:none;font-weight:700"></div>
       <div style="display:grid;gap:10px;margin-top:8px">
         <button onclick="njChoose('manual')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
           <div style="font-weight:800;font-size:15px">&#128193; Upload files myself</div>
-          <div class="muted" style="margin-top:2px">Start from files you already have - photos, PDFs, work orders, proofs. You fill in the basics and the files land right on the new install.</div>
+          <div class="muted" style="margin-top:2px">Start from files you already have - photos, PDFs, work orders, proofs. You fill in the basics and the files land right on the new work order.</div>
         </button>
         <button onclick="njChoose('agent')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
           <div style="font-weight:800;font-size:15px">&#10024; Describe it - Vexus writes the SOW</div>
-          <div class="muted" style="margin-top:2px">For recuts, removals, surveys and other additional installs with no CoreBridge order. Give a brief description and Vexus generates the SOW for you.</div>
+          <div class="muted" style="margin-top:2px">For recuts, removals, surveys and other additional work orders with no CoreBridge order. Give a brief description and Vexus generates the SOW for you.</div>
         </button>
       </div>
       <div class="row" style="margin-top:14px"><button onclick="closeNewProject()">Cancel</button></div>
@@ -624,14 +624,14 @@
         <div style="grid-column:1/-1"><label>Files</label><input id="pFiles" type="file" multiple style="display:block;margin-top:4px"></div>
       </div>
       <div class="row" style="margin-top:14px">
-        <button class="primary" onclick="pmCreateProject()">Create install</button>
+        <button class="primary" onclick="pmCreateProject()">Create work order</button>
         <button onclick="closeNewProject()">Cancel</button>
       </div>
     </div>
     <div id="njAgent" class="hidden">
       <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Describe it and Vexus writes the SOW - no CoreBridge order needed.</div>
       <div class="formgrid">
-        <div><label>Type</label><select id="aKind"><option value="recut">Recut</option><option value="removal">Removal</option><option value="survey">Survey</option><option value="other">Other additional install</option></select></div>
+        <div><label>Type</label><select id="aKind"><option value="recut">Recut</option><option value="removal">Removal</option><option value="survey">Survey</option><option value="other">Other additional work order</option></select></div>
         <div><label>Customer</label><input id="aCustomer" type="text"></div>
         <div><label>Title (optional)</label><input id="aTitle" type="text" placeholder="Named from type + customer if blank"></div>
         <div><label>Address</label><input id="aAddress" type="text"></div>
@@ -872,7 +872,7 @@ async function ensurePmProject(r){
   const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • ");
   if(contact) lines.push("Contact: " + contact);
   if(r.companycam_url) lines.push("CompanyCam: " + r.companycam_url);
-  if(r.guide_url) lines.push("Install Files: " + r.guide_url);
+  if(r.guide_url) lines.push("Work Orders and Proofs: " + r.guide_url);
   const note = { id: uid(), project_id: proj.id, location_id: null, actor: "System", body: lines.join("\n"), created_at: nowISO() };
   if(!SHARED){ pmProjects.push(proj); pmNotes.push(note); }
   else {
@@ -1242,7 +1242,7 @@ function openHrsView(dayIso){
     const propNote = pTot > 0 ? ` \u00B7 +${fmtH(pTot)} proposed` : "";
     const listHTML = list.length
       ? `<div class="hrslist">${list.map(x=>`${esc(x.num)} \u2014 ${esc(x.cust)} \u00B7 ${x.hours==null ? "no hours recorded" : fmtH(x.hours)}${x.prop ? " \u00B7 proposed" : ""}`).join("<br>")}</div>`
-      : `<div class="hrslist">No installs this day.</div>`;
+      : `<div class="hrslist">No work orders this day.</div>`;
     return {head:`<span class="hrstotal">${total}${propNote}</span>`, bar:`<div class="hrsbar">${segs}${mark}</div>`, listHTML};
   };
   const body = order.map(ins=>{
@@ -1259,7 +1259,7 @@ function openHrsView(dayIso){
 function renderCalDetail(){
   const box = document.getElementById("calDetail");
   if(!box) return;
-  if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its installs. This calendar mirrors the Install Tracker and refreshes with every tracker scan (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
+  if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its work orders. This calendar mirrors the Install Tracker and refreshes with every tracker scan (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
   box.innerHTML = calDayDetailHTML(calSelDay);
 }
 function calDayDetailHTML(dayIso, scheduledOnly){
@@ -1269,8 +1269,8 @@ function calDayDetailHTML(dayIso, scheduledOnly){
   const w = wxByDate[dayIso];
   const wxLine = w ? `<div class="muted" style="margin-bottom:8px">${wxIcon(w.code)} ${w.hi}\u00B0F / ${w.lo}\u00B0F \u2014 Charlotte forecast for this day</div>` : "";
   const total = jobs.length + board.length;
-  if(!total) return `<h3 style="margin:14px 0 6px">${dstr}</h3>${wxLine}<div class="muted">${scheduledOnly?"No scheduled installs on the tracker for this day.":"No installs on the tracker for this day."}</div>`;
-  let html = `<h3 style="margin:14px 0 6px">${dstr} \u2014 ${total} install${total>1?"s":""}</h3>${wxLine}` + jobs.map(t=>{
+  if(!total) return `<h3 style="margin:14px 0 6px">${dstr}</h3>${wxLine}<div class="muted">${scheduledOnly?"No scheduled work orders on the tracker for this day.":"No work orders on the tracker for this day."}</div>`;
+  let html = `<h3 style="margin:14px 0 6px">${dstr} \u2014 ${total} work order${total>1?"s":""}</h3>${wxLine}` + jobs.map(t=>{
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
     const meta = [t.crew?("Crew: "+esc(t.crew)):"", t.hours!=null?esc(t.hours)+" hrs":"", t.address?esc(t.address):""].filter(Boolean).join(" \u2022 ");
@@ -1451,11 +1451,11 @@ function openDayPopout(dayIso){
   else { cols = "repeat(auto-fill,minmax(290px,1fr))"; }
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
     <div class="calmodal wide">
-      <div class="calmhead"><h3 style="margin:0;color:var(--navy)">${dstr}${total?` \u2014 ${total} install${total>1?"s":""}`:""}</h3><button class="editicon" onclick="closeCalJob()" title="Close">\u2715</button></div>
+      <div class="calmhead"><h3 style="margin:0;color:var(--navy)">${dstr}${total?` \u2014 ${total} work order${total>1?"s":""}`:""}</h3><button class="editicon" onclick="closeCalJob()" title="Close">\u2715</button></div>
       ${wxLine}
       ${evtSection}
       ${addEvtForm}
-      ${total?`<div class="daygrid${roomy}" style="grid-template-columns:${cols}">${cards.html}</div>`:`<div class="muted">No installs on the tracker for this day.</div>`}
+      ${total?`<div class="daygrid${roomy}" style="grid-template-columns:${cols}">${cards.html}</div>`:`<div class="muted">No work orders on the tracker for this day.</div>`}
     </div></div>`;
 }
 
@@ -1492,8 +1492,8 @@ function renderTracker(){
   const subs = rest.filter(r=>r.subcontracted);
   const sel = document.getElementById("trkSubs");
   if(sel) sel.innerHTML = subs.length ? `<div onclick="toggleTrkSubs()" style="margin:26px 0 4px;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-      <h3 style="margin:0;color:var(--navy)">${trkSubsOpen ? "\u25BE" : "\u25B8"} SUBCONTRACTED INSTALLS <span class="count">${subs.length}</span></h3>
-      <span class="muted">${trkSubsOpen ? "Tap to collapse." : "Installs handed to a subcontractor \u2014 tap to expand."}</span>
+      <h3 style="margin:0;color:var(--navy)">${trkSubsOpen ? "\u25BE" : "\u25B8"} SUBCONTRACTED WORK ORDERS <span class="count">${subs.length}</span></h3>
+      <span class="muted">${trkSubsOpen ? "Tap to collapse." : "Work orders handed to a subcontractor \u2014 tap to expand."}</span>
     </div>${trkSubsOpen ? subs.map(trkRowHTML).join("") : ""}` : "";
   const normal = rest.filter(r=>!r.subcontracted && (r.status||"").trim());
   const order = ["NEW","Pre-planning","Planning","Scheduled","On Hold","Completed"];
@@ -1584,7 +1584,7 @@ function openCalJob(idx){
         </div>
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:""}
+          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(t.order_number)}
           ${stageActionHTML(t.order_number)}
@@ -1649,7 +1649,7 @@ function openRowJob(r){
         </div>
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:""}
+          ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
           ${guideActionHTML(r.order_number)}
           ${stageActionHTML(r.order_number)}
@@ -1670,7 +1670,7 @@ function renderArchive(){
       <div class="muted">Installed ${fmtDate(r.agreed_date)} • ${esc(r.agreed_crew||"")} • ${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}</div></div>
       <button class="small" onclick="openDrawer('${r.id}')">View history</button>
       <button class="small" onclick="unarchive('${r.id}')">Back to board</button>
-    </div>`).join("") : `<div class="empty">Nothing archived yet. Completed and closed installs will live here.</div>`;
+    </div>`).join("") : `<div class="empty">Nothing archived yet. Completed and closed work orders will live here.</div>`;
 }
 
 /* ---------------- Drawer (the documented record) ---------------- */
@@ -1693,7 +1693,7 @@ async function deleteRequest(){
   if(e2){ toast("Delete failed: " + e2.message); return; }
   closeDrawer(); await loadData(); toast("Request deleted");
 }
-function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Install completed", archived:"Archived", unarchived:"Back on the board", guide:"Install files", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
@@ -1759,8 +1759,8 @@ function renderDrawer(){
     if(!pp && isJ && st!=="ready-for-install" && st!=="install-scheduled" && st!=="closed") inner += `<div class="muted">Waiting on Hannah to move this job to Ready for Install and propose a date.</div>`;
     if(!pp && isJ && st==="ready-for-install") inner += proposeForm("Propose an install date", "Propose date");
     if(st==="install-scheduled"){
-      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. A project file is open in Project Management. This card archives itself the day after the scheduled date — or archive it now if the install finished early.</div>`;
-      if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Install done → Archive</button></div>`;
+      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. A work order file is open in Project Management. This card archives itself the day after the scheduled date — or archive it now if the work finished early.</div>`;
+      if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Done → Archive</button></div>`;
 
     }
     inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
@@ -1809,7 +1809,7 @@ function renderDrawer(){
         ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
       </div>`:""}
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Install Files (WO + proofs)</button></a>`:"")}
+        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
         ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
@@ -1892,24 +1892,24 @@ async function addNote(){
 function guideSection(r){
   let inner = "";
   if(r.guide_url){
-    inner += `<div style="margin-bottom:8px"><b>${esc(r.guide_name||"Install file")}</b></div>
+    inner += `<div style="margin-bottom:8px"><b>${esc(r.guide_name||"Work orders & proofs")}</b></div>
       <div class="row">
         <button class="primary" onclick="window.open('${esc(r.guide_url)}','_blank')">View / print</button>
         ${isEditor() ? `<button onclick="toggleGuideEdit()">${guideEditOpen?"Cancel":"Replace link"}</button>
         <button class="red" onclick="removeGuide()">Remove</button>` : ""}
       </div>`;
   } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No install file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Installs</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
+    inner += `<div class="muted" style="margin-bottom:8px">No work orders & proofs file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Work Orders</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
   }
   if(isEditor() && (!r.guide_url || guideEditOpen)){
     inner += `<label>Drive link to the guide PDF</label>
       <input type="text" id="gUrl" placeholder="Paste the Google Drive link">
       <label>File name (optional)</label>
-      <input type="text" id="gName" placeholder="e.g. I-CH-96917 Install Files.pdf">
+      <input type="text" id="gName" placeholder="e.g. I-CH-96917 Work Orders and Proofs.pdf">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachGuide()">Attach guide</button>
-      <button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Installs folder</button></div>`;
+      <button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Work Orders folder</button></div>`;
   } else {
-    inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Installs folder</button></div>`;
+    inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Work Orders folder</button></div>`;
   }
   return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">INSTALL FILES</h4>${inner}</div>`;
 }
@@ -1921,17 +1921,17 @@ async function attachGuide(){
   if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid Drive link first"); return; }
   const r = requests.find(x=>x.id===openId);
   const ev = evBase("guide");
-  ev.body = (r && r.guide_url ? "Install file replaced: " : "Install file attached: ") + (name || "Install file");
+  ev.body = (r && r.guide_url ? "Work orders & proofs file replaced: " : "Work orders & proofs file attached: ") + (name || "Work orders & proofs");
   guideEditOpen = false;
-  await addEvent(ev, {guide_url:url, guide_name:name || "Install guide"});
-  toast("Install file attached");
+  await addEvent(ev, {guide_url:url, guide_name:name || "Work Orders and Proofs"});
+  toast("Work orders & proofs file attached");
 }
 async function removeGuide(){
   if(!isEditor()) return;
-  const ev = evBase("guide"); ev.body = "Install file removed.";
+  const ev = evBase("guide"); ev.body = "Work orders & proofs file removed.";
   guideEditOpen = false;
   await addEvent(ev, {guide_url:null, guide_name:null});
-  toast("Install file removed");
+  toast("Work orders & proofs file removed");
 }
 
 /* ---------------- CompanyCam project link ---------------- */
@@ -2019,7 +2019,7 @@ async function markTracker(){
   toast("Marked tracker updated");
 }
 async function completeInstall(){
-  const ev = evBase("completed"); ev.body = "Install completed — moved to the Archive.";
+  const ev = evBase("completed"); ev.body = "Work order completed — moved to the Archive.";
   await addEvent(ev, {archived:true, status:"closed"});
   closeDrawer(); showView("archive");
   toast("Archived — on record in the Archive");
@@ -2244,8 +2244,8 @@ function renderPmBoard(){
     const items = act.filter(p=>pmStatusFilter==="all" || pmNormStatus(p.status)===pmStatusFilter).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
     board.className = "";
     board.innerHTML = pmViewStyle === "grid"
-      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No installs match that number" : "Nothing here"}</div>`}</div>`
-      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No installs match that number" : "Nothing here"}</div>`}</div>`;
+      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No work orders match that number" : "Nothing here"}</div>`}</div>`
+      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No work orders match that number" : "Nothing here"}</div>`}</div>`;
   }
 }
 
@@ -2326,7 +2326,7 @@ function closeNewProject(){ njGroupId = ""; document.getElementById("pmModal").c
 async function pmCreateProject(){
   if(!isEditor()) return;
   const title = document.getElementById("pTitle").value.trim();
-  if(!title){ toast("Give the install a title"); return; }
+  if(!title){ toast("Give the work order a title"); return; }
   const fileList = Array.from((document.getElementById("pFiles")||{}).files||[]);
   const cc = document.getElementById("pCc").value.trim();
   const prodDue = document.getElementById("pProdDue").value || "";
@@ -2342,7 +2342,7 @@ async function pmCreateProject(){
       companycam_url: cc, jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
       created_at: nowISO(), updated_at: nowISO() };
     if(!SHARED){ pmOrders.push(orow); }
-    else { const { error: oe } = await sb.from("pm_orders").insert(orow); if(oe) toast("Install created, but the product due date failed: " + oe.message); else pmOrders.push(orow); }
+    else { const { error: oe } = await sb.from("pm_orders").insert(orow); if(oe) toast("Work order created, but the product due date failed: " + oe.message); else pmOrders.push(orow); }
   }
   if(instDue){
     const r = { id: uid(), job_number: "", type: "Install", customer: "", address: "", scope: title, hours: null, due_date: prodDue || null,
@@ -2350,7 +2350,7 @@ async function pmCreateProject(){
       corebridge_url: null, companycam_url: cc || null, contact_name: "", contact_phone: "", contact_email: "",
       status: "install-scheduled", agreed_date: instDue, agreed_crew: "", archived: false,
       pm_project_id: row.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor, type: "created", body: "Schedule set from the install page.", date: null, crew: null, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
     await addRequest(r, ev);
   }
   ["pTitle","pCc","pProdDue","pInstDue","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
@@ -2387,7 +2387,7 @@ async function pmCreateProjectAgent(){
   const desc = document.getElementById("aDesc").value.trim();
   if(!customer){ toast("Give the customer - Vexus needs to know whose job this is."); return; }
   if(!desc){ toast("Give a brief description - that is what Vexus writes the SOW from."); return; }
-  const kindLabel = { recut: "Recut", removal: "Removal", survey: "Survey", other: "Additional install" }[kind] || "Additional install";
+  const kindLabel = { recut: "Recut", removal: "Removal", survey: "Survey", other: "Additional work order" }[kind] || "Additional work order";
   const title = document.getElementById("aTitle").value.trim() || (customer + " - " + kindLabel);
   const contact = document.getElementById("aContact").value.trim();
   const related = document.getElementById("aRelated").value.trim();
@@ -2403,11 +2403,11 @@ async function pmCreateProjectAgent(){
   else { const { error: ne } = await sb.from("pm_notes").insert(note); if(ne) toast("Note failed: " + ne.message); }
   if(SHARED){
     const { error: se } = await sb.from("sow_requests").insert({ id: uid(), project_id: row.id, kind, description: desc, requested_by: actor, status: "queued", created_at: nowISO() });
-    if(se) toast("Install created, but the SOW request failed: " + se.message);
+    if(se) toast("Work order created, but the SOW request failed: " + se.message);
   }
   ["aCustomer","aTitle","aAddress","aContact","aRelated","aDesc"].forEach(i=>document.getElementById(i).value="");
   closeNewProject(); await pmAfter(); openProject(row.id);
-  toast("Install created - Vexus is writing the SOW from your description");
+  toast("Work order created - Vexus is writing the SOW from your description");
 }
 
 
@@ -2445,7 +2445,7 @@ async function setJobCover(imageId){
   const im = pmImages.find(i=>i.id===imageId);
   if(!im) return;
   const proj = pmProjects.find(p=>p.id===im.project_id);
-  if(!proj){ toast("That photo is not on an install page."); return; }
+  if(!proj){ toast("That photo is not on a work order page."); return; }
   proj.cover_url = im.url; proj.cover_path = "";
   if(SHARED){ try{ await pmPatch(proj.id, {cover_url: im.url, cover_path: ""}); }catch(e){} }
   const ord = pmOrders.find(o=>o.project_id===proj.id);
@@ -2492,13 +2492,13 @@ function openStatList(kind, arg){
   if(kind==="projects"){
     title = "Projects";
     list = pmGroups;
-    rowFn = g => { const n = pmProjects.filter(p=>p.group_id===g.id && !p.archived).length; return `<div class="duerow" onclick="closeCalJob();openGroupPage('${g.id}')"><span><b>${esc(g.name||"Project")}</b>${g.customer ? " — " + esc(g.customer) : ""}</span><span class="pill">${n} install${n===1?"":"s"}</span></div>`; };
+    rowFn = g => { const n = pmProjects.filter(p=>p.group_id===g.id && !p.archived).length; return `<div class="duerow" onclick="closeCalJob();openGroupPage('${g.id}')"><span><b>${esc(g.name||"Project")}</b>${g.customer ? " — " + esc(g.customer) : ""}</span><span class="pill">${n} work order${n===1?"":"s"}</span></div>`; };
     emptyMsg = "No projects yet.";
   } else if(kind==="installs"){
-    title = "Installs tracked";
+    title = "Work orders tracked";
     list = pmProjects.filter(p=>!p.archived);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Install")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
-    emptyMsg = "No installs yet.";
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span></div>`;
+    emptyMsg = "No work orders yet.";
   } else if(kind==="todos"){
     title = "Open to-dos";
     list = pmTodos.filter(t=>t.status!=="done");
@@ -2511,10 +2511,10 @@ function openStatList(kind, arg){
     emptyMsg = "No files yet.";
   } else if(kind==="status"){
     const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
-    title = (st ? st.label : "Installs") + " — installs";
+    title = (st ? st.label : "Work orders") + " — work orders";
     list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Install")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span></div>`;
-    emptyMsg = "No installs in this status.";
+    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span></div>`;
+    emptyMsg = "No work orders in this status.";
   }
   const shown = list.slice(0, 300);
   const rows = shown.length ? shown.map(rowFn).join("") : `<div class="muted">${emptyMsg}</div>`;
@@ -2676,17 +2676,17 @@ function renderPmGroups(){
     return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer">
       <div class="job">${esc(g.name)}</div>
       <div class="cust">${esc(g.customer||"")}</div>
-      <div class="meta">${mem.length ? `<span class="pill">${mem.length} install${mem.length===1?"":"s"}</span> ` : ""}${locCount ? `<span class="pill">${locCount} location${locCount===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
+      <div class="meta">${mem.length ? `<span class="pill">${mem.length} work order${mem.length===1?"":"s"}</span> ` : ""}${locCount ? `<span class="pill">${locCount} location${locCount===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
       ${g.note ? `<div class="muted" style="margin-top:6px">${esc(g.note)}</div>` : ""}
     </div>`;
   }).join("");
   const ungrouped = pmProjects.filter(p=>!p.archived && !groupById(p.group_id||""));
   const custOpts = [...new Set(pmProjects.map(p=>p.customer||"").filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
   el.innerHTML = `
-    <p class="muted" style="margin-top:0">A Project groups the installs and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or install page, then add more installs from the Project page or the install itself.</p>
+    <p class="muted" style="margin-top:0">A Project groups the work orders and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or work order page, then add more work orders from the Project page or the work order itself.</p>
     ${pmGroups.length ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No Projects yet.</div>`}
     ${ed ? `<div class="psec" style="margin-top:16px"><h3>NEW PROJECT</h3><div class="row"><input type="text" id="pgName" placeholder="Project name (e.g. Piedmont Medical — 2026 Rebranding)" style="flex:1;min-width:260px"><input type="text" id="pgCustomer" placeholder="Customer" list="pgCustList" style="max-width:260px"><datalist id="pgCustList">${custOpts}</datalist><button class="primary" onclick="pmCreateGroup()">Create Project</button></div></div>` : ""}
-    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} install${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
+    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} work order${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
 }
 function renderGroupPage(el){
   const g = groupById(openGroupId);
@@ -2709,7 +2709,7 @@ function renderGroupPage(el){
       ${g.customer ? `<div class="muted" style="margin-top:4px">Customer: <a href="#" onclick="openCustomerPage('${esc(g.customer).replace(/'/g,"\\'")}');return false">${esc(g.customer)}</a></div>` : ""}
       ${g.note ? `<div style="margin-top:8px;white-space:pre-wrap">${esc(g.note)}</div>` : ""}
       <div class="calkv" style="margin-top:12px">
-        <div><div class="k">INSTALLS</div><div class="v">${mem.length}</div></div>
+        <div><div class="k">WORK ORDERS</div><div class="v">${mem.length}</div></div>
         <div><div class="k">LOCATIONS</div><div class="v">${locs.length}</div></div>
         <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
         <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>memIds.includes(t.project_id) && t.status!=="done").length}</div></div>
@@ -2720,10 +2720,10 @@ function renderGroupPage(el){
         <div><label>Note</label><input type="text" id="pgEditNote" value="${esc(g.note||"")}"></div>
       </div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveGroup('${g.id}')">Save Project</button><button style="color:#B3261E" onclick="pmDeleteGroup('${g.id}')">Delete Project</button></div></div>` : ""}
     </div>
-    <div class="psec"><h3>INSTALLS</h3>
-      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No installs in this Project yet.</div>`}
-      ${ed ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="openNewProject('${g.id}')">+ Add new install</button><span class="muted">Creates a new install already filed in this Project.</span></div>` : ""}
-      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Install")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add install</button></div>` : ""}
+    <div class="psec"><h3>WORK ORDERS</h3>
+      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No work orders in this Project yet.</div>`}
+      ${ed ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="openNewProject('${g.id}')">+ Add new work order</button><span class="muted">Creates a new work order already filed in this Project.</span></div>` : ""}
+      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Work order")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add work order</button></div>` : ""}
     </div>
     ${locs.length ? `<div class="psec"><h3>LOCATIONS</h3><div class="locgrid">${locBlock}</div></div>` : ""}
     ${loose.length ? `<div class="psec"><h3>ORDERS NOT TIED TO A LOCATION</h3>${loose.map(pmOrderRowHTML).join("")}</div>` : ""}`;
@@ -2749,7 +2749,7 @@ async function pmSaveGroup(id){
 async function pmDeleteGroup(id){
   if(!isEditor()) return;
   const g = groupById(id); if(!g) return;
-  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts installs are NOT deleted — they just leave the Project.")) return;
+  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts work orders are NOT deleted — they just leave the Project.")) return;
   for(const p of groupMembers(id)) await pmPatch(p.id, { group_id: null });
   if(SHARED){ const { error } = await sb.from("pm_groups").delete().eq("id", id); if(error){ toast("Delete failed: " + error.message); return; } }
   pmGroups = pmGroups.filter(x=>x.id!==id);
@@ -2759,7 +2759,7 @@ async function pmGroupAddMember(gid){
   if(!isEditor()) return;
   const sel = document.getElementById("pgAddMember"); if(!sel || !sel.value) return;
   await pmPatch(sel.value, { group_id: gid });
-  toast("Install added to the Project");
+  toast("Work order added to the Project");
   renderPm();
 }
 function projectActionHTML(p){
@@ -2786,7 +2786,7 @@ async function pmConvertToProject(pid){
   if(SHARED){ const { error } = await sb.from("pm_groups").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
   pmGroups.push(row);
   await pmPatch(pid, { group_id: row.id });
-  toast("Project created - this order is its first install");
+  toast("Project created - this order is its first work order");
   openGroupPage(row.id);
 }
 async function pmAddToProject(pid){
@@ -2845,12 +2845,12 @@ function renderPmCustomers(){
     const nextDue = dues.find(d=>d>=tISO) || dues[dues.length-1] || "";
     return `<div class="card" onclick="openCustomerPage('${esc(c).replace(/'/g,"\\'")}')" style="cursor:pointer">
       <div class="job">${esc(c)}</div>
-      <div class="meta">${files.length ? `<span class="pill">${files.length} install${files.length===1?"":"s"}</span> ` : ""}${grps.length ? `<span class="pill">${grps.length} project${grps.length===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
+      <div class="meta">${files.length ? `<span class="pill">${files.length} work order${files.length===1?"":"s"}</span> ` : ""}${grps.length ? `<span class="pill">${grps.length} project${grps.length===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
       ${nextDue ? `<div class="muted" style="margin-top:6px">Product due ${fmtDate(nextDue)}</div>` : ""}
       <div style="margin-top:8px">${customerDbHTML(c, ci)}</div>
     </div>`;
   }).join("");
-  el.innerHTML = `<p class="muted" style="margin-top:0">Every customer's hub — all of their Projects, installs and orders in one place.</p>${cards ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No customers yet.</div>`}`;
+  el.innerHTML = `<p class="muted" style="margin-top:0">Every customer's hub — all of their Projects and work orders in one place.</p>${cards ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No customers yet.</div>`}`;
 }
 function renderCustomerPage(el){
   const c = openCustomer;
@@ -2864,15 +2864,15 @@ function renderCustomerPage(el){
     <div class="psec" style="margin-top:12px">
       <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(c)}</h2>
       <div class="calkv" style="margin-top:12px">
-        <div><div class="k">INSTALLS</div><div class="v">${act.length}</div></div>
+        <div><div class="k">WORK ORDERS</div><div class="v">${act.length}</div></div>
         <div><div class="k">PROJECTS</div><div class="v">${grps.length}</div></div>
         <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
         <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>fids.includes(t.project_id) && t.status!=="done").length}</div></div>
       </div>
       <div class="row" style="margin-top:12px">${customerDbPageHTML(c)}</div>
     </div>
-    ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} install${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
-    <div class="psec"><h3>INSTALLS</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active installs for this customer.</div>`}</div>
+    ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} work order${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
+    <div class="psec"><h3>WORK ORDERS</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active work orders for this customer.</div>`}</div>
     ${ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : ""}`;
 }
 
@@ -2931,7 +2931,7 @@ function hubAlertsHTML(today){
     const ords = pmOrders.filter(o=>o.project_id===p.id);
     const notReady = [];
     ords.forEach(o=>{ (o.products||[]).forEach(pr=>{ if(pr.status && !/^BUILT/i.test(String(pr.status).trim())) notReady.push(pr); }); });
-    if(info.productDue && info.productDue > info.date) issues.push("Product due " + fmtDate(info.productDue) + " - AFTER this install");
+    if(info.productDue && info.productDue > info.date) issues.push("Product due " + fmtDate(info.productDue) + " - AFTER the install date");
     else if(notReady.length) issues.push("Products not ready yet (" + notReady.slice(0,2).map(x=>esc(x.name||"item")).join(", ") + (notReady.length>2 ? " +" + (notReady.length-2) + " more" : "") + ")");
     else if(info.productDue && info.productDue < plannerTodayStr() && ords.length) issues.push("Product was due " + fmtDate(info.productDue) + " - readiness unconfirmed");
     const wx = wxByDate[String(info.date).slice(0,10)];
@@ -2944,7 +2944,7 @@ function hubAlertsHTML(today){
     const prep = prepState(p);
     if(!prep.email) issues.push(bd < 0 ? "Heads-up email not sent - install date has passed" : (bd === 0 ? "Heads-up email not sent - install is TODAY" : "Heads-up email not sent - install in " + bd + " business day" + (bd===1?"":"s")));
     const myT = pmTodos.filter(t=>t.project_id===p.id && t.status!=="done");
-    if(myT.length) issues.push(myT.length + " open to-do" + (myT.length===1?"":"s") + " on this install");
+    if(myT.length) issues.push(myT.length + " open to-do" + (myT.length===1?"":"s") + " on this work order");
     const rec = installPrep[p.id] || {};
     const isDismissed = !!rec.dismissed && rec.dismissed_for === String(info.date).slice(0,10);
     (isDismissed ? dismissedRows : rows).push({ p, info, days, bd, issues, prep });
@@ -2961,7 +2961,7 @@ function hubAlertsHTML(today){
       : `<button class="small" onclick="pmDismissAlert('${r.p.id}','${String(r.info.date).slice(0,10)}')" title="Remove this alert from the hub">&#10005;</button>`);
     return `<div style="padding:7px 0;border-bottom:1px solid var(--line)${isDis ? ";opacity:.55" : ""}">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
-        <span onclick="openProject('${r.p.id}')" style="cursor:pointer;min-width:0"><b>${esc(r.p.title||r.p.customer||"Install")}</b>${r.p.job_number ? ` <span class="muted">${esc(r.p.job_number)}</span>` : ""}${r.p.customer && r.p.title ? ` <span class="muted">&middot; ${esc(r.p.customer)}</span>` : ""}</span>
+        <span onclick="openProject('${r.p.id}')" style="cursor:pointer;min-width:0"><b>${esc(r.p.title||r.p.customer||"Work order")}</b>${r.p.job_number ? ` <span class="muted">${esc(r.p.job_number)}</span>` : ""}${r.p.customer && r.p.title ? ` <span class="muted">&middot; ${esc(r.p.customer)}</span>` : ""}</span>
         <span style="flex:none;display:inline-flex;gap:6px;align-items:center"><span class="pill">${fmtDate(r.info.date)}${r.info.crew ? " &middot; " + esc(r.info.crew) : ""}</span>${xBtn}</span>
       </div>
       ${r.issues.length ? `<div style="margin-top:3px">${r.issues.map(i=>`<span class="pill" style="background:#FDECEA;color:#B3261E;margin:0 4px 3px 0">&#9888; ${i}</span>`).join("")}</div>` : ""}
@@ -2970,9 +2970,9 @@ function hubAlertsHTML(today){
   };
   const disFooter = dismissedRows.length ? `<div class="muted" style="margin-top:6px;font-size:12px">${dismissedRows.length} alert${dismissedRows.length===1?"":"s"} removed for ${dismissedRows.length===1?"its":"their"} current date${dismissedRows.length===1?"":"s"}. <a href="#" onclick="hubToggleDismissed();return false">${hubShowDismissed ? "Hide" : "Show"}</a></div>` : "";
   const disBody = hubShowDismissed ? dismissedRows.map(r=>rowHTML(r, true)).join("") : "";
-  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS</h3><div class="muted">No installs in the next 5 business days.</div></div>`;
-  if(!rows.length) return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 5 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
-  return `<div class="psec"><h3>&#9888; INSTALL ALERTS - NEXT 5 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every install needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
+  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS</h3><div class="muted">No work orders in the next 5 business days.</div></div>`;
+  if(!rows.length) return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS - NEXT 5 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
+  return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS - NEXT 5 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every work order needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
 }
 
 function renderPmHub(){
@@ -2992,17 +2992,17 @@ function renderPmHub(){
   el.innerHTML = `
   <div class="statgrid">
     <div class="stat clickable" onclick="openStatList('projects')"><div class="n">${pmGroups.length}</div><div class="l">PROJECTS</div></div>
-    <div class="stat clickable" onclick="openStatList('installs')"><div class="n">${act.length}</div><div class="l">INSTALLS TRACKED</div></div>
+    <div class="stat clickable" onclick="openStatList('installs')"><div class="n">${act.length}</div><div class="l">WORK ORDERS TRACKED</div></div>
     <div class="stat clickable" onclick="openStatList('todos')"><div class="n">${openTodos}</div><div class="l">OPEN TO-DOS</div></div>
   </div>
   ${hubAlertsHTML(today)}
   <div class="psec" style="cursor:pointer" onclick="showPmView('board')">
-    <h3 style="margin-bottom:4px">INSTALLS →</h3>
-    <div class="muted">The install database — every install with its locations, CoreBridge orders, work orders & proofs, files, to-dos and notes. ${act.length} install${act.length===1?"":"s"} on the board.</div>
+    <h3 style="margin-bottom:4px">WORK ORDERS →</h3>
+    <div class="muted">The work order database — every work order with its locations, orders, files, to-dos and notes. ${act.length} work order${act.length===1?"":"s"} on the board.</div>
   </div>
   <div class="hubgrid">
     <div class="psec">
-      <h3>INSTALLS BY STATUS</h3>
+      <h3>WORK ORDERS BY STATUS</h3>
       ${statusRows.map(r=>`<div class="barrow" style="cursor:pointer" onclick="openStatList('status','${r.id}')"><span class="bl">${r.label}</span><span class="bt"><span class="bf" style="width:${Math.round(r.n/maxS*100)}%"></span></span><span class="bv">${r.n}</span></div>`).join("")}
     </div>
   </div>
@@ -3111,7 +3111,7 @@ async function queueRefresh(orderNumber){
     if(error){ toast("Could not queue the refresh: " + error.message); return; }
   }
   refreshRequests.push(row);
-  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the install files update within a few minutes.");
+  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the work orders & proofs update within a few minutes.");
   renderBoard(); renderTracker(); renderPm();
 }
 function guideActionHTML(orderNumber){
@@ -3126,14 +3126,14 @@ async function requestGuideForOrder(orderNumber){
   const core = digitRuns(orderNumber||"")[0] || "";
   const ord = core ? (pmOrders.find(o=>String(o.order_number||"").trim().toLowerCase()===String(orderNumber||"").trim().toLowerCase()) || pmOrders.find(o=>digitRuns(o.order_number).includes(core))) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No install page for this job yet — guides are built from the Project Management install page."); return; }
+  if(!proj){ toast("No work order page for this job yet — guides are built from the Project Management work order page."); return; }
   if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a guide can't be built until the CoreBridge scan adds the work order + proofs."); return; }
   if(guideRequests.some(g=>String(g.order_number||"").trim().toLowerCase()===String(ord.order_number||"").trim().toLowerCase() && (g.status==="queued"||g.status==="building"))){ toast("A guide build is already queued for this line."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("guide_requests").insert(row);
   if(error){ toast("Could not queue the guide: " + error.message); return; }
   guideRequests.push(row);
-  toast("Install guide requested — it builds from the install page and the Print button appears here when it's ready.");
+  toast("Install guide requested — it builds from the work order page and the Print button appears here when it's ready.");
   if(openId) renderDrawer();
 }
 
@@ -3184,14 +3184,14 @@ async function requestStageForOrder(orderNumber){
   const core = digitRuns(orderNumber||"")[0] || "";
   const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No install page for this job yet — parts lists are built from the Project Management install page."); return; }
+  if(!proj){ toast("No work order page for this job yet — parts lists are built from the Project Management work order page."); return; }
   if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
   if(stageRequests.some(g=>g.project_id===proj.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("stage_requests").insert(row);
   if(error){ toast("Could not queue the parts list: " + error.message); return; }
   stageRequests.push(row);
-  toast("Parts list requested — it builds from the work order on the install page.");
+  toast("Parts list requested — it builds from this work order's page.");
   if(openId) renderDrawer();
 }
 
@@ -3271,7 +3271,7 @@ async function pmSaveSchedContact(pid){
       corebridge_url: null, contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
       status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
       pm_project_id: p.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the install page.", date: null, crew: null, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
     await addRequest(r, ev);
   }
   toast("Schedule & contacts saved");
@@ -3303,14 +3303,14 @@ async function pmAddInstallOrder(pid){
     created_at: nowISO(), updated_at: nowISO() };
   if(SHARED){ const { error } = await sb.from("pm_orders").insert(row); if(error){ toast("Add failed: " + error.message); return; } }
   pmOrders.push(row);
-  toast("Install added: " + num);
+  toast("Work order added: " + num);
   renderProject();
 }
 
 function renderProject(){
   const wrap = document.getElementById("projectProfile"); if(!wrap) return;
   const p = pmProjects.find(x=>x.id===openProjectId);
-  if(!p){ wrap.innerHTML = `<div class="empty">Project not found.</div>`; return; }
+  if(!p){ wrap.innerHTML = `<div class="empty">Work order not found.</div>`; return; }
   document.getElementById("projBannerSub").textContent = (p.customer||"") + (p.job_number ? " • " + p.job_number : "");
   const ed = isEditor();
   if(ed) ensureProjectOrder(p);
@@ -3335,7 +3335,7 @@ function renderProject(){
         <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add install</button><span class="muted">Adds a CoreBridge work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>CoreBridge order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add install</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
+        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add work order</button><span class="muted">Adds a CoreBridge work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>CoreBridge order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add work order</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
         <div class="calkv" style="margin-top:12px">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
@@ -3350,7 +3350,7 @@ function renderProject(){
         ${sowWhat ? `<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHAT IT IS</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhat)}</div></div>` : ""}
         ${sowWhere ? `<div style="margin-top:10px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHERE IT'S GOING</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhere)}</div></div>` : ""}
       </div>
-      ${ed ? `<span style="display:flex;gap:8px">${!p.archived ? `<button class="editicon" onclick="togglePmEdit()" title="Edit project">✎</button>` : ""}<button class="editicon del" onclick="pmDeleteProject()" title="Remove — delete this project">✕</button></span>` : ""}
+      ${ed ? `<span style="display:flex;gap:8px">${!p.archived ? `<button class="editicon" onclick="togglePmEdit()" title="Edit work order">✎</button>` : ""}<button class="editicon del" onclick="pmDeleteProject()" title="Remove — delete this work order">✕</button></span>` : ""}
     </div>
     ${p.archived ? `<div class="row" style="margin-top:12px">${ed ? `<button onclick="pmUnarchive('${p.id}')">Back to board</button>` : ""}</div>` : ""}
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
@@ -3365,24 +3365,24 @@ function renderProject(){
       <div><label>Site contact email</label><input type="text" id="pmCtEmail" value="${esc(sched.cEmail)}"></div>
       <div><label>Salesperson</label><input type="text" id="pmSalesperson" value="${esc(p.salesperson||"")}"></div>
     </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the install. Site contact and salesperson live on this install — install guides use the salesperson name from here.</span></div></div>` : ""}
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the work order. Site contact and salesperson live on this work order — install guides use the salesperson name from here.</span></div></div>` : ""}
     ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
   </div>
-  ${pOrders.length ? `<div class="psec"><h3>INSTALLS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each install is a CoreBridge work order on this project. Click one to open it.</div></div>` : ""}
+  ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order is a CoreBridge order on this project. Click one to open it.</div></div>` : ""}
   <div class="psec sowsec">
-    <h3>INSTALL SOW &amp; NOTES</h3>
-    ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Install scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this install \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No install SOW entered yet.</div>`)}
+    <h3>WORK ORDER SOW &amp; NOTES</h3>
+    ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this work order \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No work order SOW entered yet.</div>`)}
   </div>
   <div class="psec">
     <h3>LINKS &amp; COREBRIDGE</h3>
     <div class="row">
       ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
-      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Install Files (WO + proofs)</button></a>` : ""}
-      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Install Files link yet${ed ? " — CoreBridge and Install Files can be added with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
+      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Work Orders and Proofs link yet${ed ? " — CoreBridge and Work Orders and Proofs can be added with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
-    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this install yet.</span></div>
+    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this work order yet.</span></div>
     <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
     ${guideBlockHTML(p, ed)}
     ${stageBlockHTML(p)}
@@ -3454,7 +3454,7 @@ async function pmSaveEdit(){
 async function pmDeleteProject(){
   if(!isEditor()) return;
   const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  if(!confirm("Delete " + (p.title||"this project") + " permanently?\n\nThis removes the project file with its images, to-dos and notes. This cannot be undone.")) return;
+  if(!confirm("Delete " + (p.title||"this project") + " permanently?\n\nThis removes the work order file with its images, to-dos and notes. This cannot be undone.")) return;
   if(!SHARED){
     pmProjects = pmProjects.filter(x=>x.id!==p.id);
     pmTodos = pmTodos.filter(x=>x.project_id!==p.id);
@@ -3462,7 +3462,7 @@ async function pmDeleteProject(){
     pmImages = pmImages.filter(x=>x.project_id!==p.id);
     pmLocations = pmLocations.filter(x=>x.project_id!==p.id);
     pmOrders = pmOrders.filter(x=>x.project_id!==p.id);
-    openProjectId = null; openLocationId = null; openOrderId = null; saveLocal(); backToPm(); toast("Project deleted"); return;
+    openProjectId = null; openLocationId = null; openOrderId = null; saveLocal(); backToPm(); toast("Work order deleted"); return;
   }
   const imgs = pmImages.filter(x=>x.project_id===p.id && x.path);
   if(imgs.length){ try{ await sb.storage.from("pm-images").remove(imgs.map(x=>x.path)); }catch(e){} }
@@ -3576,10 +3576,10 @@ async function pmSaveSow(){
   const v = ta.value;
   const p0 = pmProjects.find(x=>x.id===openProjectId); if(!p0) return;
   p0.sow_text = v;
-  if(!SHARED){ toast("Install SOW saved \u2713"); return; }
+  if(!SHARED){ toast("Work order SOW saved \u2713"); return; }
   await pmPatch(p0.id, {sow_text: v});
   const p1 = pmProjects.find(x=>x.id===openProjectId);
-  if(p1 && (p1.sow_text||"") === v) toast("Install SOW saved \u2713");
+  if(p1 && (p1.sow_text||"") === v) toast("Work order SOW saved \u2713");
 }
 
 async function pmDeleteOrderById(id){ openOrderId = id; await pmDeleteOrder(); }
@@ -3823,7 +3823,7 @@ function pmOrdEditForm(o){
       <div><label>Order #</label><input type="text" id="oeNum" value="${esc(o.order_number||"")}"></div>
       <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
-      <div><label>Install Files link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
+      <div><label>Work Orders and Proofs link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
       <div><label>CoreBridge link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
       <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
       <div><label>CoreBridge status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
@@ -3870,7 +3870,7 @@ function renderOrder(){
   const ed = isEditor() && !(p && p.archived);
   const prods = Array.isArray(o.products) ? o.products : [];
   const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
-  const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Install Files", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
+  const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
   const cbUrl = o.corebridge_url || (p ? p.corebridge_url : "") || "";
   wrap.innerHTML = `
   <div class="psec">
@@ -3892,10 +3892,10 @@ function renderOrder(){
     <div class="row" style="margin-top:14px">
       ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Install Files</button></a>` : ""}
+      ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
       ${guideActionHTML(o.order_number)}${printGuideBtnHTML(o.order_number)}
     </div>
-    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Installs folder.</div>`}
+    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Work Orders folder.</div>`}
   </div>
   <div class="psec">
     <h3>PRODUCTS (FROM COREBRIDGE)</h3>
@@ -4034,7 +4034,7 @@ function renderAdmin(){
     <div class="hqgrid">
       <section class="hqcard">
         <h3>Labels</h3>
-        <p class="sub">Colored chips on installs — board cards, list rows and the project page. Deleting a label also removes it from every project using it.</p>
+        <p class="sub">Colored chips on work orders — board cards, list rows and the work order page. Deleting a label also removes it from every project using it.</p>
         ${labelRows}
         <div class="hqadd">
           <input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px">
