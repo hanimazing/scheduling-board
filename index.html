@@ -4045,11 +4045,11 @@ function renderAdmin(){
       </section>
       <section class="hqcard">
         <h3>Data health</h3>
-        <p class="sub">What still needs a link or a file, across every active project.</p>
-        ${healthList(noJF, "No Install Files PDF yet")}
+        <p class="sub">What still needs a link or a file, across every active work order.</p>
+        ${healthList(noJF, "No Work Orders and Proofs PDF yet")}
         ${healthList(noCC, "No CompanyCam link")}
         ${healthList(noCB, "No CoreBridge link")}
-        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active project has its Install Files PDF, CompanyCam and CoreBridge links.</div>` : ""}
+        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF, CompanyCam and CoreBridge links.</div>` : ""}
       </section>
       <section class="hqcard">
         <h3>Build queues</h3>
