@@ -447,7 +447,7 @@
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
     <div class="rtitle">PROJECT MANAGEMENT</div>
-    <div class="rsub">Hub, work orders, projects, customers, files &amp; CoreBridge</div>
+    <div class="rsub">Hub, work orders, projects, customers, files</div>
   </div>
   <div style="margin-left:auto;display:flex;gap:8px;flex:none">
     <button class="small" onclick="enterRoom()">Scheduling</button>
@@ -541,7 +541,7 @@
   <div id="trkDetail"></div>
   <div id="trkSubs"></div>
   <h3 style="margin:26px 0 4px;color:var(--navy)">REMAINING JOBS — BY STATUS</h3>
-  <p class="muted" style="margin:0 0 12px">Every job on the tracker that doesn't have a set install date yet — grouped by its tracker status. This page refreshes with every tracker scan (every 30 minutes, around the clock).</p>
+  <p class="muted" style="margin:0 0 12px">Every job on the tracker that doesn't have a set install date yet — grouped by its tracker status. This page refreshes from the Install Tracker (every 30 minutes, around the clock).</p>
   <div id="trkGroups"></div>
 </main>
 </div><!-- /screenTracker -->
@@ -588,7 +588,7 @@
       <div><label class="muted">Site</label><select id="nEnv"><option value="">— not set —</option><option>Indoor</option><option>Outdoor</option><option>Indoor + Outdoor</option></select></div>
       <div style="padding-top:22px"><label class="checkline"><input type="checkbox" id="nDig"> Digging required</label></div>
     </div>
-    <label class="muted">CoreBridge order link (optional)</label><input id="nCb" placeholder="Paste the CoreBridge order link">
+    <label class="muted">Work order link (optional)</label><input id="nCb" placeholder="Paste the work order link">
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="primary" onclick="createRequest()">Add request</button>
       <button onclick="closeNew()">Cancel</button>
@@ -609,7 +609,7 @@
         </button>
         <button onclick="njChoose('agent')" style="text-align:left;padding:14px;border-radius:12px;cursor:pointer">
           <div style="font-weight:800;font-size:15px">&#10024; Describe it - Vexus writes the SOW</div>
-          <div class="muted" style="margin-top:2px">For recuts, removals, surveys and other additional work orders with no CoreBridge order. Give a brief description and Vexus generates the SOW for you.</div>
+          <div class="muted" style="margin-top:2px">For recuts, removals, surveys and other additional work that has no work order yet. Give a brief description and Vexus generates the SOW for you.</div>
         </button>
       </div>
       <div class="row" style="margin-top:14px"><button onclick="closeNewProject()">Cancel</button></div>
@@ -629,7 +629,7 @@
       </div>
     </div>
     <div id="njAgent" class="hidden">
-      <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Describe it and Vexus writes the SOW - no CoreBridge order needed.</div>
+      <div class="hint"><a href="#" onclick="njChoose('');return false">&larr; Back</a> &nbsp;Describe it and Vexus writes the SOW - no work order needed.</div>
       <div class="formgrid">
         <div><label>Type</label><select id="aKind"><option value="recut">Recut</option><option value="removal">Removal</option><option value="survey">Survey</option><option value="other">Other additional work order</option></select></div>
         <div><label>Customer</label><input id="aCustomer" type="text"></div>
@@ -924,7 +924,7 @@ function openFromHash(){
   enterPm(); openProject(p.id);
 }
 
-function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather · tracker + CompanyCam scan queued"); }
+function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather"); }
 async function queueFullScan(){
   if(!sb) return;
   try{
@@ -1029,7 +1029,7 @@ function cardHTML(r){
     ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url)}
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
-    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">COREBRIDGE</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
+    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">WORK ORDER</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px">${refreshActionHTML(r.job_number)}</div>
     ${dateLine}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}<option value="closed" ${normStatus(r.status)==="closed"?"selected":""}>Closed & Archived</option></select>` : ""}
@@ -1259,7 +1259,7 @@ function openHrsView(dayIso){
 function renderCalDetail(){
   const box = document.getElementById("calDetail");
   if(!box) return;
-  if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its work orders. This calendar mirrors the Install Tracker and refreshes with every tracker scan (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
+  if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its work orders. This calendar mirrors the Install Tracker and refreshes from the Install Tracker (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
   box.innerHTML = calDayDetailHTML(calSelDay);
 }
 function calDayDetailHTML(dayIso, scheduledOnly){
@@ -1529,7 +1529,7 @@ function trkLinksHTML(r){
 function trkRowHTML(r){
   const tiS = (r.status||"")==="Scheduled" ? schedLineFor(digitRuns(r.order_number)[0]||"") : null;
   const schedDiv = tiS ? `<div style="color:var(--ok);font-weight:600">✓ Scheduled: ${fmtDate(tiS.install_date)}${tiS.crew?" — "+esc(tiS.crew):""}</div>` : "";
-  const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("CB due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
+  const meta = [r.rep?("Rep: "+esc(r.rep)):"", r.crew?("Crew: "+esc(r.crew)):"", r.hours!=null?esc(r.hours)+" hrs":"", r.priority?("Priority: "+esc(r.priority)):"", r.int_ext?esc(r.int_ext):"", r.product_status?("Product: "+esc(r.product_status)):"", r.site_status?("Site: "+esc(r.site_status)):"", r.due_date?("Due "+fmtDate(r.due_date)):"", r.date_text?("Date note: "+esc(r.date_text)):""].filter(Boolean).join(" \u2022 ");
   return `<div class="trkcard" style="cursor:pointer" onclick="openJobByOrder('${esc(r.order_number||"")}')">
     <div><b>${esc(r.order_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""} <span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}</div>
     ${schedDiv}${meta?`<div class="muted">${meta}</div>`:""}
@@ -1576,7 +1576,7 @@ function openCalJob(idx){
         ${kv("ADDRESS", esc(t.address||""))}
       </div>
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(String(t.scope).slice(0,900))}${String(t.scope).length>900?"…":""}</div>`:""}
-      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">CoreBridge</h4>
+      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">Work Order</h4>
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
@@ -1641,7 +1641,7 @@ function openRowJob(r){
         ${kv("DATE NOTE", esc(r.date_text||""))}
       </div>
       ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(String(r.scope).slice(0,900))}${String(r.scope).length>900?"…":""}</div>`:""}
-      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">CoreBridge</h4>
+      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">Work Order</h4>
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
@@ -1693,7 +1693,7 @@ async function deleteRequest(){
   if(e2){ toast("Delete failed: " + e2.message); return; }
   closeDrawer(); await loadData(); toast("Request deleted");
 }
-function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"CoreBridge order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"Work order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
@@ -1800,7 +1800,7 @@ function renderDrawer(){
       </div>
       ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(r.scope)}</div>`:""}
       ${r.notes?`<div style="margin:6px 0"><b>Notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.notes)}</span></div>`:""}`}
-      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">CoreBridge</h4>
+      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">Work Order</h4>
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
           ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
@@ -1811,7 +1811,7 @@ function renderDrawer(){
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
-        ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open in CoreBridge</button></a>`:""}
+        ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open work order</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
         ${guideActionHTML(r.job_number)}
         ${stageActionHTML(r.job_number)}
@@ -1945,7 +1945,7 @@ function companycamSection(r){
         <button class="red" onclick="removeCompanycam()">Remove</button>` : ""}
       </div>`;
   } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No CompanyCam project linked yet. New and In-Review cards are scanned against CompanyCam every hour and linked automatically when the order number matches.${isEditor() ? " — or paste the project link below." : ""}</div>`;
+    inner += `<div class="muted" style="margin-bottom:8px">No CompanyCam project linked yet.${isEditor() ? " Paste the project link below." : ""}</div>`;
   }
   if(isEditor() && (!r.companycam_url || ccamEditOpen)){
     inner += `<label>CompanyCam project link</label>
@@ -1976,21 +1976,21 @@ async function removeCompanycam(){
   await addEvent(ev, {companycam_url:null, companycam_name:null});
   toast("CompanyCam link removed");
 }
-/* ---------------- CoreBridge order link ---------------- */
+/* ---------------- Work order link ---------------- */
 function corebridgeSection(r){
   let inner = "";
   if(r.corebridge_url){
     inner += `<div class="row">
-        <button class="primary" onclick="window.open('${esc(r.corebridge_url)}','_blank')">Open CoreBridge order</button>
+        <button class="primary" onclick="window.open('${esc(r.corebridge_url)}','_blank')">Open work order</button>
         ${isEditor() ? `<button onclick="toggleCbEdit()">${cbEditOpen?"Cancel":"Replace link"}</button>
         <button class="red" onclick="removeCorebridge()">Remove</button>` : ""}
       </div>`;
   } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No CoreBridge order linked yet.${isEditor() ? " Paste the order link below." : ""}</div>`;
+    inner += `<div class="muted" style="margin-bottom:8px">No work order linked yet.${isEditor() ? " Paste the order link below." : ""}</div>`;
   }
   if(isEditor() && (!r.corebridge_url || cbEditOpen)){
-    inner += `<label>CoreBridge order link</label>
-      <input type="text" id="cbUrl" placeholder="Paste the CoreBridge order link">
+    inner += `<label>Work order link</label>
+      <input type="text" id="cbUrl" placeholder="Paste the work order link">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCorebridge()">Link order</button></div>`;
   }
   return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COREBRIDGE</h4>${inner}</div>`;
@@ -1999,18 +1999,18 @@ function toggleCbEdit(){ cbEditOpen = !cbEditOpen; renderDrawer(); }
 async function attachCorebridge(){
   if(!isEditor()) return;
   const url = document.getElementById("cbUrl").value.trim();
-  if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid CoreBridge link first"); return; }
-  const ev = evBase("corebridge"); ev.body = "CoreBridge order linked.";
+  if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid work order link first"); return; }
+  const ev = evBase("corebridge"); ev.body = "Work order linked.";
   cbEditOpen = false;
   await addEvent(ev, {corebridge_url:url});
-  toast("CoreBridge order linked");
+  toast("Work order linked");
 }
 async function removeCorebridge(){
   if(!isEditor()) return;
-  const ev = evBase("corebridge"); ev.body = "CoreBridge order link removed.";
+  const ev = evBase("corebridge"); ev.body = "Work order link removed.";
   cbEditOpen = false;
   await addEvent(ev, {corebridge_url:null});
-  toast("CoreBridge link removed");
+  toast("Work order link removed");
 }
 async function markTracker(){
 
@@ -2254,7 +2254,7 @@ function renderPm(){
   const bar = document.getElementById("pmBoardBar");
   if(bar && !bar.dataset.built){
     bar.dataset.built = "1";
-    bar.innerHTML = `<div class="filterbar"><input type="text" placeholder="Search by CoreBridge # (e.g. 95448)" value="${esc(pmSearch)}" oninput="setPmSearch(this.value)" style="min-width:230px;font-size:13px;padding:6px 9px"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
+    bar.innerHTML = `<div class="filterbar"><input type="text" placeholder="Search by order # (e.g. 95448)" value="${esc(pmSearch)}" oninput="setPmSearch(this.value)" style="min-width:230px;font-size:13px;padding:6px 9px"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
   }
   renderPmBoard();
   const arch = pmProjects.filter(p=>p.archived).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
@@ -3035,7 +3035,7 @@ async function ensureProjectOrder(p){
 async function pmAddProjectOrder(){
   if(!isEditor()) return;
   const num = document.getElementById("pmProjOrdNum").value.trim();
-  if(!num){ toast("Enter the CoreBridge order number"); return; }
+  if(!num){ toast("Enter the order number"); return; }
   const row = { id: uid(), location_id: null, project_id: openProjectId,
     order_number: num, title: document.getElementById("pmProjOrdTitle").value.trim(),
     cb_status: "", tracker_status: "", due_date: null, total: null, balance: null,
@@ -3045,7 +3045,7 @@ async function pmAddProjectOrder(){
   const { error } = await sb.from("pm_orders").insert(row);
   if(error){ toast("Save failed: " + error.message); return; }
   await pmRefresh();
-  toast("Order added — the scans will fill in its page");
+  toast("Order added — add its files to fill in its page");
 }
 function backFromOrder(){
   const o = pmOrders.find(x=>x.id===openOrderId);
@@ -3111,7 +3111,7 @@ async function queueRefresh(orderNumber){
     if(error){ toast("Could not queue the refresh: " + error.message); return; }
   }
   refreshRequests.push(row);
-  toast("Refresh queued for " + orderNumber + " \u2014 CoreBridge, CompanyCam and the work orders & proofs update within a few minutes.");
+  toast("Refresh queued for " + orderNumber + " \u2014 CompanyCam and the work orders & proofs update within a few minutes.");
   renderBoard(); renderTracker(); renderPm();
 }
 function guideActionHTML(orderNumber){
@@ -3127,7 +3127,7 @@ async function requestGuideForOrder(orderNumber){
   const ord = core ? (pmOrders.find(o=>String(o.order_number||"").trim().toLowerCase()===String(orderNumber||"").trim().toLowerCase()) || pmOrders.find(o=>digitRuns(o.order_number).includes(core))) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
   if(!proj){ toast("No work order page for this job yet — guides are built from the Project Management work order page."); return; }
-  if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a guide can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(!ord || !ord.jobfiles_url){ toast("No work order on this page yet — add the work order + proofs before building a guide."); return; }
   if(guideRequests.some(g=>String(g.order_number||"").trim().toLowerCase()===String(ord.order_number||"").trim().toLowerCase() && (g.status==="queued"||g.status==="building"))){ toast("A guide build is already queued for this line."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("guide_requests").insert(row);
@@ -3154,16 +3154,16 @@ function stageBlockHTML(p){
   const g = stageForProject(p.id);
   let inner = "";
   if(g && g.status==="done" && g.parts_url) inner = `<a href="${esc(g.parts_url)}" target="_blank" rel="noopener"><button class="primary">View Parts List</button></a>${!p.archived ? ` <button onclick="pmRequestStage('${p.id}')">Re-stage</button>` : ""}`;
-  else if(g && (g.status==="queued" || g.status==="building")) inner = `<span class="muted">Parts list requested — building from this page's CoreBridge work order + proofs…</span>`;
+  else if(g && (g.status==="queued" || g.status==="building")) inner = `<span class="muted">Parts list requested — building from this page's work order + proofs…</span>`;
   else if(g && g.status==="failed") inner = `<span class="muted">Last parts list build failed${g.note?": "+esc(g.note):""}.</span>${!p.archived ? ` <button class="primary" onclick="pmRequestStage('${p.id}')">Try again</button>` : ""}`;
-  else inner = !p.archived ? `<button class="primary" onclick="pmRequestStage('${p.id}')">Stage Me</button> <span class="muted">Builds a printable parts list from this page's CoreBridge work order + proofs, for staging.</span>` : `<span class="muted">No parts list yet.</span>`;
+  else inner = !p.archived ? `<button class="primary" onclick="pmRequestStage('${p.id}')">Stage Me</button> <span class="muted">Builds a printable parts list from this page's work order + proofs, for staging.</span>` : `<span class="muted">No parts list yet.</span>`;
   return `<div style="margin-top:14px"><h4 style="margin:0 0 6px">PARTS LIST — STAGING</h4><div class="row">${inner}</div></div>`;
 }
 async function pmRequestStage(projectId){
   const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
   const ords = pmOrders.filter(o=>o.project_id===p.id);
   const ord = ords.find(o=>!o.location_id && o.jobfiles_url) || ords.find(o=>o.jobfiles_url);
-  if(!ord){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(!ord){ toast("No work order on this page yet — add the work order + proofs before building a parts list."); return; }
   if(stageRequests.some(g=>g.project_id===p.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
   const row = { id: uid(), project_id: p.id, order_number: ord.order_number, customer: p.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("stage_requests").insert(row);
@@ -3185,7 +3185,7 @@ async function requestStageForOrder(orderNumber){
   const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
   const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
   if(!proj){ toast("No work order page for this job yet — parts lists are built from the Project Management work order page."); return; }
-  if(!ord || !ord.jobfiles_url){ toast("No CoreBridge work order on this page yet — a parts list can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(!ord || !ord.jobfiles_url){ toast("No work order on this page yet — add the work order + proofs before building a parts list."); return; }
   if(stageRequests.some(g=>g.project_id===proj.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
   const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
   const { error } = await sb.from("stage_requests").insert(row);
@@ -3204,14 +3204,14 @@ function guideBlockHTML(p, ed){
     inner = `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="primary">View Install Guide</button></a>${!p.archived ? ` <button onclick="pmRequestGuide('${p.id}')">Regenerate</button>` : ""}`;
   } else {
     if(g && g.status==="failed") inner = `<span class="muted">The last guide build didn't finish${g.note ? " — " + esc(g.note) : ""}.</span> `;
-    inner += !p.archived ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's CoreBridge work order + files.</span>` : `<span class="muted">No install guide yet.</span>`;
+    inner += !p.archived ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's work order + files.</span>` : `<span class="muted">No install guide yet.</span>`;
   }
   return `<h3 style="margin-top:16px">INSTALL GUIDE</h3><div class="row">${inner}</div>`;
 }
 async function pmRequestGuide(projectId){
   const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
   const hasWO = pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url);
-  if(!hasWO){ toast("No CoreBridge work order on this page yet — a guide can't be built until the CoreBridge scan adds the work order + proofs."); return; }
+  if(!hasWO){ toast("No work order on this page yet — add the work order + proofs before building a guide."); return; }
   const ord = pmOrders.find(o=>o.project_id===p.id && !o.location_id) || pmOrders.find(o=>o.project_id===p.id);
   const row = { id: uid(), project_id: p.id, order_number: (ord && ord.order_number) || p.job_number || "", customer: p.customer || p.title || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: nowISO(), finished_at: null };
   if(!SHARED){ guideRequests.push(row); renderProject(); toast("Install guide requested"); return; }
@@ -3295,7 +3295,7 @@ async function pmAddInstallOrder(pid){
   const num = document.getElementById("pmNewOrdNum").value.trim();
   const title = document.getElementById("pmNewOrdTitle").value.trim();
   const due = document.getElementById("pmNewOrdDue").value || null;
-  if(!num){ toast("Enter the CoreBridge order number first."); return; }
+  if(!num){ toast("Enter the order number first."); return; }
   if(pmOrders.some(o=>o.project_id===pid && (o.order_number||"").toLowerCase()===num.toLowerCase())){ toast("That order is already on this project."); return; }
   const row = { id: uid(), location_id: null, project_id: pid, order_number: num, title: title || "",
     cb_status: "", tracker_status: "", due_date: due, total: null, balance: null,
@@ -3335,7 +3335,7 @@ function renderProject(){
         <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add work order</button><span class="muted">Adds a CoreBridge work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>CoreBridge order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add work order</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
+        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add work order</button><span class="muted">Adds a work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>Order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add work order</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
         <div class="calkv" style="margin-top:12px">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
@@ -3368,7 +3368,7 @@ function renderProject(){
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the work order. Site contact and salesperson live on this work order — install guides use the salesperson name from here.</span></div></div>` : ""}
     ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
   </div>
-  ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order is a CoreBridge order on this project. Click one to open it.</div></div>` : ""}
+  ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order on this project. Click one to open it.</div></div>` : ""}
   <div class="psec sowsec">
     <h3>WORK ORDER SOW &amp; NOTES</h3>
     ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
@@ -3378,9 +3378,9 @@ function renderProject(){
     <h3>LINKS &amp; COREBRIDGE</h3>
     <div class="row">
       ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
+      ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open work order</button></a>` : ""}
       ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
-      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam, CoreBridge or Work Orders and Proofs link yet${ed ? " — CoreBridge and Work Orders and Proofs can be added with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam or Work Orders and Proofs link yet${ed ? " — links can be added with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
     ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this work order yet.</span></div>
     <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
@@ -3424,7 +3424,7 @@ function pmEditForm(p){
       <div><label>Job #</label><input type="text" id="peJob" value="${esc(p.job_number||"")}"></div>
       <div><label>Address</label><input type="text" id="peAddress" value="${esc(p.address||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
-      <div><label>CoreBridge link</label><input type="text" id="peCb" value="${esc(p.corebridge_url||"")}"></div>
+      <div><label>Work order link</label><input type="text" id="peCb" value="${esc(p.corebridge_url||"")}"></div>
       <div><label>Project</label><select id="peGroup"><option value="">— None —</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
     </div>
     <div style="margin-top:12px"><label>Cover photo or file</label>
@@ -3689,7 +3689,7 @@ function renderLocation(){
       <div class="lname">${esc(o.order_number||"Order")}</div>
       ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
       <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}</div>
-    </div>`).join("")}</div>` : `<div class="muted">No orders yet — add the CoreBridge order numbers for this location.</div>`}
+    </div>`).join("")}</div>` : `<div class="muted">No orders yet — add the order numbers for this location.</div>`}
     ${ed ? `<div class="row" style="margin-top:12px"><input type="text" id="pmOrdNum" placeholder="Order # (e.g. I-CH-95448)" style="max-width:220px"><input type="text" id="pmOrdTitle" placeholder="Title (optional)"><button class="primary" onclick="pmAddOrder()">+ Add order</button></div>` : ""}
   </div>
   <div class="psec">
@@ -3773,7 +3773,7 @@ async function pmOrdPatch(id, patch){
 async function pmAddOrder(){
   if(!isEditor()) return;
   const num = document.getElementById("pmOrdNum").value.trim();
-  if(!num){ toast("Enter the CoreBridge order number"); return; }
+  if(!num){ toast("Enter the order number"); return; }
   const row = { id: uid(), location_id: openLocationId, project_id: openProjectId,
     order_number: num, title: document.getElementById("pmOrdTitle").value.trim(),
     cb_status: "", tracker_status: "", due_date: null, total: null, balance: null,
@@ -3783,7 +3783,7 @@ async function pmAddOrder(){
   const { error } = await sb.from("pm_orders").insert(row);
   if(error){ toast("Save failed: " + error.message); return; }
   await pmRefresh();
-  toast("Order added — the scans will fill in its page");
+  toast("Order added — add its files to fill in its page");
 }
 function openOrder(id){
   const o = pmOrders.find(x=>x.id===id); if(!o) return;
@@ -3824,13 +3824,13 @@ function pmOrdEditForm(o){
       <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
       <div><label>Work Orders and Proofs link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
-      <div><label>CoreBridge link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
+      <div><label>Work order link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
       <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
-      <div><label>CoreBridge status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
+      <div><label>Order status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
     </div>
     <div style="margin-top:12px"><label>Products \u2014 name / details / due / status</label>
       <div id="oeProds">${pmOrdProdRowsHTML(o)}</div>
-      <div class="row" style="margin-top:6px"><button type="button" class="small" onclick="pmOrdProdAdd()">+ Add product</button><span class="muted">CoreBridge scans refresh these lines when they re-pull the order \u2014 CoreBridge stays the source of truth.</span></div>
+      <div class="row" style="margin-top:6px"><button type="button" class="small" onclick="pmOrdProdAdd()">+ Add product</button><span class="muted">These lines come from the uploaded work order \u2014 edit them here.</span></div>
     </div>
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveOrdEdit()">Save changes</button><button onclick="toggleOrdEdit()">Cancel</button></div>
   </div>`;
@@ -3870,7 +3870,7 @@ function renderOrder(){
   const ed = isEditor() && !(p && p.archived);
   const prods = Array.isArray(o.products) ? o.products : [];
   const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
-  const srcBits = [["CoreBridge", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
+  const srcBits = [["Work order", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
   const cbUrl = o.corebridge_url || (p ? p.corebridge_url : "") || "";
   wrap.innerHTML = `
   <div class="psec">
@@ -3890,18 +3890,18 @@ function renderOrder(){
       <div><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
     </div>
     <div class="row" style="margin-top:14px">
-      ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open in CoreBridge</button></a>` : ""}
+      ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open work order</button></a>` : ""}
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
       ${guideActionHTML(o.order_number)}${printGuideBtnHTML(o.order_number)}
     </div>
-    ${srcBits ? `<div class="muted" style="margin-top:10px">Synced: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Not synced yet — the background scans fill this page in from CoreBridge, the tracker, CompanyCam and the Work Orders folder.</div>`}
+    ${srcBits ? `<div class="muted" style="margin-top:10px">Updated: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Nothing here yet — add the work order and proofs to fill this page in.</div>`}
   </div>
   <div class="psec">
     <h3>PRODUCTS (FROM COREBRIDGE)</h3>
     ${prods.length ? `<table class="ordtable"><tr><th style="width:34%">Product</th><th>Details</th><th style="width:110px">Due</th><th style="width:130px">Status</th></tr>
       ${prods.map(pr=>`<tr><td>${esc(scrubMoney(pr.name||""))}</td><td>${esc(scrubMoney(pr.desc||""))}</td><td>${pr.due ? fmtDate(pr.due) : "—"}</td><td>${esc(pr.status||"")}</td></tr>`).join("")}
-    </table>` : `<div class="muted">No product data yet — the CoreBridge scan fills this in.</div>`}
+    </table>` : `<div class="muted">No product data yet — add the work order to fill this in.</div>`}
   </div>`;
 }
 
@@ -4048,8 +4048,8 @@ function renderAdmin(){
         <p class="sub">What still needs a link or a file, across every active work order.</p>
         ${healthList(noJF, "No Work Orders and Proofs PDF yet")}
         ${healthList(noCC, "No CompanyCam link")}
-        ${healthList(noCB, "No CoreBridge link")}
-        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF, CompanyCam and CoreBridge links.</div>` : ""}
+        ${healthList(noCB, "No work order link")}
+        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF and CompanyCam link.</div>` : ""}
       </section>
       <section class="hqcard">
         <h3>Build queues</h3>
@@ -4062,10 +4062,10 @@ function renderAdmin(){
         <h3>App tools</h3>
         <p class="sub">Whole-app controls and status.</p>
         <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button></div>
-        <div class="muted" style="margin-top:8px">Reloads every room and re-scans the forecast (16 days out — as far as it goes).</div>
+        <div class="muted" style="margin-top:8px">Reloads every room and refreshes the forecast (16 days out — as far as it goes).</div>
         <div class="hqkv" style="margin-top:10px"><span>Approval emails</span><b>${APPROVAL_TEST_MODE ? "Test mode" : "Live"}</b></div>
         <div class="muted">${APPROVAL_TEST_MODE ? "They go only to " + esc(APPROVAL_RECIPIENT) + "." : "They go to the approver."}</div>
-        <div class="muted" style="margin-top:8px">Background scans (tracker, CoreBridge, CompanyCam, guides, parts lists) run around the clock.</div>
+        <div class="muted" style="margin-top:8px">Guides and parts lists are built from the work orders and proofs on each page.</div>
       </section>
       <section class="hqcard wide">
         <h3>Users &amp; permissions</h3>
