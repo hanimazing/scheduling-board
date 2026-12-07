@@ -706,7 +706,7 @@ let pmLocations = [], pmOrders = [];
 let pmGroups = [], openGroupId = null, openCustomer = "";
 let njGroupId = "";
 let customerDbs = [];
-let pmView = "hub", openProjectId = null, pmEditOpen = false;
+let pmView = "hub", openProjectId = null, pmEditOpen = false, pmSowEditOpen = false;
 let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
 let guideEditOpen = false;
 let ccamEditOpen = false;
@@ -2280,6 +2280,7 @@ function pmRowHTML(p){
     <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     ${labelChipsHTML(p)}
+    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px"><span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${projectActionHTML(p)}
     </div>
@@ -2292,6 +2293,7 @@ function pmCardHTML(p){
     <div class="job">${esc(p.title||"Untitled project")}</div>
     <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
     ${labelChipsHTML(p)}
+    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px"><span class="caladd"><button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
     <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
     ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
     ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
@@ -3341,11 +3343,12 @@ function renderProject(){
     ${pmCoverHTML(p, "projcover")}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div>
-        <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
-        <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
+        ${(ed && pmEditOpen && !p.archived) ? `<input type="text" id="peTitle" value="${esc(p.title||"")}" style="font-size:20px;font-weight:700;width:100%;padding:6px 8px">` : `<h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>`}
+        ${(ed && pmEditOpen && !p.archived) ? `<div style="margin-top:6px;display:grid;gap:6px;max-width:520px"><input type="text" id="peCustomer" placeholder="Customer" value="${esc(p.customer||"")}"><input type="text" id="peJob" placeholder="Job #" value="${esc(p.job_number||"")}"><input type="text" id="peAddress" placeholder="Address" value="${esc(p.address||"")}"></div>` : `<div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>`}
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add work order</button><span class="muted">Adds a work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>Order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add work order</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
-        <div class="calkv" style="margin-top:12px">
+        ${pmNormStatus(p.status)==="install-scheduled" && !p.archived ? `<div style="margin-top:8px"><span class="caladd"><button class="small" onclick="pmCalAddStart(this,'${p.id}')">Add to Install Calendar</button></span></div>` : ""}
+        ${labelChipsHTML(p)}
+        <div class="calkv" style="margin-top:12px;${(ed && pmEditOpen && !p.archived) ? "display:none" : ""}">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
           ${groupById(p.group_id||"") ? `<div><div class="k">PROJECT</div><div class="v"><a href="#" onclick="openGroupPage('${p.group_id}');return false">${esc(groupById(p.group_id).name)}</a></div></div>` : ""}
@@ -3355,6 +3358,7 @@ function renderProject(){
           ${sched.cName ? `<div><div class="k">SITE CONTACT</div><div class="v">${esc(sched.cName)}${sched.cPhone ? " \u2022 " + esc(sched.cPhone) : ""}</div></div>` : ""}
           ${p.salesperson ? `<div><div class="k">SALESPERSON</div><div class="v">${esc(p.salesperson)}</div></div>` : ""}
         </div>
+        ${(ed && pmEditOpen && !p.archived) ? pmInlineEditHTML(p, sched) : ""}
         ${!p.sow_text && sowRequests.some(r=>r.project_id===p.id && r.status==="queued") ? `<div style="margin-top:12px;background:#F6E8F7;border:1.5px dashed #C99BD6;border-radius:12px;padding:10px 12px">&#10024; Vexus is writing this SOW from your description - it will appear here in a few minutes.</div>` : ""}
         ${sowWhat ? `<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHAT IT IS</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhat)}</div></div>` : ""}
         ${sowWhere ? `<div style="margin-top:10px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHERE IT'S GOING</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhere)}</div></div>` : ""}
@@ -3365,25 +3369,16 @@ function renderProject(){
     ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
       <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
     ${ed && !p.archived ? projectPanelHTML(p) : ""}
-    ${ed && pmEditOpen && !p.archived ? pmEditForm(p) : ""}
-    ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">SCHEDULE &amp; CONTACTS</h4><div class="formgrid">
-      <div><label>Install date</label>${dateFieldHTML("pmSchedDate", sched.date||"")}</div>
-      <div><label>Crew</label>${crewSelectHTML("pmSchedCrew", sched.crew||"")}</div>
-      <div><label>Site contact name</label><input type="text" id="pmCtName" value="${esc(sched.cName)}"></div>
-      <div><label>Site contact phone</label><input type="text" id="pmCtPhone" value="${esc(sched.cPhone)}"></div>
-      <div><label>Site contact email</label><input type="text" id="pmCtEmail" value="${esc(sched.cEmail)}"></div>
-      <div><label>Salesperson</label><input type="text" id="pmSalesperson" value="${esc(p.salesperson||"")}"></div>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the work order. Site contact and salesperson live on this work order — install guides use the salesperson name from here.</span></div></div>` : ""}
+    
     ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
   </div>
   ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order on this project. Click one to open it.</div></div>` : ""}
   ${parentInstall ? `<div class="psec" style="padding:10px 14px"><span class="muted">This is a line item on order ${esc(lineM[1])}.</span> <button class="small" onclick="openProject('${parentInstall.id}')">Open the order file →</button></div>` : ""}
   ${childInstalls.length ? `<div class="psec"><h3>WORK ORDERS IN THIS ORDER</h3><div class="flatlist">${childInstalls.map(pmRowHTML).join("")}</div><div class="muted" style="margin-top:6px">Each line item on this order is its own work order. Click one to open it.</div></div>` : ""}
   <div class="psec sowsec">
-    <h3>WORK ORDER SOW &amp; NOTES</h3>
-    ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this work order \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No work order SOW entered yet.</div>`)}
+    <h3>WORK ORDER SOW</h3>
+    ${ed && !p.archived && pmSowEditOpen ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><button onclick="toggleSowEdit()">Cancel</button></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No work order SOW entered yet.</div>`) + (ed && !p.archived ? `<div class="row" style="margin-top:8px"><button class="small" onclick="toggleSowEdit()">Edit SOW</button></div>` : "")}
   </div>
   <div class="psec">
     <h3>LINKS</h3>
@@ -3451,20 +3446,104 @@ function pmEditForm(p){
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveEdit()">Save changes</button><button onclick="togglePmEdit()">Cancel</button></div>
   </div>`;
 }
+
+function pmInlineEditHTML(p, sched){
+  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+    <div class="formgrid">
+      <div><label>Install date</label><input type="date" id="ieDate" value="${sched.date||""}"></div>
+      <div><label>Crew</label>${crewSelectHTML("ieCrew", sched.crew||"")}</div>
+      <div><label>Product due date</label><input type="date" id="ieProdDue" value="${sched.productDue||""}"></div>
+      <div><label>Site contact name</label><input type="text" id="ieCtName" value="${esc(sched.cName||"")}"></div>
+      <div><label>Site contact phone</label><input type="text" id="ieCtPhone" value="${esc(sched.cPhone||"")}"></div>
+      <div><label>Site contact email</label><input type="text" id="ieCtEmail" value="${esc(sched.cEmail||"")}"></div>
+      <div><label>Salesperson</label><input type="text" id="ieSalesperson" value="${esc(p.salesperson||"")}"></div>
+      <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
+      <div><label>Project</label><select id="peGroup"><option value="">\u2014 None \u2014</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
+    </div>
+    <div style="margin-top:12px"><label>Cover photo or file</label>
+      ${p.cover_url ? (fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image" ? `<img class="coverprev" src="${esc(p.cover_url)}" alt="">` : `<div style="max-width:340px"><a class="filebox" href="${esc(p.cover_url)}" target="_blank" rel="noopener"><span class="ext">${fileExt((p.cover_path||"").split("/").pop()||"", p.cover_url)}</span><span class="fn">${esc((p.cover_path||"").split("/").pop()||"Cover file")}</span></a></div>`) : `<div class="muted">No cover yet \u2014 it shows at the top of this project file and on its board card. PDFs and other files work too.</div>`}
+      <div class="row" style="margin-top:6px">
+        <label class="uploadbtn">${p.cover_url ? "Replace cover" : "+ Upload cover"}<input type="file" style="display:none" onchange="pmCoverUpload(this)"></label>
+        ${p.cover_url ? `<button type="button" style="color:#B3261E" onclick="pmCoverRemove()">Remove cover</button>` : ""}
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="primary" onclick="pmSaveEdit()">Save changes</button><button onclick="togglePmEdit()">Cancel</button><span class="muted">Every line above saves together \u2014 install date and crew save to this job's scheduling card, product due date to its work order.</span></div>
+  </div>`;
+}
+function toggleSowEdit(){ pmSowEditOpen = !pmSowEditOpen; renderProject(); }
+function pmCalAddStart(btn, pid){
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  const info = pmSchedInfo(p);
+  const span = btn.closest(".caladd"); if(!span) return;
+  span.dataset.orig = span.innerHTML;
+  span.innerHTML = `<input type="date" value="${info.date||info.productDue||""}" style="width:155px"> <button class="small primary" onclick="event.stopPropagation();pmCalAddSave(this,'${pid}')">Add</button> <button class="small" onclick="event.stopPropagation();pmCalAddCancel(this)">Cancel</button>`;
+}
+function pmCalAddCancel(btn){ const span = btn.closest(".caladd"); if(span && span.dataset.orig) span.innerHTML = span.dataset.orig; }
+async function pmCalAddSave(btn, pid){
+  const span = btn.closest(".caladd"); const inp = span ? span.querySelector("input[type=date]") : null;
+  const date = inp ? inp.value : "";
+  if(!date){ toast("Pick a date first."); return; }
+  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
+  const info = pmSchedInfo(p);
+  if(info.card){
+    await updateRequest(info.card.id, { agreed_date: date, status: "install-scheduled" });
+  } else {
+    const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
+      address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
+      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+      corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
+      status: "install-scheduled", agreed_date: date, agreed_crew: info.crew || "", archived: false,
+      pm_project_id: p.id, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Added to the Install Calendar.", date: null, crew: null, created_at: nowISO() };
+    await addRequest(r, ev);
+  }
+  toast("Added to the Install Calendar \u2014 " + fmtDate(date));
+  if(openProjectId===pid) renderProject(); else renderPm();
+}
+
 async function pmSaveEdit(){
   if(!isEditor()) return;
   const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  const patch = { title: document.getElementById("peTitle").value.trim(),
-    customer: document.getElementById("peCustomer").value.trim(),
-    job_number: document.getElementById("peJob").value.trim(),
-    address: document.getElementById("peAddress").value.trim(),
-    companycam_url: document.getElementById("peCcam").value.trim(),
+  const gv = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  const patch = { title: gv("peTitle"), customer: gv("peCustomer"), job_number: gv("peJob"),
+    address: gv("peAddress"), companycam_url: gv("peCcam"),
+    contact_name: gv("ieCtName"), contact_phone: gv("ieCtPhone"), contact_email: gv("ieCtEmail"),
+    salesperson: gv("ieSalesperson"),
     group_id: (document.getElementById("peGroup")||{}).value || null };
-  pmEditOpen = false;
   await pmPatch(p.id, patch);
-  toast("Project saved");
-}
-async function pmDeleteProject(){
+  const p2 = pmProjects.find(x=>x.id===openProjectId) || p;
+  const date = (document.getElementById("ieDate")||{}).value || null;
+  const crew = crewValue("ieCrew");
+  const info = pmSchedInfo(p2);
+  if(info.card){
+    const cp = { agreed_date: date, agreed_crew: crew };
+    const st = normStatus(info.card.status);
+    if(date && st !== "install-scheduled" && st !== "completed" && st !== "closed") cp.status = "install-scheduled";
+    await updateRequest(info.card.id, cp);
+  } else if(date){
+    const r = { id: uid(), job_number: patch.job_number || p2.job_number || "", type: "Install", customer: patch.customer || "",
+      address: patch.address || "", scope: patch.title || "", hours: null, due_date: (document.getElementById("ieProdDue")||{}).value || null,
+      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
+      corebridge_url: null, contact_name: patch.contact_name, contact_phone: patch.contact_phone, contact_email: patch.contact_email,
+      status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
+      pm_project_id: p2.id, created_at: nowISO() };
+    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
+    await addRequest(r, ev);
+  }
+  const pd = (document.getElementById("ieProdDue")||{}).value || null;
+  const ords = pmOrders.filter(o=>o.project_id===p2.id);
+  if(ords.length){
+    const tgt = ords.slice().sort((a,b)=>String(b.due_date||"").localeCompare(String(a.due_date||"")))[0];
+    if(String(tgt.due_date||"") !== String(pd||"")) await pmOrdPatch(tgt.id, { due_date: pd });
+  } else if(pd){
+    const row = { id: uid(), project_id: p2.id, location_id: null, order_number: "", title: "", cb_status: "", tracker_status: "", due_date: pd, total: null, balance: null, companycam_url: "", jobfiles_url: "", corebridge_url: "", products: [], sources: {}, last_synced_at: null, created_at: nowISO(), updated_at: nowISO() };
+    if(SHARED){ const { error } = await sb.from("pm_orders").insert(row); if(error) toast("Product due date failed: " + error.message); else pmOrders.push(row); }
+    else pmOrders.push(row);
+  }
+  pmEditOpen = false;
+  toast("Work order saved \u2713");
+  renderProject();
+}async function pmDeleteProject(){
   if(!isEditor()) return;
   const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
   if(!confirm("Delete " + (p.title||"this project") + " permanently?\n\nThis removes the work order file with its images, to-dos and notes. This cannot be undone.")) return;
@@ -3589,9 +3668,10 @@ async function pmSaveSow(){
   const v = ta.value;
   const p0 = pmProjects.find(x=>x.id===openProjectId); if(!p0) return;
   p0.sow_text = v;
-  if(!SHARED){ toast("Work order SOW saved \u2713"); return; }
+  if(!SHARED){ toast("Work order SOW saved \u2713"); pmSowEditOpen = false; renderProject(); return; }
   await pmPatch(p0.id, {sow_text: v});
   const p1 = pmProjects.find(x=>x.id===openProjectId);
+  pmSowEditOpen = false; renderProject();
   if(p1 && (p1.sow_text||"") === v) toast("Work order SOW saved \u2713");
 }
 
