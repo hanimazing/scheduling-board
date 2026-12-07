@@ -3498,6 +3498,7 @@ async function pmCalAddSave(btn, pid){
     await addRequest(r, ev);
   }
   toast("Added to the Install Calendar \u2014 " + fmtDate(date));
+  if(span) span.innerHTML = `<button class="small" onclick="event.stopPropagation();pmCalAddStart(this,'${pid}')">Add to Install Calendar</button>`;
   if(openProjectId===pid) renderProject(); else renderPm();
 }
 
