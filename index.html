@@ -3288,6 +3288,25 @@ function sowSection(text, name){
   });
   return out.join("\n").trim();
 }
+
+function pmAddInstallToggle(){ const r = document.getElementById("pmAddInstallRow"); if(r) r.style.display = r.style.display === "none" ? "" : "none"; }
+async function pmAddInstallOrder(pid){
+  if(!isEditor()) return;
+  const num = document.getElementById("pmNewOrdNum").value.trim();
+  const title = document.getElementById("pmNewOrdTitle").value.trim();
+  const due = document.getElementById("pmNewOrdDue").value || null;
+  if(!num){ toast("Enter the CoreBridge order number first."); return; }
+  if(pmOrders.some(o=>o.project_id===pid && (o.order_number||"").toLowerCase()===num.toLowerCase())){ toast("That order is already on this project."); return; }
+  const row = { id: uid(), location_id: null, project_id: pid, order_number: num, title: title || "",
+    cb_status: "", tracker_status: "", due_date: due, total: null, balance: null,
+    companycam_url: "", jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
+    created_at: nowISO(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("pm_orders").insert(row); if(error){ toast("Add failed: " + error.message); return; } }
+  pmOrders.push(row);
+  toast("Install added: " + num);
+  renderProject();
+}
+
 function renderProject(){
   const wrap = document.getElementById("projectProfile"); if(!wrap) return;
   const p = pmProjects.find(x=>x.id===openProjectId);
@@ -3316,7 +3335,7 @@ function renderProject(){
         <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>
         <div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>
         <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${ed && !p.archived ? labelEditorHTML(p) : labelChipsHTML(p)}
+        ${ed && !p.archived ? `<div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallToggle()">+ Add install</button><span class="muted">Adds a CoreBridge work order to this project.</span></div><div id="pmAddInstallRow" style="display:none;margin-top:10px"><div class="formgrid"><div><label>CoreBridge order #</label><input type="text" id="pmNewOrdNum" placeholder="e.g. I-CH-97210"></div><div><label>What is it</label><input type="text" id="pmNewOrdTitle" placeholder="e.g. Window graphics removal"></div><div><label>Product due date</label><input type="date" id="pmNewOrdDue"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmAddInstallOrder('${p.id}')">Add install</button><button onclick="pmAddInstallToggle()">Cancel</button></div></div>` : labelChipsHTML(p)}
         <div class="calkv" style="margin-top:12px">
           ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
           ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
@@ -3347,7 +3366,9 @@ function renderProject(){
       <div><label>Salesperson</label><input type="text" id="pmSalesperson" value="${esc(p.salesperson||"")}"></div>
     </div>
     <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveSchedContact('${p.id}')">Save schedule &amp; contacts</button><span class="muted">The install date and crew save to this job's scheduling card, so the board and the calendar match the install. Site contact and salesperson live on this install — install guides use the salesperson name from here.</span></div></div>` : ""}
+    ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
   </div>
+  ${pOrders.length ? `<div class="psec"><h3>INSTALLS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each install is a CoreBridge work order on this project. Click one to open it.</div></div>` : ""}
   <div class="psec sowsec">
     <h3>INSTALL SOW &amp; NOTES</h3>
     ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Install scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
