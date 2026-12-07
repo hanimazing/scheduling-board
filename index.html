@@ -329,6 +329,10 @@
   #pmPlanner .dsave:hover{filter:brightness(1.07)}
   #pmPlanner .dletter{background:#FFF6FB;border:1.5px dashed #D9A5CE;border-radius:14px;padding:10px 14px;margin-top:14px;font-style:italic;color:#6B4A72}
   #pmPlanner .dstickers{text-align:center;font-size:17px;letter-spacing:6px}
+.collaphead{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
+.collaphead .chev{margin-left:auto;color:var(--mut);font-size:13px;transition:transform .15s}
+.collapsec.closed .collapbody{display:none}
+.collapsec.closed .chev{transform:rotate(-90deg)}
 </style>
 </head>
 <body>
@@ -588,7 +592,6 @@
       <div><label class="muted">Site</label><select id="nEnv"><option value="">— not set —</option><option>Indoor</option><option>Outdoor</option><option>Indoor + Outdoor</option></select></div>
       <div style="padding-top:22px"><label class="checkline"><input type="checkbox" id="nDig"> Digging required</label></div>
     </div>
-    <label class="muted">Work order link (optional)</label><input id="nCb" placeholder="Paste the work order link">
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="primary" onclick="createRequest()">Add request</button>
       <button onclick="closeNew()">Cancel</button>
@@ -1029,7 +1032,7 @@ function cardHTML(r){
     ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url)}
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
-    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill cb">WORK ORDER</span></a> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
+    <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px">${refreshActionHTML(r.job_number)}</div>
     ${dateLine}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}<option value="closed" ${normStatus(r.status)==="closed"?"selected":""}>Closed & Archived</option></select>` : ""}
@@ -1811,7 +1814,6 @@ function renderDrawer(){
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
-        ${r.corebridge_url?`<a href="${esc(r.corebridge_url)}" target="_blank" rel="noopener"><button class="small">Open work order</button></a>`:""}
         ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
         ${guideActionHTML(r.job_number)}
         ${stageActionHTML(r.job_number)}
@@ -2137,7 +2139,7 @@ async function createRequest(){
     crew_needed:document.getElementById("nCrew").value.trim(), requested_by:document.getElementById("nRequester").value.trim(),
     notes:document.getElementById("nNotes").value.trim(), heavy:document.getElementById("nHeavy").checked,
     site_env:document.getElementById("nEnv").value||null, digging:document.getElementById("nDig").checked,
-    corebridge_url:document.getElementById("nCb").value.trim()||null,
+    corebridge_url:null,
     status:"new", agreed_date:null, agreed_crew:null, archived:false, created_at:nowISO() };
   const ev = { id:uid(), request_id:r.id, actor:actor, type:"created", body:"Request logged.", date:null, crew:null, created_at:nowISO() };
   await addRequest(r, ev);
@@ -2694,6 +2696,9 @@ function renderGroupPage(el){
   const ed = isEditor();
   const mem = groupMembers(g.id);
   const memIds = mem.map(p=>p.id);
+  const jnTokens = p => (p.job_number||"").split("·").map(x=>x.trim()).filter(Boolean);
+  const isLineInstall = p => { const m = /^(.*)-\d{2}$/.exec((p.job_number||"").trim()); return !!m && mem.some(q=>q.id!==p.id && jnTokens(q).includes(m[1])); };
+  const topMem = mem.filter(p=>!isLineInstall(p));
   const locs = pmLocations.filter(l=>memIds.includes(l.project_id));
   const ords = pmOrders.filter(o=>memIds.includes(o.project_id));
   const locBlock = locs.map(l=>{
@@ -2721,7 +2726,7 @@ function renderGroupPage(el){
       </div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveGroup('${g.id}')">Save Project</button><button style="color:#B3261E" onclick="pmDeleteGroup('${g.id}')">Delete Project</button></div></div>` : ""}
     </div>
     <div class="psec"><h3>WORK ORDERS</h3>
-      ${mem.length ? `<div class="flatlist">${mem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No work orders in this Project yet.</div>`}
+      ${topMem.length ? `<div class="flatlist">${topMem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No work orders in this Project yet.</div>`}
       ${ed ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="openNewProject('${g.id}')">+ Add new work order</button><span class="muted">Creates a new work order already filed in this Project.</span></div>` : ""}
       ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Work order")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add work order</button></div>` : ""}
     </div>
@@ -3327,6 +3332,10 @@ function renderProject(){
   pmOrders.filter(o=>o.project_id===p.id).forEach(o=>{ (o.products||[]).forEach(pr=>prodRows.push({ name: pr.name||"", due: pr.due||"", status: pr.status||"" })); });
   const productsHTML = prodRows.length ? `<h3 style="margin-top:16px">PRODUCTS ON THIS INSTALL</h3>` + prodRows.map(pr=>`<div class="calprod"><span>${esc(scrubMoney(pr.name))}</span><span class="muted">${esc(pr.due)}${pr.status ? " • " + esc(pr.status) : ""}</span></div>`).join("") : "";
   const pCcUrl = p.companycam_url || (pmOrders.find(o=>o.project_id===p.id && o.companycam_url)||{}).companycam_url || "";
+  const jnToks = (p.job_number||"").split("·").map(x=>x.trim()).filter(Boolean);
+  const childInstalls = pmProjects.filter(q=>!q.archived && q.id!==p.id && jnToks.some(t=>new RegExp("^" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-\\d{2}$").test((q.job_number||"").trim())));
+  const lineM = /^(.*)-\d{2}$/.exec((p.job_number||"").trim());
+  const parentInstall = lineM ? pmProjects.find(q=>!q.archived && q.id!==p.id && (q.job_number||"").split("·").map(x=>x.trim()).includes(lineM[1])) : null;
   wrap.innerHTML = `
   <div class="psec">
     ${pmCoverHTML(p, "projcover")}
@@ -3369,18 +3378,19 @@ function renderProject(){
     ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
   </div>
   ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order on this project. Click one to open it.</div></div>` : ""}
+  ${parentInstall ? `<div class="psec" style="padding:10px 14px"><span class="muted">This is a line item on order ${esc(lineM[1])}.</span> <button class="small" onclick="openProject('${parentInstall.id}')">Open the order file →</button></div>` : ""}
+  ${childInstalls.length ? `<div class="psec"><h3>WORK ORDERS IN THIS ORDER</h3><div class="flatlist">${childInstalls.map(pmRowHTML).join("")}</div><div class="muted" style="margin-top:6px">Each line item on this order is its own work order. Click one to open it.</div></div>` : ""}
   <div class="psec sowsec">
     <h3>WORK ORDER SOW &amp; NOTES</h3>
     ${ed && !p.archived ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
     <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><span class="muted">Lives at the top of this work order \u2014 everyone with access sees the latest version.</span></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No work order SOW entered yet.</div>`)}
   </div>
   <div class="psec">
-    <h3>LINKS &amp; COREBRIDGE</h3>
+    <h3>LINKS</h3>
     <div class="row">
       ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${p.corebridge_url ? `<a href="${esc(p.corebridge_url)}" target="_blank" rel="noopener"><button>Open work order</button></a>` : ""}
       ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
-      ${!pCcUrl && !p.corebridge_url && !pJobFiles ? `<span class="muted">No CompanyCam or Work Orders and Proofs link yet${ed ? " — links can be added with the edit (pencil) button above" : ""}.</span>` : ""}
+      ${!pCcUrl && !pJobFiles ? `<span class="muted">No CompanyCam or Work Orders and Proofs link yet${ed ? " — links can be added with the edit (pencil) button above" : ""}.</span>` : ""}
     </div>
     ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this work order yet.</span></div>
     <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
@@ -3388,11 +3398,13 @@ function renderProject(){
     ${stageBlockHTML(p)}
     ${productsHTML}
   </div>
-  <div class="psec">
-    <h3>FILES &amp; PHOTOS</h3>
+  <div class="psec collapsec closed" id="pmSecPhotos">
+    <h3 class="collaphead" onclick="toggleCollap('pmSecPhotos')">FILES &amp; PHOTOS ${imgs.length ? `<span class="muted" style="font-size:12px">(${imgs.length})</span>` : ""}<span class="chev">▾</span></h3>
+    <div class="collapbody">
     ${imgs.length ? `<div class="imggrid">${imgs.map(im=>pmFileHTML(im, !p.archived)).join("")}</div>` : `<div class="muted">No files yet.</div>`}
     ${!p.archived ? `<div class="row" style="margin-top:12px"><label class="uploadbtn">+ Upload files<input type="file" multiple style="display:none" onchange="pmAddImageFiles(this)"></label></div>
     <div class="row" style="margin-top:8px"><input type="text" id="pmImgUrl" placeholder="…or paste a file link"><input type="text" id="pmImgName" placeholder="Caption (optional)" style="max-width:180px"><button onclick="pmAddImageUrl()">Add link</button></div>` : ""}
+    </div>
   </div>
   <div class="psec">
     <h3>TO-DO LIST</h3>
@@ -3403,8 +3415,9 @@ function renderProject(){
     </div>`).join("") : `<div class="muted">Nothing on the list yet.</div>`}
     ${!p.archived ? `<div class="row" style="margin-top:10px"><input type="text" id="pmTodoText" placeholder="Add a to-do…"><button class="primary" onclick="pmAddTodo()">Add</button></div>` : ""}
   </div>
-  <div class="psec">
-    <h3>NOTES</h3>
+  <div class="psec collapsec closed" id="pmSecNotes">
+    <h3 class="collaphead" onclick="toggleCollap('pmSecNotes')">NOTES ${notes.length ? `<span class="muted" style="font-size:12px">(${notes.length})</span>` : ""}<span class="chev">▾</span></h3>
+    <div class="collapbody">
     <div class="thread">${notes.length ? notes.map(n=>`<div class="event comment">
       <span class="who ${n.actor==="Hannah"?"hannah":(n.actor==="Jordan"||n.actor==="Hannah (personal)")?"jordan":"system"}">${esc(n.actor)}</span>
       <span class="when">${fmtDT(n.created_at)}</span>
@@ -3413,8 +3426,10 @@ function renderProject(){
     ${!p.archived ? `<label>Note for the record</label>
     <textarea id="pmNoteText" placeholder="Add a note to this project file"></textarea>
     <div class="row" style="margin-top:8px"><button onclick="pmAddNote()">Add note</button></div>` : ""}
+    </div>
   </div>`;
 }
+function toggleCollap(id){ var e=document.getElementById(id); if(e) e.classList.toggle("closed"); }
 function togglePmEdit(){ pmEditOpen = !pmEditOpen; renderProject(); }
 function pmEditForm(p){
   return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -3424,7 +3439,6 @@ function pmEditForm(p){
       <div><label>Job #</label><input type="text" id="peJob" value="${esc(p.job_number||"")}"></div>
       <div><label>Address</label><input type="text" id="peAddress" value="${esc(p.address||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
-      <div><label>Work order link</label><input type="text" id="peCb" value="${esc(p.corebridge_url||"")}"></div>
       <div><label>Project</label><select id="peGroup"><option value="">— None —</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
     </div>
     <div style="margin-top:12px"><label>Cover photo or file</label>
@@ -3445,7 +3459,6 @@ async function pmSaveEdit(){
     job_number: document.getElementById("peJob").value.trim(),
     address: document.getElementById("peAddress").value.trim(),
     companycam_url: document.getElementById("peCcam").value.trim(),
-    corebridge_url: document.getElementById("peCb").value.trim(),
     group_id: (document.getElementById("peGroup")||{}).value || null };
   pmEditOpen = false;
   await pmPatch(p.id, patch);
@@ -3701,8 +3714,9 @@ function renderLocation(){
     </div>`).join("") : `<div class="muted">Nothing on the list yet.</div>`}
     ${ed ? `<div class="row" style="margin-top:10px"><input type="text" id="pmLocTodoText" placeholder="Add a to-do for this location…"><button class="primary" onclick="pmLocAddTodo()">Add</button></div>` : ""}
   </div>
-  <div class="psec">
-    <h3>NOTES</h3>
+  <div class="psec collapsec closed" id="pmSecNotes">
+    <h3 class="collaphead" onclick="toggleCollap('pmSecNotes')">NOTES ${notes.length ? `<span class="muted" style="font-size:12px">(${notes.length})</span>` : ""}<span class="chev">▾</span></h3>
+    <div class="collapbody">
     <div class="thread">${notes.length ? notes.map(n=>`<div class="event comment">
       <span class="who ${n.actor==="Hannah"?"hannah":(n.actor==="Jordan"||n.actor==="Hannah (personal)")?"jordan":"system"}">${esc(n.actor)}</span>
       <span class="when">${fmtDT(n.created_at)}</span>
@@ -3824,7 +3838,6 @@ function pmOrdEditForm(o){
       <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
       <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
       <div><label>Work Orders and Proofs link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
-      <div><label>Work order link</label><input type="text" id="oeCb" value="${esc(o.corebridge_url||"")}"></div>
       <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
       <div><label>Order status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
     </div>
@@ -3842,7 +3855,6 @@ async function pmSaveOrdEdit(){
     title: document.getElementById("oeTitle").value.trim(),
     companycam_url: document.getElementById("oeCcam").value.trim(),
     jobfiles_url: document.getElementById("oeFiles").value.trim(),
-    corebridge_url: document.getElementById("oeCb").value.trim(),
     due_date: document.getElementById("oeDue").value || null,
     products: pmOrdProdCollect(),
     cb_status: document.getElementById("oeStatus").value.trim() });
@@ -3870,8 +3882,7 @@ function renderOrder(){
   const ed = isEditor() && !(p && p.archived);
   const prods = Array.isArray(o.products) ? o.products : [];
   const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
-  const srcBits = [["Work order", src.corebridge], ["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
-  const cbUrl = o.corebridge_url || (p ? p.corebridge_url : "") || "";
+  const srcBits = [["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
   wrap.innerHTML = `
   <div class="psec">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -3884,13 +3895,12 @@ function renderOrder(){
     </div>
     ${ed && pmOrdEditOpen ? pmOrdEditForm(o) : ""}
     <div class="calkv" style="margin-top:14px">
-      <div><div class="k">COREBRIDGE STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
+      <div><div class="k">ORDER STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
       <div><div class="k">TRACKER STATUS</div><div class="v">${esc(o.tracker_status||"—")}</div></div>
       <div><div class="k">PRODUCT DUE DATE</div><div class="v">${o.due_date ? fmtDate(o.due_date) : "—"}</div></div>
-      <div><div class="k">LAST SYNCED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
+      <div><div class="k">LAST UPDATED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
     </div>
     <div class="row" style="margin-top:14px">
-      ${cbUrl ? `<a href="${esc(cbUrl)}" target="_blank" rel="noopener"><button>Open work order</button></a>` : ""}
       ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
       ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
       ${guideActionHTML(o.order_number)}${printGuideBtnHTML(o.order_number)}
@@ -4018,7 +4028,6 @@ function renderAdmin(){
     return `<div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}</span><span class="muted">${n} project${n===1?"":"s"}</span><span style="margin-left:auto"></span><button class="small red" onclick="hqDeleteLabel('${l.id}')">Delete</button></div>`;
   }).join("") : `<div class="muted">No labels yet — add the first one below.</div>`;
   const noCC = pmProjects.filter(p=>!p.archived && !p.companycam_url && !pmOrders.some(o=>o.project_id===p.id && o.companycam_url));
-  const noCB = pmProjects.filter(p=>!p.archived && !p.corebridge_url && !pmOrders.some(o=>o.project_id===p.id && o.corebridge_url));
   const noJF = pmProjects.filter(p=>!p.archived && !pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url));
   const healthList = (arr, why)=> arr.length ? `<div style="margin-top:8px"><b>${why} (${arr.length})</b>${arr.slice(0,8).map(p=>`<div class="muted">• ${esc(p.job_number||"no #")} — ${esc(p.title||"")}</div>`).join("")}${arr.length>8?`<div class="muted">…and ${arr.length-8} more</div>`:""}</div>` : "";
   const stat = (n, t)=>`<div class="hqstat"><div class="n">${n}</div><div class="t">${t}</div></div>`;
@@ -4048,8 +4057,7 @@ function renderAdmin(){
         <p class="sub">What still needs a link or a file, across every active work order.</p>
         ${healthList(noJF, "No Work Orders and Proofs PDF yet")}
         ${healthList(noCC, "No CompanyCam link")}
-        ${healthList(noCB, "No work order link")}
-        ${(!noJF.length && !noCC.length && !noCB.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF and CompanyCam link.</div>` : ""}
+        ${(!noJF.length && !noCC.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF and CompanyCam link.</div>` : ""}
       </section>
       <section class="hqcard">
         <h3>Build queues</h3>
