@@ -257,6 +257,23 @@
   .todotext.done{text-decoration:line-through;color:var(--grey)}
   .todoselect{width:auto;padding:4px 8px;font-size:12.5px}
   .uploadbtn{display:inline-block;background:var(--navy);color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13.5px}
+  /* ---- Client Hub ---- */
+  .hubhead{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+  .hubhead h3{margin:0}
+  .hubchev{color:var(--muted);font-size:15px}
+  .hubitem{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:7px 0;background:#fff}
+  .hubitem .t{font-weight:700;color:var(--ink)}
+  .hubitem .s{color:var(--muted);font-size:13px;margin-top:2px}
+  .hubx{float:right;background:none;border:none;color:#B0452F;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+  .hubform{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .hubform input{flex:1;min-width:130px}
+  .hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:10px}
+  .hubph{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .hubph img{width:100%;height:130px;object-fit:cover;display:block}
+  .hubph .cap{padding:7px 9px;font-size:13px;color:var(--ink)}
+  .hubph .cap .muted{font-size:12px}
+  .hubph .acts{padding:0 9px 8px;display:flex;gap:6px}
+
   .pill.doing{background:#FFF3E0;color:#B25E00}
   .pill.done{background:#E6F4EA;color:#137333}
   .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -2885,10 +2902,157 @@ function customerDbHTML(c, ci){
 }
 function customerDbPageHTML(c){
   const d = customerDbFor(c);
-  if(d) return `<span class="pill">Database &#10003;</span> <span class="muted">Created ${fmtDate(String(d.created_at||"").slice(0,10))} - the database section itself is next on the build list.</span>`;
+  if(d) return `<span class="pill">Database &#10003;</span> <span class="muted">Created ${fmtDate(String(d.created_at||"").slice(0,10))} - the Client Hub is live on this page: contacts, campus maps &amp; directories, brand standards, orders and photos.</span>`;
   if(!isEditor()) return "";
   return `<button class="primary" onclick="pmCreateCustomerDb(openCustomer)">Create Database</button> <span class="muted">Starts a database for this customer - we'll build out that section next.</span>`;
 }
+
+/* ---------------- Client Hub ---------------- */
+let hubUI = {};
+function hubSt(){ const k = openCustomer || ""; if(!hubUI[k]) hubUI[k] = { orders: true, photos: false }; return hubUI[k]; }
+function hubToggle(which){ const s = hubSt(); s[which] = !s[which]; renderPm(); }
+function hubProjectFor(c){ return pmProjects.find(p=>p.archived && p.title==="Client Hub" && custKey(p.customer)===custKey(c)) || null; }
+function hubDefault(){ return { contacts: [], campuses: [], resources: [], brandNotes: "" }; }
+function hubNoteFor(pid){ return pmNotes.find(n=>n.project_id===pid && String(n.body||"").indexOf("HUBDATA:")===0) || null; }
+function hubData(){ const hp = hubProjectFor(openCustomer); if(!hp) return hubDefault(); const n = hubNoteFor(hp.id); if(!n) return hubDefault(); try{ return Object.assign(hubDefault(), JSON.parse(n.body.slice(8))); }catch(e){ return hubDefault(); } }
+async function hubEnsure(){
+  let hp = hubProjectFor(openCustomer);
+  if(hp) return hp;
+  const row = { id: uid(), title: "Client Hub", customer: custKey(openCustomer), job_number: "", address: "", status: "new", archived: true, cover_url: "", cover_path: "", companycam_url: "", corebridge_url: "", sow_text: "", labels: "", contact_name: null, contact_phone: null, contact_email: null, salesperson: null, group_id: null, created_at: nowISO(), updated_at: nowISO() };
+  if(SHARED){ const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Hub create failed: " + error.message); return null; } }
+  pmProjects.push(row);
+  return row;
+}
+async function hubSaveData(data){
+  const hp = await hubEnsure(); if(!hp) return;
+  const body = "HUBDATA:" + JSON.stringify(data);
+  const n = hubNoteFor(hp.id);
+  if(n){
+    if(SHARED){ const { error } = await sb.from("pm_notes").update({ body }).eq("id", n.id); if(error){ toast("Save failed: " + error.message); return; } }
+    n.body = body;
+  } else {
+    const row = { id: uid(), project_id: hp.id, actor, body, location_id: null, created_at: nowISO() };
+    if(SHARED){ const { error } = await sb.from("pm_notes").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
+    pmNotes.push(row);
+  }
+  renderPm();
+}
+function hubVal(id){ const e = document.getElementById(id); return e ? e.value.trim() : ""; }
+async function hubAddContact(){
+  const name = hubVal("hcName"); if(!name){ toast("Give the contact a name first."); return; }
+  const d = hubData(); d.contacts.push({ name, role: hubVal("hcRole"), phone: hubVal("hcPhone"), email: hubVal("hcEmail"), note: hubVal("hcNote") });
+  await hubSaveData(d);
+}
+async function hubDelContact(i){ const d = hubData(); d.contacts.splice(i,1); await hubSaveData(d); }
+async function hubAddCampus(){
+  const name = hubVal("hcampName"); if(!name){ toast("Give the campus / location a name first."); return; }
+  const d = hubData(); d.campuses.push({ name, address: hubVal("hcampAddr"), url: hubVal("hcampUrl"), note: hubVal("hcampNote") });
+  await hubSaveData(d);
+}
+async function hubDelCampus(i){ const d = hubData(); d.campuses.splice(i,1); await hubSaveData(d); }
+async function hubAddResource(){
+  const title = hubVal("hresTitle"); if(!title){ toast("Give the resource a title first."); return; }
+  const d = hubData(); d.resources.push({ title, url: hubVal("hresUrl"), note: hubVal("hresNote") });
+  await hubSaveData(d);
+}
+async function hubDelResource(i){ const d = hubData(); d.resources.splice(i,1); await hubSaveData(d); }
+async function hubSaveBrand(){ const d = hubData(); d.brandNotes = hubVal("hubBrandNotes"); await hubSaveData(d); }
+function hubContactHTML(x, i, ed){
+  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelContact(${i})">×</button>` : ""}<div class="t">${esc(x.name)}${x.role ? ` <span class="muted" style="font-weight:400">— ${esc(x.role)}</span>` : ""}</div><div class="s">${[x.phone, x.email].filter(Boolean).map(esc).join(" · ")}${x.note ? `<br>${esc(x.note)}` : ""}</div></div>`;
+}
+function hubCampusHTML(x, i, ed){
+  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelCampus(${i})">×</button>` : ""}<div class="t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</div><div class="s">${x.address ? esc(x.address) : ""}${x.note ? `${x.address ? "<br>" : ""}${esc(x.note)}` : ""}</div></div>`;
+}
+function hubResourceHTML(x, i, ed){
+  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelResource(${i})">×</button>` : ""}<div class="t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</div>${x.note ? `<div class="s">${esc(x.note)}</div>` : ""}</div>`;
+}
+function hubSectionsHTML(){
+  const ed = isEditor();
+  const d = hubData();
+  return `
+    <div class="psec"><h3>CONTACT INFO</h3>
+      ${d.contacts.length ? d.contacts.map((x,i)=>hubContactHTML(x,i,ed)).join("") : `<div class="muted">No contacts yet.</div>`}
+      ${ed ? `<div class="hubform"><input id="hcName" placeholder="Name"><input id="hcRole" placeholder="Role / building"><input id="hcPhone" placeholder="Phone"><input id="hcEmail" placeholder="Email"><input id="hcNote" placeholder="Note"><button class="small primary" onclick="hubAddContact()">+ Add contact</button></div>` : ""}
+    </div>
+    <div class="psec"><h3>CAMPUS MAPS &amp; DIRECTORIES</h3>
+      ${d.campuses.length ? d.campuses.map((x,i)=>hubCampusHTML(x,i,ed)).join("") : `<div class="muted">No campuses or locations yet.</div>`}
+      ${ed ? `<div class="hubform"><input id="hcampName" placeholder="Campus / building name"><input id="hcampAddr" placeholder="Address"><input id="hcampUrl" placeholder="Map / directory link (URL)"><input id="hcampNote" placeholder="Note"><button class="small primary" onclick="hubAddCampus()">+ Add campus</button></div>` : ""}
+    </div>
+    <div class="psec"><h3>BRAND STANDARDS &amp; RESOURCES</h3>
+      ${d.brandNotes ? `<div class="hubitem"><div class="s" style="color:var(--ink)">${esc(d.brandNotes)}</div></div>` : ""}
+      ${d.resources.length ? d.resources.map((x,i)=>hubResourceHTML(x,i,ed)).join("") : `<div class="muted">No resources yet.</div>`}
+      ${ed ? `<div class="hubform"><input id="hresTitle" placeholder="Resource title"><input id="hresUrl" placeholder="Link (URL)"><input id="hresNote" placeholder="Note"><button class="small primary" onclick="hubAddResource()">+ Add resource</button></div>
+      <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Brand notes (colors, logo rules, approvals)</div><textarea id="hubBrandNotes" rows="3" style="width:100%;box-sizing:border-box">${esc(d.brandNotes||"")}</textarea><div class="row" style="margin-top:6px"><button class="small primary" onclick="hubSaveBrand()">Save brand notes</button></div></div>` : ""}
+    </div>`;
+}
+function hubOrdersListHTML(ords){
+  const q = (hubSt().oq || "").toLowerCase();
+  const list = q ? ords.filter(o=>((o.order_number||"") + " " + (o.title||"") + " " + (o.cb_status||"")).toLowerCase().indexOf(q) >= 0) : ords;
+  return list.length ? list.map(pmOrderRowHTML).join("") : `<div class="muted">No orders match.</div>`;
+}
+function hubOrdersHTML(ords){
+  const s = hubSt();
+  return `<div class="psec"><div class="hubhead" onclick="hubToggle('orders')"><h3>ORDERS</h3><span class="hubchev">${s.orders ? "▾" : "▸"}</span></div>
+    ${s.orders ? `<div class="row" style="margin:10px 0"><input type="text" placeholder="Search orders — number, title, status" value="${esc(s.oq||"")}" oninput="hubOrderSearch(this.value)" style="flex:1;min-width:220px"></div><div id="hubOrdersList">${hubOrdersListHTML(ords)}</div>` : ""}
+  </div>`;
+}
+function hubOrderSearch(v){
+  hubSt().oq = v;
+  const fids = pmProjects.filter(p=>custKey(p.customer)===custKey(openCustomer)).map(p=>p.id);
+  const ords = pmOrders.filter(o=>fids.includes(o.project_id)).sort((a,b)=>String(a.due_date||"9999")<String(b.due_date||"9999")?-1:1);
+  const el = document.getElementById("hubOrdersList"); if(el) el.innerHTML = hubOrdersListHTML(ords);
+}
+function hubPhotosHTML(){
+  const s = hubSt();
+  const hp = hubProjectFor(openCustomer);
+  const imgs = hp ? pmImages.filter(x=>x.project_id===hp.id) : [];
+  const ed = isEditor();
+  return `<div class="psec"><div class="hubhead" onclick="hubToggle('photos')"><h3>PHOTOS</h3><span class="hubchev">${s.photos ? "▾" : "▸"}</span></div>
+    ${s.photos ? `
+      ${ed ? `<div class="row" style="margin-top:10px"><input type="text" id="hubPhotoDesc" placeholder="Description for the photo(s)" style="flex:1;min-width:220px"><label class="uploadbtn">+ Upload photo<input type="file" accept="image/*" multiple style="display:none" onchange="hubPhotoUpload(this)"></label></div>` : ""}
+      ${imgs.length ? `<div class="hubgrid">${imgs.map(im=>`<div class="hubph"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt=""></a><div class="cap">${esc(im.name||"Photo")}<div class="muted">${esc(im.created_by||"")} ${im.created_at ? fmtDate(String(im.created_at).slice(0,10)) : ""}</div></div>${ed ? `<div class="acts"><button class="small" onclick="hubEditCaption('${im.id}')">Edit description</button><button class="small" onclick="hubDeletePhoto('${im.id}')">Delete</button></div>` : ""}</div>`).join("")}</div>` : `<div class="muted" style="margin-top:8px">No photos yet — upload the first one above.</div>`}
+    ` : ""}
+  </div>`;
+}
+async function hubPhotoUpload(inp){
+  const files = Array.from(inp.files||[]); if(!files.length) return;
+  const desc = hubVal("hubPhotoDesc");
+  const hp = await hubEnsure(); if(!hp){ inp.value = ""; return; }
+  if(!SHARED){
+    for(const f of files){
+      const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
+      pmImages.push({ id: uid(), project_id: hp.id, url, path: "", name: desc || f.name, created_by: actor, created_at: nowISO() });
+    }
+    inp.value = ""; hubSt().photos = true; renderPm(); return;
+  }
+  for(const f of files){
+    const path = hp.id + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
+    const { error } = await sb.storage.from("pm-images").upload(path, f);
+    if(error){ toast("Upload failed: " + error.message); continue; }
+    const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
+    const row = { id: uid(), project_id: hp.id, url, path, name: desc || f.name, created_by: actor, created_at: nowISO() };
+    const { error: e2 } = await sb.from("pm_images").insert(row);
+    if(e2){ toast("Save failed: " + e2.message); continue; }
+    pmImages.push(row);
+  }
+  inp.value = ""; hubSt().photos = true; renderPm();
+}
+async function hubEditCaption(id){
+  const im = pmImages.find(x=>x.id===id); if(!im) return;
+  const v = prompt("Photo description:", im.name || ""); if(v === null) return;
+  if(SHARED){ const { error } = await sb.from("pm_images").update({ name: v }).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
+  im.name = v; renderPm();
+}
+async function hubDeletePhoto(id){
+  const im = pmImages.find(x=>x.id===id); if(!im) return;
+  if(!confirm("Delete this photo?")) return;
+  if(!SHARED){ pmImages = pmImages.filter(x=>x.id!==id); renderPm(); return; }
+  if(im.path){ try{ await sb.storage.from("pm-images").remove([im.path]); }catch(e){} }
+  const { error } = await sb.from("pm_images").delete().eq("id", id);
+  if(error){ toast("Delete failed: " + error.message); return; }
+  pmImages = pmImages.filter(x=>x.id!==id); renderPm();
+}
+
 function customerNames(){
   const map = {};
   pmProjects.filter(p=>!p.archived).forEach(p=>{ const c = custKey(p.customer); if(c) map[c] = true; });
@@ -2917,11 +3081,12 @@ function renderPmCustomers(){
 }
 function renderCustomerPage(el){
   const c = openCustomer;
-  const files = pmProjects.filter(p=>custKey(p.customer)===c).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
+  const files = pmProjects.filter(p=>custKey(p.customer)===c && !(p.archived && p.title==="Client Hub")).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
   const act = files.filter(p=>!p.archived);
   const fids = files.map(p=>p.id);
   const grps = pmGroups.filter(g=>custKey(g.customer)===c);
   const ords = pmOrders.filter(o=>fids.includes(o.project_id)).sort((a,b)=>String(a.due_date||"9999")<String(b.due_date||"9999")?-1:1);
+  const hasDb = !!customerDbFor(c);
   el.innerHTML = `
     <button class="small" onclick="closeCustomerPage()">← All Customers</button>
     <div class="psec" style="margin-top:12px">
@@ -2934,9 +3099,10 @@ function renderCustomerPage(el){
       </div>
       <div class="row" style="margin-top:12px">${customerDbPageHTML(c)}</div>
     </div>
+    ${hasDb ? hubSectionsHTML() : ""}
     ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} work order${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
     <div class="psec"><h3>WORK ORDERS</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active work orders for this customer.</div>`}</div>
-    ${ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : ""}`;
+    ${hasDb ? hubOrdersHTML(ords) + hubPhotosHTML() : (ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : "")}`;
 }
 
 
