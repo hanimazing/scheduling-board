@@ -257,7 +257,7 @@
   .todotext.done{text-decoration:line-through;color:var(--grey)}
   .todoselect{width:auto;padding:4px 8px;font-size:12.5px}
   .uploadbtn{display:inline-block;background:var(--navy);color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13.5px}
-  /* ---- Client Hub ---- */
+/* ---- Client Hub ---- */
   .hubhead{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
   .hubhead h3{margin:0}
   .hubchev{color:var(--muted);font-size:15px}
@@ -265,7 +265,7 @@
   .hubitem .t{font-weight:700;color:var(--ink)}
   .hubitem .s{color:var(--muted);font-size:13px;margin-top:2px}
   .hubx{float:right;background:none;border:none;color:#B0452F;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
-  .hubform{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .hubform{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .hubform input{flex:1;min-width:130px}
   .hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:10px}
   .hubph{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
@@ -273,6 +273,16 @@
   .hubph .cap{padding:7px 9px;font-size:13px;color:var(--ink)}
   .hubph .cap .muted{font-size:12px}
   .hubph .acts{padding:0 9px 8px;display:flex;gap:6px}
+  .hubmaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:10px}
+  .hubmap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .hubmap>img{width:100%;height:135px;object-fit:cover;display:block;cursor:zoom-in}
+  .hubmapph{height:135px;display:flex;align-items:center;justify-content:center;background:#EDF0F4;color:var(--muted);font-size:13px;text-align:center;padding:0 10px}
+  .hubmap .cap{padding:8px 10px}
+  .hubmap .t{font-weight:700;color:var(--ink)}
+  .hubmap .s{color:var(--muted);font-size:13px;margin-top:2px}
+  .hubmap .acts{padding:0 10px 9px;display:flex;gap:6px;flex-wrap:wrap}
+  #hubLightbox{position:fixed;inset:0;background:rgba(8,8,16,.94);z-index:99999;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+  #hubLightbox img{max-width:97vw;max-height:96vh;border-radius:6px;box-shadow:0 10px 50px rgba(0,0,0,.5)}
 
   .pill.doing{background:#FFF3E0;color:#B25E00}
   .pill.done{background:#E6F4EA;color:#137333}
@@ -321,31 +331,6 @@
   .kv .k{font-size:11px;letter-spacing:.5px;color:var(--grey)}
   .kv .v{font-weight:600;color:var(--navy);margin-top:2px}
 
-  /* ---- Personal Planner (Hannah's diary) ---- */
-  #pmPlanner .diary{max-width:860px;margin:0 auto;background:linear-gradient(160deg,#F7E9F8 0%,#F0EAFB 45%,#E3F5EE 100%);border:2px dashed #C99BD6;border-radius:24px;padding:22px 22px 26px;box-shadow:0 6px 24px rgba(160,110,190,.18);color:#4A3550}
-  #pmPlanner .diary h2{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:27px;margin:0;color:#8E4A9E;text-align:center}
-  #pmPlanner .dsub{text-align:center;color:#7A5C8C;margin:2px 0 14px;font-size:13px}
-  #pmPlanner .dnav{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;flex-wrap:wrap}
-  #pmPlanner .dbtn{background:#fff;border:2px solid #D9B8E6;color:#8E4A9E;border-radius:999px;padding:5px 14px;font-weight:700;cursor:pointer;font-size:13px}
-  #pmPlanner .dbtn:hover{background:#F3E4F9}
-  #pmPlanner .dcard{background:rgba(255,255,255,.85);border:2px solid #E4CBEE;border-radius:18px;padding:14px 16px;margin-top:14px}
-  #pmPlanner .dcard h3{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;margin:0 0 8px;color:#8E4A9E;font-size:17px}
-  #pmPlanner .dblock{display:flex;gap:8px;align-items:center;margin:6px 0}
-  #pmPlanner .dblock input[type="text"]{border:1.5px solid #E0C6EC;border-radius:10px;padding:6px 9px;font-size:14px;background:#FFFDFE;color:#4A3550}
-  #pmPlanner .dblock .dt{width:104px;flex:none;text-align:center;font-weight:700;color:#8E4A9E}
-  #pmPlanner .dblock .dx{flex:1}
-  #pmPlanner .dblock.done .dx{text-decoration:line-through;opacity:.55}
-  #pmPlanner .dnote{width:100%;min-height:110px;border:1.5px solid #BFE3D6;border-radius:12px;padding:8px 12px;font-size:14.5px;line-height:28px;background:repeating-linear-gradient(#FFFEF9,#FFFEF9 27px,#D9EFE6 28px);color:#3E4A44;resize:vertical;box-sizing:border-box;font-family:inherit}
-  #pmPlanner .drow{display:flex;gap:14px;flex-wrap:wrap}
-  #pmPlanner .drow>div{flex:1;min-width:180px}
-  #pmPlanner .dlabel{font-size:12px;font-weight:700;letter-spacing:.03em;color:#7A5C8C;text-transform:uppercase;margin-bottom:4px}
-  #pmPlanner .din{width:100%;border:1.5px solid #E0C6EC;border-radius:10px;padding:7px 10px;font-size:14px;background:#FFFDFE;box-sizing:border-box;color:#4A3550}
-  #pmPlanner .dmood{font-size:21px;background:none;border:2px solid transparent;border-radius:50%;cursor:pointer;padding:2px 5px}
-  #pmPlanner .dmood.sel{border-color:#C77FB8;background:#F9ECFB}
-  #pmPlanner .dsave{background:linear-gradient(135deg,#C77FB8,#9B7EDE);color:#fff;border:none;border-radius:999px;padding:9px 22px;font-weight:800;cursor:pointer;font-size:14px}
-  #pmPlanner .dsave:hover{filter:brightness(1.07)}
-  #pmPlanner .dletter{background:#FFF6FB;border:1.5px dashed #D9A5CE;border-radius:14px;padding:10px 14px;margin-top:14px;font-style:italic;color:#6B4A72}
-  #pmPlanner .dstickers{text-align:center;font-size:17px;letter-spacing:6px}
 .collaphead{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
 .collaphead .chev{margin-left:auto;color:var(--mut);font-size:13px;transition:transform .15s}
 .collapsec.closed .collapbody{display:none}
@@ -484,7 +469,6 @@
   <button class="viewbtn" id="btnPmArchive" onclick="showPmView('archive')">Archive</button>
   <button class="viewbtn" id="btnPmGroups" onclick="showPmView('groups')">Projects</button>
   <button class="viewbtn" id="btnPmCustomers" onclick="showPmView('customers')">Customers</button>
-  <button class="viewbtn" id="btnPmPlanner" onclick="showPmView('planner')">&#128156; Personal Planner</button>
   <div class="spacer"></div>
   <button onclick="refreshData()">↻ Refresh</button>
   <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New Work Order</button>
@@ -498,7 +482,6 @@
   </div>
   <div id="viewPmGroups" class="hidden"><div id="pmGroups"></div></div>
   <div id="viewPmCustomers" class="hidden"><div id="pmCustomers"></div></div>
-  <div id="viewPmPlanner" class="hidden"><div id="pmPlanner"></div></div>
 </main>
 </div><!-- /screenPm -->
 
@@ -851,7 +834,6 @@ async function loadData(){
   try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
   try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
   try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) { /* customer_databases not created yet */ }
-  try { const pls = await fetchAll("personal_planner", "day"); if(pls){ plannerDays = pls; plannerWork = null; } } catch(e) { /* personal_planner not created yet */ }
   try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
   try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
   guideRequests = grs||[];
@@ -2280,6 +2262,7 @@ function landDefault(){
 function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } navPush(); navSuppressOnce = true; showScreen("pm"); showPmView(pmView); }
 function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
 function showPmView(v){
+  if(v==="planner") v = "hub";
   navPush();
   pmView = v;
   document.getElementById("btnPmHub").classList.toggle("active", v==="hub");
@@ -2287,13 +2270,11 @@ function showPmView(v){
   document.getElementById("btnPmArchive").classList.toggle("active", v==="archive");
   document.getElementById("btnPmGroups").classList.toggle("active", v==="groups");
   document.getElementById("btnPmCustomers").classList.toggle("active", v==="customers");
-  document.getElementById("btnPmPlanner").classList.toggle("active", v==="planner");
   document.getElementById("viewPmHub").classList.toggle("hidden", v!=="hub");
   document.getElementById("viewPmBoard").classList.toggle("hidden", v!=="board");
   document.getElementById("viewPmArchive").classList.toggle("hidden", v!=="archive");
   document.getElementById("viewPmGroups").classList.toggle("hidden", v!=="groups");
   document.getElementById("viewPmCustomers").classList.toggle("hidden", v!=="customers");
-  document.getElementById("viewPmPlanner").classList.toggle("hidden", v!=="planner");
   if(v!=="groups") openGroupId = null;
   if(v!=="customers") openCustomer = "";
   renderPm();
@@ -2332,7 +2313,7 @@ function renderPm(){
     bar.innerHTML = `<div class="filterbar"><input type="text" placeholder="Search by order # (e.g. 95448)" value="${esc(pmSearch)}" oninput="setPmSearch(this.value)" style="min-width:230px;font-size:13px;padding:6px 9px"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
   }
   renderPmBoard();
-  const arch = pmProjects.filter(p=>p.archived).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
+  const arch = pmProjects.filter(p=>p.archived && p.title!=="Client Hub").sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
   document.getElementById("pmArchiveList").innerHTML = arch.length ? arch.map(p=>`
     <div class="archrow">
       <div class="grow"><span class="job">${esc(p.title||"Untitled project")}</span> — ${esc(p.customer||"")}
@@ -2343,7 +2324,7 @@ function renderPm(){
   const nb = document.getElementById("btnNewProject");
   if(nb) nb.style.display = isEditor() ? "" : "none";
   renderPmGroups(); renderPmCustomers();
-  renderPmHub(); renderPlanner();
+  renderPmHub();
 }
 function pmRowHTML(p){
   const c = pmCounts(p.id);
@@ -2616,118 +2597,8 @@ async function pmHubTodoToggle(id, checked){
   renderPmHub();
 }
 
-/* ---------------- Personal Planner (Hannah's diary) ---------------- */
-let plannerDays = [], plannerDate = "", plannerWork = null, plannerWorkDate = "";
-function plannerIsMine(){ if(!SHARED) return true; const e = myEmail(); return e === "hannah.ewing@fastsigns.com" || e.indexOf("hanimazing") === 0; }
+/* ---------------- Date helper ---------------- */
 function plannerTodayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
-function plannerShift(dateStr, n){ const d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate()+n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
-function plannerRow(dateStr){ return plannerDays.find(r=>String(r.day).slice(0,10)===dateStr) || null; }
-function plannerDateLabel(dateStr){ const d = new Date(dateStr + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }); }
-function plannerEnsure(){
-  const ds = plannerDate || plannerTodayStr();
-  if(plannerWork && plannerWorkDate === ds) return plannerWork;
-  const row = plannerRow(ds);
-  plannerWork = row ? JSON.parse(JSON.stringify(row)) : { id: null, day: ds, blocks: [], mytasks: [], notes: "", tomorrow: "", mood: "", song: "", win: "" };
-  if(!Array.isArray(plannerWork.blocks)) plannerWork.blocks = [];
-  if(!Array.isArray(plannerWork.mytasks)) plannerWork.mytasks = [];
-  plannerWorkDate = ds;
-  return plannerWork;
-}
-function plannerHarvest(){
-  const w = plannerEnsure();
-  const n = document.getElementById("plNotes"); if(n) w.notes = n.value;
-  const t = document.getElementById("plTomorrow"); if(t) w.tomorrow = t.value;
-  const s = document.getElementById("plSong"); if(s) w.song = s.value;
-  const wn = document.getElementById("plWin"); if(wn) w.win = wn.value;
-  return w;
-}
-function plannerNav(n){ plannerHarvest(); plannerDate = plannerShift(plannerDate || plannerTodayStr(), n); plannerWork = null; renderPlanner(); }
-function plannerGoToday(){ plannerHarvest(); plannerDate = plannerTodayStr(); plannerWork = null; renderPlanner(); }
-function plannerSetMood(m){ const w = plannerHarvest(); w.mood = (w.mood === m) ? "" : m; renderPlanner(); }
-function plannerToggleBlock(i, done){ const w = plannerEnsure(); if(w.blocks[i]) w.blocks[i].done = !!done; renderPlanner(); }
-function plannerEditBlock(i, k, v){ const w = plannerEnsure(); if(w.blocks[i]) w.blocks[i][k] = v; }
-function plannerDelBlock(i){ const w = plannerHarvest(); w.blocks.splice(i, 1); renderPlanner(); }
-function plannerAddBlock(){
-  const w = plannerHarvest();
-  const t = document.getElementById("plNewTime"), x = document.getElementById("plNewText");
-  const text = (x && x.value || "").trim(); if(!text){ toast("Write the plan item first, then add it."); return; }
-  w.blocks.push({ time: (t && t.value || "").trim(), text, done: false });
-  renderPlanner();
-}
-function plannerBlockHTML(b, i){
-  return `<div class="dblock ${b.done ? "done" : ""}"><input type="checkbox" ${b.done ? "checked" : ""} onchange="plannerToggleBlock(${i}, this.checked)" style="accent-color:#C77FB8;width:17px;height:17px;flex:none"><span class="dt">${esc(b.time||"")}</span><span class="dx">${esc(b.text||"")}</span><button class="dbtn" onclick="plannerMoveAuto(${i},-1)" title="Move up">&uarr;</button><button class="dbtn" onclick="plannerMoveAuto(${i},1)" title="Move down">&darr;</button><button class="dbtn" onclick="plannerDelBlock(${i})" title="Remove">&#10005;</button></div>`;
-}
-function plannerMoveAuto(i, dir){ const w = plannerHarvest(); const j = i + dir; if(j < 0 || j >= w.blocks.length) return; const t = w.blocks[i]; w.blocks[i] = w.blocks[j]; w.blocks[j] = t; renderPlanner(); }
-function plannerMineHTML(t, i){
-  return `<div class="dblock ${t.done ? "done" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} onchange="plannerToggleMine(${i}, this.checked)" style="accent-color:#9FD8C9;width:17px;height:17px;flex:none"><input type="text" class="dx" value="${esc(t.text||"")}" onchange="plannerEditMine(${i}, this.value)"><button class="dbtn" onclick="plannerMoveMine(${i},-1)" title="Move up">&uarr;</button><button class="dbtn" onclick="plannerMoveMine(${i},1)" title="Move down">&darr;</button><button class="dbtn" onclick="plannerDelMine(${i})" title="Remove">&#10005;</button></div>`;
-}
-function plannerToggleMine(i, done){ const w = plannerEnsure(); if(w.mytasks[i]) w.mytasks[i].done = !!done; renderPlanner(); }
-function plannerEditMine(i, v){ const w = plannerEnsure(); if(w.mytasks[i]) w.mytasks[i].text = v; }
-function plannerDelMine(i){ const w = plannerHarvest(); w.mytasks.splice(i, 1); renderPlanner(); }
-function plannerMoveMine(i, dir){ const w = plannerHarvest(); const j = i + dir; if(j < 0 || j >= w.mytasks.length) return; const t = w.mytasks[i]; w.mytasks[i] = w.mytasks[j]; w.mytasks[j] = t; renderPlanner(); }
-function plannerAddMine(){
-  const w = plannerHarvest();
-  const x = document.getElementById("plMineText");
-  const text = (x && x.value || "").trim(); if(!text){ toast("Write the task first, then add it."); return; }
-  w.mytasks.push({ text, done: false });
-  renderPlanner();
-}
-function renderPlanner(){
-  const el = document.getElementById("pmPlanner"); if(!el) return;
-  if(!plannerIsMine()){ el.innerHTML = `<div class="diary"><h2>~ my personal planner ~</h2><div class="dsub">this diary belongs to Hannah &#9825; - nothing to see here!</div></div>`; return; }
-  if(!plannerDate) plannerDate = plannerTodayStr();
-  const ds = plannerDate;
-  const row = plannerEnsure();
-  const prev = plannerRow(plannerShift(ds, -1));
-  const moods = [["\uD83D\uDE16","rough"],["\uD83D\uDE10","meh"],["\uD83D\uDE42","okay"],["\uD83D\uDE0A","good"],["\uD83E\uDD29","amazing"]];
-  el.innerHTML = `<div class="diary">
-    <div class="dstickers">&#10047; &#9825; &#10023; \uD83E\uDD8B &#10023; &#9825; &#10047;</div>
-    <h2>~ my personal planner ~</h2>
-    <div class="dsub">${plannerDateLabel(ds)} - a brand new page, just for you &#9825;</div>
-    <div class="dnav">
-      <button class="dbtn" onclick="plannerNav(-1)">&larr; yesterday</button>
-      <button class="dbtn" onclick="plannerGoToday()">today!</button>
-      <button class="dbtn" onclick="plannerNav(1)">tomorrow &rarr;</button>
-    </div>
-    ${prev && prev.tomorrow ? `<div class="dletter">\uD83D\uDC8C a note from yesterday-you: &ldquo;${esc(prev.tomorrow)}&rdquo;</div>` : ""}
-    <div class="dcard"><h3>\uD83D\uDDD3&#65038; your day, designed by Vexus</h3>
-      <div>${row.blocks.length ? row.blocks.map((b,i)=>plannerBlockHTML(b,i)).join("") : `<div style="color:#7A5C8C;font-size:13.5px">Nothing here yet - your designed day lands with the morning briefing. &#9825;</div>`}</div>
-      <div style="font-size:12px;color:#7A5C8C;margin-top:6px">This is my proposal, times and all. Check things off, shuffle the order with the arrows, or &#10005; anything that doesn't fit - then hit save.</div>
-    </div>
-    <div class="dcard"><h3>\uD83D\uDCA9 shit to do</h3>
-      <div>${row.mytasks.map((t,i)=>plannerMineHTML(t,i)).join("")}</div>
-      <div class="dblock"><input type="text" class="dx" id="plMineText" placeholder="something someone told you, a call to return, a thing to grab..."><button class="dbtn" onclick="plannerAddMine()">+ add</button></div>
-    </div>
-    <div class="dcard"><h3>\uD83D\uDCAD brain dump &amp; notes</h3>
-      <textarea class="dnote" id="plNotes" placeholder="get it out of your head and onto the page...">${esc(row.notes||"")}</textarea>
-    </div>
-    <div class="dcard"><h3>&#10024; today's little things</h3>
-      <div class="drow">
-        <div><div class="dlabel">mood check</div><div>${moods.map(m=>`<button class="dmood ${row.mood===m[1] ? "sel" : ""}" title="${m[1]}" onclick="plannerSetMood('${m[1]}')">${m[0]}</button>`).join("")}</div></div>
-        <div><div class="dlabel">song stuck in my head</div><input type="text" class="din" id="plSong" value="${esc(row.song||"")}" placeholder="\uD83C\uDFB5 ..."></div>
-        <div><div class="dlabel">today's win</div><input type="text" class="din" id="plWin" value="${esc(row.win||"")}" placeholder="one thing that went right"></div>
-      </div>
-    </div>
-    <div class="dcard"><h3>\uD83D\uDC8C note to tomorrow-me</h3>
-      <textarea class="dnote" id="plTomorrow" style="min-height:70px" placeholder="future you says thanks...">${esc(row.tomorrow||"")}</textarea>
-    </div>
-    <div style="text-align:center;margin-top:16px"><button class="dsave" onclick="plannerSave()">\uD83D\uDCBE save my page</button></div>
-  </div>`;
-}
-async function plannerSave(){
-  const w = plannerHarvest();
-  const payload = { day: w.day, blocks: w.blocks, mytasks: w.mytasks || [], notes: w.notes || "", tomorrow: w.tomorrow || "", mood: w.mood || "", song: w.song || "", win: w.win || "", updated_at: nowISO() };
-  if(SHARED){
-    if(w.id){ const { error } = await sb.from("personal_planner").update(payload).eq("id", w.id); if(error){ toast("Save failed: " + error.message); return; } }
-    else { payload.id = uid(); payload.created_at = nowISO(); const { error } = await sb.from("personal_planner").insert(payload); if(error){ toast("Save failed: " + error.message); return; } w.id = payload.id; }
-  }
-  const saved = Object.assign({}, w, payload);
-  const ix = plannerDays.findIndex(r=>String(r.day).slice(0,10)===saved.day);
-  if(ix >= 0) plannerDays[ix] = saved; else plannerDays.push(saved);
-  plannerWork = JSON.parse(JSON.stringify(saved)); plannerWorkDate = saved.day;
-  toast("Page saved &#9825;");
-  renderPlanner();
-}
 
 /* ---------------- Projects (groups) & Customer Files ---------------- */
 function groupById(id){ return pmGroups.find(g=>g.id===id) || null; }
@@ -2938,6 +2809,16 @@ async function hubSaveData(data){
   renderPm();
 }
 function hubVal(id){ const e = document.getElementById(id); return e ? e.value.trim() : ""; }
+async function hubUploadImgFile(f){
+  const hp = await hubEnsure(); if(!hp) return null;
+  if(!SHARED){ const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); }); return { url, path: "" }; }
+  const path = hp.id + "/maps/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
+  const { error } = await sb.storage.from("pm-images").upload(path, f);
+  if(error){ toast("Upload failed: " + error.message); return null; }
+  return { url: sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl, path };
+}
+function hubZoom(url){ const lb = document.getElementById("hubLightbox"); if(!lb) return; document.getElementById("hubLightboxImg").src = url; lb.style.display = "flex"; }
+function hubZoomClose(){ const lb = document.getElementById("hubLightbox"); if(lb) lb.style.display = "none"; }
 async function hubAddContact(){
   const name = hubVal("hcName"); if(!name){ toast("Give the contact a name first."); return; }
   const d = hubData(); d.contacts.push({ name, role: hubVal("hcRole"), phone: hubVal("hcPhone"), email: hubVal("hcEmail"), note: hubVal("hcNote") });
@@ -2946,10 +2827,31 @@ async function hubAddContact(){
 async function hubDelContact(i){ const d = hubData(); d.contacts.splice(i,1); await hubSaveData(d); }
 async function hubAddCampus(){
   const name = hubVal("hcampName"); if(!name){ toast("Give the campus / location a name first."); return; }
-  const d = hubData(); d.campuses.push({ name, address: hubVal("hcampAddr"), url: hubVal("hcampUrl"), note: hubVal("hcampNote") });
+  const entry = { name, address: hubVal("hcampAddr"), url: hubVal("hcampUrl"), note: hubVal("hcampNote"), img: "", imgPath: "" };
+  const fi = document.getElementById("hcampImg");
+  const f = fi && fi.files && fi.files[0];
+  if(f){ const up = await hubUploadImgFile(f); if(up){ entry.img = up.url; entry.imgPath = up.path; } }
+  const d = hubData(); d.campuses.push(entry);
   await hubSaveData(d);
 }
-async function hubDelCampus(i){ const d = hubData(); d.campuses.splice(i,1); await hubSaveData(d); }
+async function hubDelCampus(i){
+  const d = hubData(); const x = d.campuses[i];
+  if(x && x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
+  d.campuses.splice(i,1); await hubSaveData(d);
+}
+async function hubCampusImg(inp, i){
+  const f = inp.files && inp.files[0]; if(!f) return;
+  const d = hubData(); const x = d.campuses[i]; if(!x) return;
+  const up = await hubUploadImgFile(f); if(!up) return;
+  if(x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
+  x.img = up.url; x.imgPath = up.path;
+  await hubSaveData(d);
+}
+async function hubCampusImgDel(i){
+  const d = hubData(); const x = d.campuses[i]; if(!x) return;
+  if(x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
+  x.img = ""; x.imgPath = ""; await hubSaveData(d);
+}
 async function hubAddResource(){
   const title = hubVal("hresTitle"); if(!title){ toast("Give the resource a title first."); return; }
   const d = hubData(); d.resources.push({ title, url: hubVal("hresUrl"), note: hubVal("hresNote") });
@@ -2961,7 +2863,10 @@ function hubContactHTML(x, i, ed){
   return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelContact(${i})">×</button>` : ""}<div class="t">${esc(x.name)}${x.role ? ` <span class="muted" style="font-weight:400">— ${esc(x.role)}</span>` : ""}</div><div class="s">${[x.phone, x.email].filter(Boolean).map(esc).join(" · ")}${x.note ? `<br>${esc(x.note)}` : ""}</div></div>`;
 }
 function hubCampusHTML(x, i, ed){
-  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelCampus(${i})">×</button>` : ""}<div class="t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</div><div class="s">${x.address ? esc(x.address) : ""}${x.note ? `${x.address ? "<br>" : ""}${esc(x.note)}` : ""}</div></div>`;
+  return `<div class="hubmap">${x.img ? `<img src="${esc(x.img)}" alt="" title="Click for full screen" onclick="hubZoom('${esc(x.img)}')">` : `<div class="hubmapph">No map image yet</div>`}
+    <div class="cap">${ed ? `<button class="hubx" title="Remove" onclick="hubDelCampus(${i})">×</button>` : ""}<div class="t">${esc(x.name)}</div><div class="s">${x.address ? esc(x.address) : ""}${x.url ? `${x.address ? "<br>" : ""}<a href="${esc(x.url)}" target="_blank" rel="noopener">Campus page / directory</a>` : ""}${x.note ? `<br>${esc(x.note)}` : ""}</div></div>
+    ${ed ? `<div class="acts"><label class="uploadbtn" style="padding:5px 10px;font-size:12.5px">${x.img ? "Replace image" : "+ Add map image"}<input type="file" accept="image/*" style="display:none" onchange="hubCampusImg(this, ${i})"></label>${x.img ? `<button class="small" onclick="hubCampusImgDel(${i})">Remove image</button>` : ""}</div>` : ""}
+  </div>`;
 }
 function hubResourceHTML(x, i, ed){
   return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelResource(${i})">×</button>` : ""}<div class="t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</div>${x.note ? `<div class="s">${esc(x.note)}</div>` : ""}</div>`;
@@ -2975,15 +2880,16 @@ function hubSectionsHTML(){
       ${ed ? `<div class="hubform"><input id="hcName" placeholder="Name"><input id="hcRole" placeholder="Role / building"><input id="hcPhone" placeholder="Phone"><input id="hcEmail" placeholder="Email"><input id="hcNote" placeholder="Note"><button class="small primary" onclick="hubAddContact()">+ Add contact</button></div>` : ""}
     </div>
     <div class="psec"><h3>CAMPUS MAPS &amp; DIRECTORIES</h3>
-      ${d.campuses.length ? d.campuses.map((x,i)=>hubCampusHTML(x,i,ed)).join("") : `<div class="muted">No campuses or locations yet.</div>`}
-      ${ed ? `<div class="hubform"><input id="hcampName" placeholder="Campus / building name"><input id="hcampAddr" placeholder="Address"><input id="hcampUrl" placeholder="Map / directory link (URL)"><input id="hcampNote" placeholder="Note"><button class="small primary" onclick="hubAddCampus()">+ Add campus</button></div>` : ""}
+      ${d.campuses.length ? `<div class="hubmaps">${d.campuses.map((x,i)=>hubCampusHTML(x,i,ed)).join("")}</div>` : `<div class="muted">No campuses or locations yet.</div>`}
+      ${ed ? `<div class="hubform"><input id="hcampName" placeholder="Campus / building name"><input id="hcampAddr" placeholder="Address"><input id="hcampUrl" placeholder="Campus page / directory link (URL)"><input id="hcampNote" placeholder="Note"><label class="uploadbtn" style="padding:7px 12px;font-size:13px">Map image<input type="file" id="hcampImg" accept="image/*" style="display:none"></label><button class="small primary" onclick="hubAddCampus()">+ Add campus</button></div>` : ""}
     </div>
     <div class="psec"><h3>BRAND STANDARDS &amp; RESOURCES</h3>
       ${d.brandNotes ? `<div class="hubitem"><div class="s" style="color:var(--ink)">${esc(d.brandNotes)}</div></div>` : ""}
       ${d.resources.length ? d.resources.map((x,i)=>hubResourceHTML(x,i,ed)).join("") : `<div class="muted">No resources yet.</div>`}
       ${ed ? `<div class="hubform"><input id="hresTitle" placeholder="Resource title"><input id="hresUrl" placeholder="Link (URL)"><input id="hresNote" placeholder="Note"><button class="small primary" onclick="hubAddResource()">+ Add resource</button></div>
       <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Brand notes (colors, logo rules, approvals)</div><textarea id="hubBrandNotes" rows="3" style="width:100%;box-sizing:border-box">${esc(d.brandNotes||"")}</textarea><div class="row" style="margin-top:6px"><button class="small primary" onclick="hubSaveBrand()">Save brand notes</button></div></div>` : ""}
-    </div>`;
+    </div>
+    <div id="hubLightbox" onclick="hubZoomClose()"><img id="hubLightboxImg" src="" alt=""></div>`;
 }
 function hubOrdersListHTML(ords){
   const q = (hubSt().oq || "").toLowerCase();
@@ -3101,7 +3007,6 @@ function renderCustomerPage(el){
     </div>
     ${hasDb ? hubSectionsHTML() : ""}
     ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} work order${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
-    <div class="psec"><h3>WORK ORDERS</h3>${act.length ? `<div class="flatlist">${act.map(pmRowHTML).join("")}</div>` : `<div class="muted">No active work orders for this customer.</div>`}</div>
     ${hasDb ? hubOrdersHTML(ords) + hubPhotosHTML() : (ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : "")}`;
 }
 
@@ -4242,7 +4147,7 @@ function renderOrder(){
     ${srcBits ? `<div class="muted" style="margin-top:10px">Updated: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Nothing here yet — add the work order and proofs to fill this page in.</div>`}
   </div>
   <div class="psec">
-    <h3>PRODUCTS (FROM COREBRIDGE)</h3>
+    <h3>PRODUCTS</h3>
     ${prods.length ? `<table class="ordtable"><tr><th style="width:34%">Product</th><th>Details</th><th style="width:110px">Due</th><th style="width:130px">Status</th></tr>
       ${prods.map(pr=>`<tr><td>${esc(scrubMoney(pr.name||""))}</td><td>${esc(scrubMoney(pr.desc||""))}</td><td>${pr.due ? fmtDate(pr.due) : "—"}</td><td>${esc(pr.status||"")}</td></tr>`).join("")}
     </table>` : `<div class="muted">No product data yet — add the work order to fill this in.</div>`}
