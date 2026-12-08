@@ -1450,6 +1450,7 @@ function openCustomize(){
 let trkOverrides = {};
 let trkImported = {};
 let trkEditing = -1;
+let trkFormSeq = 0;
 const TRK_OV_FIELDS = ["hours","crew","status","scope","address","rep","priority","product_status"];
 function trkOvProject(){ return pmProjects.find(p=>p.archived && p.title==="Tracker Overrides") || null; }
 function trkOvNote(pid){ return pmNotes.find(n=>n.project_id===pid && String(n.body||"").indexOf("TRKOVERRIDE:")===0) || null; }
@@ -1493,20 +1494,21 @@ function trkCardEditHTML(t){
   if(trkEditing !== idx){
     return `${edited?` <span class="pill">Edited</span>`:""}${isEditor()?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();trkEditStart(${idx},'${t.install_date}')">\u270E Edit details</button></div>`:""}`;
   }
+  const fs = ++trkFormSeq;
   const stOpts = ["","Scheduled","Planning","Pre-planning","Completed","On Hold","NEW"];
   if(t.status && !stOpts.includes(t.status)) stOpts.push(t.status);
   const fld = (label, inner)=>`<label style="display:block;margin:6px 0"><span class="muted" style="display:block;font-size:12px">${label}</span>${inner}</label>`;
   return `<div style="margin-top:8px;border-top:1px dashed #bbb;padding-top:8px" onclick="event.stopPropagation()">
-    ${fld("Estimated hours", `<input id="teHours" type="number" step="0.25" min="0" value="${t.hours==null?"":t.hours}" style="width:110px">`)}
-    ${fld("Crew", `<input id="teCrew" type="text" value="${esc(t.crew||"")}" style="width:100%">`)}
-    ${fld("Status", `<select id="teStatus">${stOpts.map(s=>`<option value="${esc(s)}" ${s===(t.status||"")?"selected":""}>${s||"\u2014"}</option>`).join("")}</select>`)}
-    ${fld("Priority", `<input id="tePriority" type="text" value="${esc(t.priority||"")}" style="width:100%">`)}
-    ${fld("Product status", `<input id="teProd" type="text" value="${esc(t.product_status||"")}" style="width:100%">`)}
-    ${fld("Sales rep", `<input id="teRep" type="text" value="${esc(t.rep||"")}" style="width:100%">`)}
-    ${fld("Address", `<input id="teAddr" type="text" value="${esc(t.address||"")}" style="width:100%">`)}
-    ${fld("Scope / notes", `<textarea id="teScope" rows="4" style="width:100%">${esc(t.scope||"")}</textarea>`)}
+    ${fld("Estimated hours", `<input id="teHours-${fs}" type="number" step="0.25" min="0" value="${t.hours==null?"":t.hours}" style="width:110px">`)}
+    ${fld("Crew", `<input id="teCrew-${fs}" type="text" value="${esc(t.crew||"")}" style="width:100%">`)}
+    ${fld("Status", `<select id="teStatus-${fs}">${stOpts.map(s=>`<option value="${esc(s)}" ${s===(t.status||"")?"selected":""}>${s||"\u2014"}</option>`).join("")}</select>`)}
+    ${fld("Priority", `<input id="tePriority-${fs}" type="text" value="${esc(t.priority||"")}" style="width:100%">`)}
+    ${fld("Product status", `<input id="teProd-${fs}" type="text" value="${esc(t.product_status||"")}" style="width:100%">`)}
+    ${fld("Sales rep", `<input id="teRep-${fs}" type="text" value="${esc(t.rep||"")}" style="width:100%">`)}
+    ${fld("Address", `<input id="teAddr-${fs}" type="text" value="${esc(t.address||"")}" style="width:100%">`)}
+    ${fld("Scope / notes", `<textarea id="teScope-${fs}" rows="4" style="width:100%">${esc(t.scope||"")}</textarea>`)}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="small primary" onclick="trkEditSave(${idx},'${t.install_date}')">Save</button>
+      <button class="small primary" onclick="trkEditSave(${idx},'${t.install_date}',${fs})">Save</button>
       <button class="small" onclick="trkEditCancel('${t.install_date}')">Cancel</button>
       ${edited?`<button class="small" style="color:#B3261E" onclick="trkEditReset(${idx},'${t.install_date}')">Reset to imported</button>`:""}
     </div>
@@ -1523,18 +1525,19 @@ function trkRefreshDay(dayIso){
 function trkEditStart(idx, dayIso){ trkEditing = idx; trkRefreshDay(dayIso); }
 function trkEditCancel(dayIso){ trkEditing = -1; trkRefreshDay(dayIso); }
 function trkAfterEdit(dayIso){ trkEditing = -1; trkRefreshDay(dayIso); }
-async function trkEditSave(idx, dayIso){
+async function trkEditSave(idx, dayIso, fs){
   const t = trackerInstalls[idx]; if(!t) return;
-  const hv = document.getElementById("teHours").value.trim();
+  const gv = id=>document.getElementById(id+"-"+fs).value;
+  const hv = gv("teHours").trim();
   const o = {
     hours: hv==="" ? null : Number(hv),
-    crew: document.getElementById("teCrew").value.trim(),
-    status: document.getElementById("teStatus").value,
-    priority: document.getElementById("tePriority").value.trim(),
-    product_status: document.getElementById("teProd").value.trim(),
-    rep: document.getElementById("teRep").value.trim(),
-    address: document.getElementById("teAddr").value.trim(),
-    scope: document.getElementById("teScope").value
+    crew: gv("teCrew").trim(),
+    status: gv("teStatus"),
+    priority: gv("tePriority").trim(),
+    product_status: gv("teProd").trim(),
+    rep: gv("teRep").trim(),
+    address: gv("teAddr").trim(),
+    scope: gv("teScope")
   };
   trkOverrides[t.tracker_key] = o;
   if(await trkOvSave()){
