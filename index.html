@@ -1200,6 +1200,65 @@ async function calRemove(rid){
   if(openId===rid) closeDrawer();
   if(document.getElementById("calGrid")) renderCalendar();
 }
+/* ---------------- Reschedule (calendar pop-outs) ---------------- */
+function calJobReschedStart(idx){
+  const t = trackerInstalls[idx]; if(!t) return;
+  const z = document.getElementById("calReschedZone"); if(!z) return;
+  z.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>New install date</b><input type="date" id="calReschedDate" value="${t.install_date||""}"> <button class="small primary" onclick="calJobReschedSave(${idx})">Save new date</button> <button class="small" onclick="document.getElementById('calReschedZone').innerHTML=''">Cancel</button></div>`;
+  const inp = document.getElementById("calReschedDate"); if(inp) inp.focus();
+}
+async function calJobReschedSave(idx){
+  const t = trackerInstalls[idx]; if(!t) return;
+  const inp = document.getElementById("calReschedDate");
+  const date = inp ? inp.value : "";
+  if(!date){ toast("Pick a date first."); return; }
+  if(date===t.install_date){ closeCalJob(); return; }
+  const key = t.tracker_key;
+  if(key){
+    trkOverrides[key] = Object.assign({}, trkOverrides[key]||{}, { install_date: date });
+    const ok = await trkOvSave();
+    if(!ok){ const o = trkOverrides[key]; if(o){ delete o.install_date; if(!Object.keys(o).length) delete trkOverrides[key]; } return; }
+  }
+  const core = digitRuns(t.order_number)[0] || "";
+  const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
+  if(card && normStatus(card.status)==="install-scheduled" && card.agreed_date && card.agreed_date!==date){
+    await updateRequest(card.id, { agreed_date: date });
+  }
+  t.install_date = date;
+  trkOvApply();
+  calSelDay = date;
+  toast("Rescheduled to " + fmtDate(date));
+  closeCalJob();
+  if(document.getElementById("calGrid")) renderCalendar();
+  try{ renderTracker(); }catch(e){}
+}
+function drawerReschedStart(rid){
+  const r = requests.find(x=>x.id===rid); if(!r) return;
+  const z = document.getElementById("drawerReschedZone"); if(!z) return;
+  z.innerHTML = `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="drawerReschedDate" value="${r.agreed_date||""}"> <button class="small primary" onclick="drawerReschedSave('${rid}')">Save new date</button> <button class="small" onclick="renderDrawer()">Cancel</button></span>`;
+  const inp = document.getElementById("drawerReschedDate"); if(inp) inp.focus();
+}
+async function drawerReschedSave(rid){
+  const r = requests.find(x=>x.id===rid); if(!r) return;
+  const inp = document.getElementById("drawerReschedDate");
+  const date = inp ? inp.value : "";
+  if(!date){ toast("Pick a date first."); return; }
+  if(date===r.agreed_date){ renderDrawer(); return; }
+  const old = r.agreed_date;
+  const core = digitRuns(r.job_number)[0] || "";
+  const t = core ? trackerInstalls.find(x=>digitRuns(x.order_number).includes(core) && x.install_date===old) : null;
+  if(t && t.tracker_key){
+    trkOverrides[t.tracker_key] = Object.assign({}, trkOverrides[t.tracker_key]||{}, { install_date: date });
+    if(await trkOvSave()){ t.install_date = date; trkOvApply(); }
+  }
+  const ev = { id: uid(), request_id: rid, actor: actor, type: "comment", body: "Rescheduled from " + fmtDate(old) + " to " + fmtDate(date) + ".", date: null, crew: null, created_at: nowISO() };
+  await addEvent(ev, { agreed_date: date });
+  calSelDay = date;
+  toast("Rescheduled to " + fmtDate(date));
+  if(document.getElementById("calGrid")) renderCalendar();
+  try{ renderTracker(); }catch(e){}
+}
+
 function renderCalendar(){
   loadWeather();
   const mon = mondayOf(0);
@@ -1451,7 +1510,7 @@ let trkOverrides = {};
 let trkImported = {};
 let trkEditing = -1;
 let trkFormSeq = 0;
-const TRK_OV_FIELDS = ["hours","crew","status","scope","address","rep","priority","product_status"];
+const TRK_OV_FIELDS = ["install_date","hours","crew","status","scope","address","rep","priority","product_status"];
 function trkOvProject(){ return pmProjects.find(p=>p.archived && p.title==="Tracker Overrides") || null; }
 function trkOvNote(pid){ return pmNotes.find(n=>n.project_id===pid && String(n.body||"").indexOf("TRKOVERRIDE:")===0) || null; }
 function trkOvLoad(){
@@ -1751,7 +1810,9 @@ function openCalJob(idx){
         ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Scheduling →</button>`:""}
         ${card && card.agreed_date && normStatus(card.status)==="install-scheduled" ? `<button style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}
         ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
+        ${isEditor()?`<button onclick="calJobReschedStart(${idx})">Reschedule</button>`:""}
       </div>
+      <div id="calReschedZone" style="margin-top:10px"></div>
     </div></div>`;
 }
 
@@ -1986,6 +2047,7 @@ function renderDrawer(){
           ${e.body?`<div class="body">${esc(e.body)}</div>`:""}
         </div>`).join("")}
       </div>
+      ${isH && st==="install-scheduled" && r.agreed_date ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">RESCHEDULE</h4><div class="muted" style="margin-bottom:8px">Scheduled for <b>${fmtDate(r.agreed_date)}</b>. Pick a new date and the calendar and the work order file move together.</div><div id="drawerReschedZone"><button onclick="drawerReschedStart('${r.id}')">Reschedule</button></div></div>` : ""}
       ${isH ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:right"><button class="red small" onclick="deleteRequest()">✕ Delete</button></div>` : ""}
     </div></div>`;
 }
