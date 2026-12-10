@@ -344,7 +344,7 @@
 <header>
   <h1>PROJECT MISSION CONTROL</h1>
   <div class="sub">FASTSIGNS Charlotte — South Tryon &nbsp;•&nbsp; One app for the whole operation. Pick a section to get started.</div>
-<div style="display:flex;gap:8px;margin-top:10px"><button class="small" onclick="goBack()">&#8592; Back</button><button class="small" onclick="goHome()">&#8962; Home &mdash; PM Hub</button></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="small" onclick="goBack()">&#8592; Back</button><button class="small" onclick="goHome()">&#8962; Home &mdash; Lobby</button></div>
 </header>
 
 <div id="screenLobby" class="hidden">
@@ -979,8 +979,8 @@ function goBack(){ const s = navStack.pop(); if(!s){ goHome(); return; } navRest
 function goHome(){
   navStack.length = 0;
   openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false;
-  if(canRoom("pm")){ showScreen("pm"); showPmView("hub"); }
-  else goLobby();
+  closeDrawer();
+  showScreen("lobby");
 }
 
 function showScreen(name){
@@ -2441,8 +2441,7 @@ const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
 
 function landDefault(){
   if(hashOpened || (location.hash||"").match(/job-\d{4,}/)) return;
-  if(canRoom("pm")){ enterPm(); showPmView("hub"); }
-  else showScreen("lobby");
+  showScreen("lobby");
 }
 function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } navPush(); navSuppressOnce = true; showScreen("pm"); showPmView(pmView); }
 function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
