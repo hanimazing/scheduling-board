@@ -970,7 +970,7 @@ function navRestore(s){
     else if(s.screen === "order"){ showScreen("order"); renderOrder(); }
     else if(s.screen === "room"){ showScreen("room"); showView(s.view || "home"); }
     else if(s.screen === "tracker"){ showScreen("tracker"); renderTracker(); }
-    else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
+    else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
     else if(s.screen === "admin"){ showScreen("admin"); renderAdmin(); }
     else showScreen("lobby");
   } finally { navRestoring = false; }
@@ -997,7 +997,7 @@ function showScreen(name){
   if(name==="lobby") applyAccess();
 }
 function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } navPush(); showScreen("tracker"); renderTracker(); loadWeather(); }
-function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f && !f.getAttribute("src")) f.src = "https://hanimazing.github.io/fastsigns-catalog/"; }
+function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
 function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); }
 function goLobby(){ closeDrawer(); navPush(); showScreen("lobby"); }
 
