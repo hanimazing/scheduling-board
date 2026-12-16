@@ -54,6 +54,27 @@
   .hqadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:12px;border-top:1px dashed #E7E2F2}
   .hqadd input[type="color"]{width:46px;height:32px;padding:2px}
   .hqok{color:var(--ok);font-size:13px;margin-top:8px}
+  .hqtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .hqtab{font-weight:700;border-radius:999px;padding:8px 16px}
+  .hqtab.active{background:#5B2E86;color:#fff;border-color:#5B2E86}
+  .hqnotice{border:1px solid #CBB3E6;background:#F6F0FC;color:#3E1F63;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:13.5px;line-height:1.5}
+  .hqcard .row,.hquser .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .hqname{width:175px;flex:0 1 175px}
+  .hqemailinput{width:240px;flex:0 1 240px}
+  select.hqsel{width:auto;padding:5px 7px;font-size:12.5px}
+  .hqbadge{display:inline-block;padding:2px 9px;border-radius:999px;background:#EFE7F7;color:#5B2E86;font-size:11px;font-weight:700;white-space:nowrap}
+  .hqbadge.admin{background:#5B2E86;color:#fff}
+  .hqbadge.catalog{background:#E6F0F5;color:#20506B}
+  .hqbadge.inactive{background:#FDECEC;color:#B3261E}
+  .hqroomgroup{margin-top:10px}
+  .hqroomgrouptitle{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--grey);margin-bottom:5px}
+  .hqroomcheck{display:inline-flex;align-items:center;gap:6px;margin:2px 14px 4px 0;font-size:13.5px}
+  .hqroomcheck label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+  .hqroomcheck input[type=checkbox]{width:auto}
+  .hqsubsec{border-top:1px dashed #E7E2F2;padding-top:12px;margin-top:12px}
+  .hqsubsec:first-of-type{border-top:none;padding-top:0;margin-top:0}
+  .hqsubsec h4{margin:0 0 10px;font-size:14px;color:var(--navy)}
+  #catalogOnlyCards{display:contents}
   .card select.statusbar{width:100%;margin-top:8px;padding:5px 6px;font-size:12.5px}
   @media (max-width:1200px){.board{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){.board{grid-template-columns:1fr}}
@@ -370,10 +391,16 @@
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardCatalog" onclick="enterCatalog()">
-        <div class="rname">FASTSIGNS Catalog</div>
-        <div class="rdesc">The client ordering catalog — browse sign packages and individual signs, upload artwork and place orders.</div>
+        <div class="rname">Master Catalog (all catalogs)</div>
+        <div class="rdesc">Staff access to every client ordering catalog — browse sign packages and individual signs, upload artwork and place orders.</div>
         <div class="rgo">Enter →</div>
       </div>
+      <div id="catalogOnlyCards"></div>
+      <a class="roomcard live" id="roomCardPermit" href="https://hanimazing.github.io/permit-express/" target="_blank" rel="noopener" style="display:none;text-decoration:none;color:inherit">
+        <div class="rname">Permit Express</div>
+        <div class="rdesc">Permit intake tickets and customer messages.</div>
+        <div class="rgo">Open Permit Express ↗</div>
+      </a>
       <div class="roomcard live" id="roomCardAdmin" onclick="enterAdmin()" style="display:none">
         <div class="rname">HQ</div>
         <div class="rdesc">Labels, users, permissions &amp; app tools — Super Admin only.</div>
@@ -1032,7 +1059,7 @@ function showScreen(name){
   if(name==="lobby") applyAccess();
 }
 function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } navPush(); showScreen("tracker"); renderTracker(); loadWeather(); }
-function enterCatalog(){ if(!canRoom("catalog")){ toast("The Catalog room is Hannah-only for now."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
+function enterCatalog(){ if(!canRoom("catalog")){ toast("The Master Catalog is staff-only. Your own catalog is on its card in the Lobby."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
 function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); }
 function goLobby(){ closeDrawer(); navPush(); showScreen("lobby"); }
 
@@ -4376,30 +4403,116 @@ function renderOrder(){
 /* ---------------- Actor / auth ---------------- */
 
 const ALL_ROOMS = ["scheduling","tracker","pm","catalog","catalog:amking","catalog:greystar","catalog:apex","permit:admin"];
-const ROOM_DEFS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","Catalog (staff)"], ["catalog:amking","Catalog: A M King"], ["catalog:greystar","Catalog: Greystar"], ["catalog:apex","Catalog: Apex"], ["permit:admin","Permit Express admin"] ];
+/* Mission Control rooms vs. individual sign catalogs. "catalog" is the
+   master/staff catalog (all catalogs); "catalog:<slug>" is one client's
+   catalog only and never implies the master catalog. */
+const MC_ROOMS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","Master Catalog (all catalogs)"], ["permit:admin","Permit Express"] ];
+const CATALOG_ROOMS = [ ["catalog:amking","A M King"], ["catalog:greystar","Greystar"], ["catalog:apex","Apex"] ];
+const ROOM_DEFS = MC_ROOMS.concat(CATALOG_ROOMS.map(([k,label])=>[k, label + " Sign Catalog"]));
+const ROOM_LABELS = {}; ROOM_DEFS.forEach(([k,label])=>{ ROOM_LABELS[k] = label; });
+const CATALOG_LABELS = {}; CATALOG_ROOMS.forEach(([k,label])=>{ CATALOG_LABELS[k] = label; });
+const ROOM_ROLE_VALUES = ["user","view_only","approver","admin"];
+function isCatalogRoom(k){ return typeof k === "string" && k.indexOf("catalog:") === 0; }
+function normalizeRoomRole(r){ return ROOM_ROLE_VALUES.includes(r) ? r : "user"; }
+/* Shared membership format: app_users.rooms is a csv of room tokens, each
+   optionally carrying a per-room role suffix: "room@role"
+   (e.g. "scheduling@user", "catalog:amking@approver", "permit:admin@user").
+   Roles: user (basic, default) | view_only | approver | admin.
+   A legacy plain token with no suffix means basic user. */
+function parseRoomTokens(csv){
+  const out = [], seen = {};
+  String(csv || "").split(",").map(s=>s.trim()).filter(Boolean).forEach(tok=>{
+    const at = tok.lastIndexOf("@");
+    const room = (at > 0 ? tok.slice(0, at) : tok).trim();
+    const role = normalizeRoomRole(at > 0 ? tok.slice(at + 1).trim() : "user");
+    if(!room) return;
+    if(seen[room]){ seen[room].role = role; return; }
+    const t = { room, role }; seen[room] = t; out.push(t);
+  });
+  return out;
+}
+/* roomTokens(userRow) -> [{room, role}]. Also accepts a raw rooms csv.
+   Super Admins (global role "admin") belong to every room as room admin. */
+function roomTokens(userRow){
+  if(!userRow) return [];
+  if(typeof userRow === "string") return parseRoomTokens(userRow);
+  if(userRow.role === "admin") return ALL_ROOMS.map(room=>({ room, role: "admin" }));
+  return parseRoomTokens(userRow.rooms);
+}
+function serializeRoomTokens(tokens){
+  return (tokens || []).map(t=>t.room + "@" + normalizeRoomRole(t.role)).join(",");
+}
+function roomRoleOf(userRow, room){
+  const t = roomTokens(userRow).find(x=>x.room === room);
+  return t ? t.role : null;
+}
+function hasRoom(userRow, room){ return roomRoleOf(userRow, room) !== null; }
+function hasRoomRole(userRow, room, roles){
+  const r = roomRoleOf(userRow, room);
+  if(r === null) return false;
+  return (Array.isArray(roles) ? roles : [roles]).includes(r);
+}
+function userRoomKeys(userRow){ return roomTokens(userRow).map(t=>t.room); }
+function isStaffRole(role){ return role === "admin" || role === "employee" || role === "standard"; }
+function hasMcRoom(userRow){ return MC_ROOMS.some(([k])=>hasRoom(userRow, k)); }
+function isCatalogOnlyUser(userRow){
+  return !!userRow && userRow.role !== "admin" && !hasMcRoom(userRow) &&
+    CATALOG_ROOMS.some(([k])=>hasRoom(userRow, k));
+}
+/* Who shows in the FASTSIGNS Employees section: Super Admins and employees
+   always; legacy "standard" users only when they hold a Mission Control
+   room (or no room yet, so they stay manageable). A standard user holding
+   only an individual catalog is a catalog user, not an employee. */
+function isEmployeeSectionUser(userRow){
+  if(!userRow || !isStaffRole(userRow.role)) return false;
+  if(userRow.role === "admin" || userRow.role === "employee") return true;
+  return hasMcRoom(userRow) || userRoomKeys(userRow).length === 0;
+}
 function myEmail(){ return (SHARED && session && session.user) ? (session.user.email||"").toLowerCase() : ""; }
 function myUserRow(){ const e = myEmail(); if(!e) return null; return appUsers.find(u=>(u.email||"").toLowerCase()===e) || null; }
 function myRole(){
   if(!SHARED) return actor === "Hannah" ? "admin" : "standard";
   const row = myUserRow();
   if(!row || row.active === false) return "none";
-  return row.role === "admin" ? "admin" : "standard";
+  if(row.role === "admin") return "admin";
+  if(row.role === "employee") return "employee";
+  return "standard"; /* standard / buyer / approver / staff_view_only: non-admin */
 }
 function myRooms(){
   if(myRole() === "admin") return ALL_ROOMS.slice();
   if(myRole() === "none") return [];
-  const row = myUserRow();
-  if(row && row.rooms) return row.rooms.split(",").map(s=>s.trim()).filter(Boolean);
-  return [];
+  return userRoomKeys(myUserRow()).filter(k=>ALL_ROOMS.includes(k));
+}
+function myRoomRole(k){
+  if(myRole() === "admin") return "admin";
+  if(myRole() === "none") return null;
+  return roomRoleOf(myUserRow(), k);
 }
 function canRoom(k){ return myRooms().includes(k); }
 function isAdmin(){ return myRole() === "admin"; }
 function applyAccess(){
-  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", pm:"roomCardPm", catalog:"roomCardCatalog" };
+  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", pm:"roomCardPm", catalog:"roomCardCatalog", "permit:admin":"roomCardPermit" };
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
+  /* Individual catalog cards: a user with catalog:<slug> (and no master
+     catalog) gets a card for their own catalog only — never the master. */
+  const holder = document.getElementById("catalogOnlyCards");
+  if(holder){
+    holder.innerHTML = "";
+    if(!canRoom("catalog")){
+      CATALOG_ROOMS.filter(([k])=>canRoom(k)).forEach(([k,label])=>{
+        const a = document.createElement("a");
+        a.className = "roomcard live catalog-only-card";
+        a.href = "https://hanimazing.github.io/fastsigns-catalog/";
+        a.target = "_blank"; a.rel = "noopener";
+        a.style.cssText = "display:block;text-decoration:none;color:inherit";
+        a.innerHTML = `<div class="rname">${esc(label)} Sign Catalog</div><div class="rdesc">Your sign catalog — browse sign packages and individual signs, upload artwork and place orders.</div><div class="rgo">Open catalog ↗</div>`;
+        holder.appendChild(a);
+      });
+    }
+  }
   const na = document.getElementById("noAccessMsg");
-  if(na) na.classList.toggle("hidden", !(SHARED && session && !isAdmin() && myRooms().filter(r=>["scheduling","tracker","pm","catalog"].includes(r)).length === 0));
+  if(na) na.classList.toggle("hidden", !(SHARED && session && !isAdmin() && myRooms().length === 0));
 }
 function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } navPush(); showScreen("admin"); renderAdmin(); }
 function projLabelIds(p){ return (p.labels || "").split(",").map(s=>s.trim()).filter(Boolean); }
@@ -4457,30 +4570,299 @@ async function hqDeleteLabel(id){
   renderAdmin(); toast("Label deleted.");
 }
 
-function auId(email){ return btoa(email).replace(/[^a-zA-Z0-9]/g,""); }
-function roomChecksHTML(prefix, rooms, disabled){
-  return ROOM_DEFS.map(([k,label])=>`<label style="display:inline-block;margin:2px 10px 2px 0"><input type="checkbox" id="${prefix}${k}" ${rooms.includes(k)?"checked":""} ${disabled?"disabled":""}> ${label}</label>`).join("");
+/* ---------------- HQ: Users & Permissions ----------------
+   One underlying app_users row per person. Checking a room for an employee
+   duplicates that same row into the room's section below (and into that
+   catalog's section for catalog rooms) with basic permissions until changed.
+   Catalog users hold only catalog:<slug> — never the master catalog ("catalog")
+   and never a Mission Control room. */
+
+let hqTab = "overview"; /* "overview" | "users" */
+let hqNotice = "";
+function setHqTab(tab){ hqTab = tab === "users" ? "users" : "overview"; renderAdmin(); }
+
+function auId(email){ return btoa(String(email || "")).replace(/[^a-zA-Z0-9]/g,""); }
+function userByAuId(idk){ return appUsers.find(u=>auId(u.email) === idk) || null; }
+function roomIdKey(room){ return String(room).replace(/[^a-zA-Z0-9]/g, "_"); }
+function hqInitials(name, email){ const parts = (name || email || "?").trim().split(/\s+/); return (((parts[0]||"")[0]||"") + ((parts[1]||"")[0]||"")).toUpperCase(); }
+function isHannahAccount(u){
+  const e = String((u && u.email) || "").toLowerCase();
+  return e.includes("hanimazing") || e.includes("hannah") || e.includes("ewing");
 }
+function isProtectedUser(u){ return !!u && (String(u.email || "").toLowerCase() === myEmail() || isHannahAccount(u)); }
+function validEmail(email){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || ""); }
+function sortedUsers(){ return appUsers.slice().sort((a,b)=>String(a.display_name || a.email).localeCompare(String(b.display_name || b.email))); }
+function usersInRoom(room){ return sortedUsers().filter(u=>hasRoom(u, room)); }
+
+function roomRoleOptions(room, current){
+  let opts;
+  if(isCatalogRoom(room)) opts = [["user","Basic user / buyer"],["approver","Approver"],["view_only","View only"],["admin","Catalog admin"]];
+  else if(room === "catalog") opts = [["user","Basic user"],["view_only","View only"],["approver","Approver"],["admin","Catalog admin"]];
+  else opts = [["user","Basic user"],["view_only","View only"],["admin","Room admin"]];
+  if(current && !opts.some(([v])=>v === current)) opts.push([current, current]);
+  return opts;
+}
+function roomRoleSelectHTML(id, room, current, disabled, onchange){
+  return `<select class="hqsel" id="${id}" ${disabled ? "disabled" : ""} ${onchange ? `onchange="${onchange}"` : ""}>${roomRoleOptions(room, current).map(([v,l])=>`<option value="${v}" ${current===v?"selected":""}>${l}</option>`).join("")}</select>`;
+}
+/* One room checkbox + its per-room role dropdown (shown once checked).
+   Basic user is the default for a newly checked room. */
+function roomCheckHTML(prefix, room, label, token, disabled){
+  const rk = roomIdKey(room);
+  const checked = !!token;
+  const role = token ? token.role : "user";
+  return `<span class="hqroomcheck"><label><input type="checkbox" id="${prefix}${rk}" data-room="${room}" ${checked?"checked":""} ${disabled?"disabled":""} onchange="hqRoomCheckToggle(this)"> ${esc(label)}</label>${roomRoleSelectHTML(prefix + rk + "_role", room, role, disabled, "")}</span>`;
+}
+function hqRoomCheckToggle(cb){
+  const sel = document.getElementById(cb.id + "_role");
+  if(sel) sel.style.display = cb.checked ? "" : "none";
+}
+function roomChecksGroupHTML(prefix, defs, tokens, disabled){
+  const byRoom = {}; (tokens || []).forEach(t=>{ byRoom[t.room] = t; });
+  return defs.map(([k,label])=>roomCheckHTML(prefix, k, label, byRoom[k] || null, disabled)).join("");
+}
+/* After render, hide role dropdowns for unchecked rooms. */
+function hqSyncRoomCheckVisibility(root){
+  (root || document).querySelectorAll(".hqroomcheck input[type=checkbox]").forEach(cb=>{
+    const sel = document.getElementById(cb.id + "_role");
+    if(sel) sel.style.display = cb.checked ? "" : "none";
+  });
+}
+function readRoomChecks(prefix){
+  const tokens = [];
+  ROOM_DEFS.forEach(([k])=>{
+    const rk = roomIdKey(k);
+    const cb = document.getElementById(prefix + rk);
+    if(cb && cb.checked){
+      const sel = document.getElementById(prefix + rk + "_role");
+      tokens.push({ room: k, role: normalizeRoomRole(sel ? sel.value : "user") });
+    }
+  });
+  return tokens;
+}
+function unknownRoomTokens(u){
+  return parseRoomTokens(u && u.rooms).filter(t=>!ALL_ROOMS.includes(t.room));
+}
+
+function hqBadgeHTML(u){
+  let b = "";
+  if(u.role === "admin") b += `<span class="hqbadge admin">Super Admin</span>`;
+  else if(u.role === "employee") b += `<span class="hqbadge">Employee</span>`;
+  else if(isCatalogOnlyUser(u)) b += `<span class="hqbadge catalog">Catalog user</span>`;
+  else b += `<span class="hqbadge">${esc(u.role || "standard")}</span>`;
+  if(u.active === false) b += `<span class="hqbadge inactive">Inactive</span>`;
+  return b;
+}
+function removeEntirelyBtnHTML(u){
+  if(isProtectedUser(u)) return `<span class="muted">${String(u.email||"").toLowerCase() === myEmail() ? "This is you." : "Protected account."}</span>`;
+  return `<button class="small red" onclick="adminDeleteUser('${auId(u.email)}')">Remove user entirely</button>`;
+}
+
+/* --- persistence helpers (membership row + graceful auth RPC) --- */
+async function hqUpdateUser(u, patch){
+  if(SHARED){
+    const { error } = await sb.from("app_users").update(patch).eq("email", u.email);
+    if(error){ toast("Save failed: " + error.message); return false; }
+  }
+  Object.assign(u, patch);
+  return true;
+}
+async function hqInsertUser(row){
+  if(SHARED){
+    const { error } = await sb.from("app_users").insert(row);
+    if(error){ toast("Add failed: " + error.message); return false; }
+  }
+  appUsers.push(row);
+  return true;
+}
+/* Best-effort sign-in account creation. The membership row is the source of
+   truth here; if the RPC / SQL migration is not in place yet, say so plainly
+   instead of failing the add. No passcodes are involved. */
+async function hqTryCreateAuthUser(email, name){
+  if(!SHARED || !sb) return { ok: false, skipped: true };
+  try {
+    const { error } = await sb.rpc("admin_create_auth_user", { p_email: email, p_name: name || email });
+    if(error) return { ok: false, error: error.message || String(error) };
+    return { ok: true };
+  } catch(e){ return { ok: false, error: (e && e.message) || String(e) }; }
+}
+async function hqTryDeleteAuthUser(email){
+  if(!SHARED || !sb) return { ok: false, skipped: true };
+  try {
+    const { error } = await sb.rpc("admin_delete_auth_user", { p_email: email });
+    if(error) return { ok: false, error: error.message || String(error) };
+    return { ok: true };
+  } catch(e){ return { ok: false, error: (e && e.message) || String(e) }; }
+}
+function hqAuthCreateNotice(email, res){
+  if(res && res.ok) return email + " added and their sign-in account was created — they sign in from the app's sign-in screen with their email link.";
+  return email + " added. Their sign-in link will work once their sign-in account exists (automatic account creation isn't available yet — the SQL migration may still be pending). No passcode is needed.";
+}
+
+/* --- FASTSIGNS Employees section --- */
+function employeeCardHTML(u){
+  const idk = auId(u.email);
+  const isAdm = u.role === "admin";
+  const tokens = roomTokens(u);
+  return `<div class="hquser" id="emp_${idk}">
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="hqavatar">${esc(hqInitials(u.display_name, u.email))}</span>
+      <input class="hqname" id="aun_${idk}" value="${esc(u.display_name||"")}" placeholder="Display name">
+      <b>${esc(u.email)}</b>
+      ${hqBadgeHTML(u)}
+      <select class="hqsel" id="aur_${idk}" onchange="hqGlobalRoleChange('${idk}', this)">
+        <option value="employee" ${!isAdm?"selected":""}>Employee</option>
+        <option value="admin" ${isAdm?"selected":""}>Super Admin</option>
+      </select>
+      <label><input type="checkbox" id="aua_${idk}" ${u.active!==false?"checked":""}> Active</label>
+    </div>
+    <div class="hqroomgroup"><div class="hqroomgrouptitle">Mission Control rooms</div>
+      ${roomChecksGroupHTML("auc_" + idk + "_", MC_ROOMS, tokens, isAdm)}
+      <span class="hqroomcheck"><label><input type="checkbox" ${isAdm?"checked":""} disabled> HQ / Users &amp; Permissions</label><span class="muted">Super Admin only</span></span>
+    </div>
+    <div class="hqroomgroup"><div class="hqroomgrouptitle">Sign Catalogs</div>
+      ${roomChecksGroupHTML("auc_" + idk + "_", CATALOG_ROOMS.map(([k,label])=>[k, label + " Sign Catalog"]), tokens, isAdm)}
+    </div>
+    ${isAdm ? `<div class="muted">Super Admins see every room and every catalog, including HQ.</div>` : `<div class="muted">Checking a room adds this employee to that room's section below with the role picked next to it (Basic user until changed).</div>`}
+    <div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="small primary" onclick="adminSaveUser('${idk}')">Save</button>${removeEntirelyBtnHTML(u)}</div>
+  </div>`;
+}
+function hqGlobalRoleChange(idk, sel){
+  const card = document.getElementById("emp_" + idk); if(!card) return;
+  const toAdmin = sel.value === "admin";
+  card.querySelectorAll(".hqroomcheck input[type=checkbox][data-room]").forEach(cb=>{
+    const roleSel = document.getElementById(cb.id + "_role");
+    if(toAdmin){
+      cb.dataset.prevChecked = cb.checked ? "1" : "";
+      if(roleSel) roleSel.dataset.prevRole = roleSel.value;
+      cb.checked = true; cb.disabled = true;
+      if(roleSel){ roleSel.value = "admin"; roleSel.disabled = true; roleSel.style.display = ""; }
+    } else {
+      cb.disabled = false;
+      if(cb.dataset.prevChecked !== undefined) cb.checked = cb.dataset.prevChecked === "1";
+      if(roleSel){
+        roleSel.disabled = false;
+        roleSel.value = roleSel.dataset.prevRole || "user";
+        roleSel.style.display = cb.checked ? "" : "none";
+      }
+    }
+  });
+}
+function addEmployeeFormHTML(){
+  return `<h4 style="margin:16px 0 6px">Add an employee</h4>
+  <div class="hquser">
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <input class="hqname" id="ane_name" placeholder="Employee name">
+      <input class="hqemailinput" id="ane_email" placeholder="email@fastsigns.com">
+    </div>
+    <div class="hqroomgroup"><div class="hqroomgrouptitle">Mission Control rooms</div>
+      ${roomChecksGroupHTML("ane_room_", MC_ROOMS, [], false)}
+      <span class="hqroomcheck"><label><input type="checkbox" disabled> HQ / Users &amp; Permissions</label><span class="muted">Super Admin only</span></span>
+    </div>
+    <div class="hqroomgroup"><div class="hqroomgrouptitle">Sign Catalogs</div>
+      ${roomChecksGroupHTML("ane_room_", CATALOG_ROOMS.map(([k,label])=>[k, label + " Sign Catalog"]), [], false)}
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="small primary" onclick="adminAddEmployee()">Add employee</button><span class="muted">Checked rooms start at Basic user until you change their role. Checking one catalog gives that catalog only — not the Master Catalog.</span></div>
+  </div>`;
+}
+
+/* --- per-room / per-catalog user sections --- */
+function roomUserRowHTML(u, room){
+  const idk = auId(u.email);
+  const rk = roomIdKey(room);
+  const isAdm = u.role === "admin";
+  const role = roomRoleOf(u, room) || "user";
+  const removeLabel = isCatalogRoom(room) ? "Remove from catalog" : "Remove from room";
+  return `<div class="hquser">
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="hqavatar">${esc(hqInitials(u.display_name, u.email))}</span>
+      <b>${esc(u.display_name || u.email)}</b>
+      <span class="muted">${esc(u.email)}</span>
+      ${hqBadgeHTML(u)}
+      <span style="margin-left:auto"></span>
+      ${isAdm ? `<span class="muted">Super Admin — every room</span>` : roomRoleSelectHTML("rru_" + rk + "_" + idk, room, role, false, `adminSetRoomRole('${idk}','${room}',this.value)`)}
+      <label><input type="checkbox" ${u.active!==false?"checked":""} ${isProtectedUser(u)?"disabled":""} onchange="adminSetActive('${idk}', this.checked)"> Active</label>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px;align-items:center">
+      ${isAdm ? "" : `<button class="small" onclick="adminRemoveFromRoom('${idk}','${room}')">${removeLabel}</button>`}
+      ${removeEntirelyBtnHTML(u)}
+    </div>
+  </div>`;
+}
+function addToRoomFormHTML(room){
+  const rk = roomIdKey(room);
+  const isCat = isCatalogRoom(room);
+  const label = isCat ? (CATALOG_LABELS[room] + " Sign Catalog") : ROOM_LABELS[room];
+  return `<div class="hquser">
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <input class="hqname" id="atr_${rk}_name" placeholder="Name">
+      <input class="hqemailinput" id="atr_${rk}_email" placeholder="email@example.com">
+      ${roomRoleSelectHTML("atr_" + rk + "_role", room, "user", false, "")}
+      <button class="small primary" onclick="adminAddToRoom('${room}')">Add to ${esc(label)}</button>
+    </div>
+    <div class="muted" style="margin-top:6px">${isCat
+      ? "New catalog users get this catalog only — no Master Catalog and no Mission Control rooms. Adding someone who already exists just adds this catalog to their account."
+      : "Starts at the role picked here (Basic user by default). Adding someone who already exists just adds this room to their account."}</div>
+  </div>`;
+}
+function roomSectionHTML(room){
+  const users = usersInRoom(room);
+  const label = ROOM_LABELS[room];
+  const sub = room === "catalog"
+    ? "Staff access to every catalog. Individual catalog users are not listed here and cannot open the Master Catalog."
+    : room === "permit:admin"
+      ? "Permit Express admin access."
+      : "Everyone with access to this room. Employees checked into this room above appear here too — it is the same account.";
+  return `<section class="hqcard wide">
+    <h3>${esc(label)} — users (${users.length})</h3>
+    <p class="sub">${sub}</p>
+    ${users.length ? users.map(u=>roomUserRowHTML(u, room)).join("") : `<div class="muted">No users in this room yet.</div>`}
+    ${addToRoomFormHTML(room)}
+  </section>`;
+}
+function catalogSectionHTML(){
+  const subs = CATALOG_ROOMS.map(([room, label])=>{
+    const users = usersInRoom(room);
+    return `<div class="hqsubsec">
+      <h4>${esc(label)} Sign Catalog — users (${users.length})</h4>
+      ${users.length ? users.map(u=>roomUserRowHTML(u, room)).join("") : `<div class="muted">No users in this catalog yet.</div>`}
+      ${addToRoomFormHTML(room)}
+    </div>`;
+  }).join("");
+  return `<section class="hqcard wide">
+    <h3>Sign Catalogs — users by catalog</h3>
+    <p class="sub">Each catalog has its own user list. A catalog user sees only their own catalog — never the Master Catalog and never Mission Control rooms. An employee checked into a catalog above is duplicated into that catalog's list with Basic user permissions until changed.</p>
+    ${subs}
+  </section>`;
+}
+function usersPermissionsHTML(){
+  const employees = sortedUsers().filter(isEmployeeSectionUser);
+  return `
+    ${hqNotice ? `<div class="hqnotice">${esc(hqNotice)}</div>` : ""}
+    <div class="hqgrid">
+      <section class="hqcard wide">
+        <h3>FASTSIGNS Employees (${employees.length})</h3>
+        <p class="sub">Staff accounts. Check the rooms and catalogs each employee belongs to and pick their role in each — checking a room duplicates them into that room's section below. HQ / Users &amp; Permissions is Super Admin only. Changes apply on that user's next refresh.</p>
+        ${employees.length ? employees.map(employeeCardHTML).join("") : `<div class="muted">No employees loaded yet.</div>`}
+        ${addEmployeeFormHTML()}
+      </section>
+      ${MC_ROOMS.map(([k])=>roomSectionHTML(k)).join("")}
+      ${catalogSectionHTML()}
+    </div>`;
+}
+
 function renderAdmin(){
   if(SHARED && session && !isAdmin()) return;
   const el = document.getElementById("adminMain"); if(!el) return;
-  const rows = appUsers.slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
-  const initials = (name, email)=>{ const parts = (name || email || "?").trim().split(/\s+/); return (((parts[0]||"")[0]||"") + ((parts[1]||"")[0]||"")).toUpperCase(); };
-  const userRows = rows.length ? rows.map(u=>{
-    const idk = auId(u.email);
-    const rooms = (u.rooms||"").split(",").map(s=>s.trim()).filter(Boolean);
-    return `<div class="hquser">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-        <span class="hqavatar">${esc(initials(u.display_name, u.email))}</span>
-        <input id="aun_${idk}" value="${esc(u.display_name||"")}" placeholder="Display name" style="min-width:150px">
-        <b>${esc(u.email)}</b>
-        <select id="aur_${idk}">${[["standard","Standard"],["admin","Super Admin"],["approver","Catalog approver"],["buyer","Catalog buyer"],["staff_view_only","Catalog view-only"]].map(([v,l])=>`<option value="${v}" ${u.role===v?"selected":""}>${l}</option>`).join("")}</select>
-        <label><input type="checkbox" id="aua_${idk}" ${u.active!==false?"checked":""}> Active</label>
-      </div>
-      <div style="margin-top:8px">${roomChecksHTML("auc_"+idk+"_", u.role==="admin" ? ALL_ROOMS : rooms, u.role==="admin")}${u.role==="admin" ? `<span class="muted">Super Admins see every room.</span>` : ""}</div>
-      <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminSaveUser('${esc(u.email)}')">Save</button>${u.email.toLowerCase()!==myEmail() ? `<button class="small" onclick="adminDeleteUser('${esc(u.email)}')">Remove</button>` : `<span class="muted">This is you.</span>`}</div>
+  const tabs = `<div class="hqtabs">
+      <button class="hqtab ${hqTab==="overview"?"active":""}" onclick="setHqTab('overview')">Overview</button>
+      <button class="hqtab ${hqTab==="users"?"active":""}" onclick="setHqTab('users')">Users &amp; Permissions</button>
     </div>`;
-  }).join("") : `<div class="muted">No users loaded yet.</div>`;
+  if(hqTab === "users"){
+    el.innerHTML = tabs + usersPermissionsHTML();
+    hqSyncRoomCheckVisibility(el);
+    return;
+  }
   const gq = guideRequests.filter(g=>g.status==="queued"||g.status==="building").length;
   const sq = stageRequests.filter(g=>g.status==="queued"||g.status==="building").length;
   const failed = guideRequests.filter(g=>g.status==="failed").map(g=>["Install guide", g]).concat(stageRequests.filter(g=>g.status==="failed").map(g=>["Parts list", g]));
@@ -4492,7 +4874,9 @@ function renderAdmin(){
   const noJF = pmProjects.filter(p=>!p.archived && !pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url));
   const healthList = (arr, why)=> arr.length ? `<div style="margin-top:8px"><b>${why} (${arr.length})</b>${arr.slice(0,8).map(p=>`<div class="muted">• ${esc(p.job_number||"no #")} — ${esc(p.title||"")}</div>`).join("")}${arr.length>8?`<div class="muted">…and ${arr.length-8} more</div>`:""}</div>` : "";
   const stat = (n, t)=>`<div class="hqstat"><div class="n">${n}</div><div class="t">${t}</div></div>`;
-  el.innerHTML = `
+  const empCount = appUsers.filter(isEmployeeSectionUser).length;
+  const catOnlyCount = appUsers.filter(isCatalogOnlyUser).length;
+  el.innerHTML = tabs + `
     <div class="hqstats">
       ${stat(pmProjects.filter(p=>!p.archived).length, "Active projects")}
       ${stat(requests.filter(r=>!r.archived).length, "Live cards")}
@@ -4528,6 +4912,13 @@ function renderAdmin(){
         ${failed.length ? `<div style="margin-top:10px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="hqok">✓ No failed builds.</div>`}
       </section>
       <section class="hqcard">
+        <h3>Users &amp; Permissions</h3>
+        <p class="sub">Employees, room access, and each sign catalog's own user list live on their own page.</p>
+        <div class="hqkv"><span>FASTSIGNS employees</span><b>${empCount}</b></div>
+        <div class="hqkv"><span>Catalog-only users</span><b>${catOnlyCount}</b></div>
+        <div class="row" style="margin-top:10px"><button class="small primary" onclick="setHqTab('users')">Open Users &amp; Permissions</button></div>
+      </section>
+      <section class="hqcard">
         <h3>App tools</h3>
         <p class="sub">Whole-app controls and status.</p>
         <div class="row"><button class="small primary" onclick="refreshData()">Refresh all data + live weather</button></div>
@@ -4536,54 +4927,116 @@ function renderAdmin(){
         <div class="muted">${APPROVAL_TEST_MODE ? "They go only to " + esc(APPROVAL_RECIPIENT) + "." : "They go to the approver."}</div>
         <div class="muted" style="margin-top:8px">Guides and parts lists are built from the work orders and proofs on each page.</div>
       </section>
-      <section class="hqcard wide">
-        <h3>Users &amp; permissions</h3>
-        <p class="sub">Standard users see only the rooms checked for them. Super Admins see everything, including HQ. Changes apply on that user's next refresh.</p>
-        ${userRows}
-        <h4 style="margin:16px 0 6px">Add a user</h4>
-        <div class="hquser">
-          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option><option value="approver">Catalog approver</option><option value="buyer">Catalog buyer</option><option value="staff_view_only">Catalog view-only</option></select></div>
-          <div style="margin-top:8px">${roomChecksHTML("anu_room_", ["scheduling","tracker"], false)}</div>
-          <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminAddUser()">Add user</button><span class="muted">Adding a user here sets their role and rooms — no email is sent. They sign in from the app's sign-in screen with their email link.</span></div>
-        </div>
-      </section>
     </div>`;
 }
 
-async function adminSaveUser(email){
+/* --- actions --- */
+async function adminSaveUser(idk){
   if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
-  const row = appUsers.find(u=>u.email===email); if(!row) return;
-  const idk = auId(email);
+  const row = userByAuId(idk); if(!row) return;
   const name = document.getElementById("aun_"+idk).value.trim();
   const role = document.getElementById("aur_"+idk).value;
   const active = document.getElementById("aua_"+idk).checked;
-  let rooms = role === "admin" ? ALL_ROOMS.slice() : ROOM_DEFS.map(([k])=>k).filter(k=>{ const c = document.getElementById("auc_"+idk+"_"+k); return c && c.checked; });
-  const patch = { display_name: name, role, rooms: rooms.join(","), active };
-  if(SHARED){ const { error } = await sb.from("app_users").update(patch).eq("email", email); if(error){ toast("Save failed: " + error.message); return; } }
-  Object.assign(row, patch);
-  applyAccess(); renderAdmin(); toast("Saved " + email);
+  if(String(row.email||"").toLowerCase() === myEmail() && (role !== "admin" || !active)){
+    toast("You can't remove your own Super Admin access or deactivate yourself here."); return;
+  }
+  let tokens;
+  if(role === "admin") tokens = ALL_ROOMS.map(room=>({ room, role: "admin" }));
+  else tokens = readRoomChecks("auc_" + idk + "_").concat(unknownRoomTokens(row));
+  const patch = { display_name: name || row.display_name || row.email, role, rooms: serializeRoomTokens(tokens), active };
+  if(!await hqUpdateUser(row, patch)) return;
+  hqNotice = "Saved " + row.email + (role === "admin" ? " as Super Admin (every room and catalog)." : " — rooms: " + (tokens.filter(t=>ALL_ROOMS.includes(t.room)).map(t=>ROOM_LABELS[t.room] + " (" + t.role + ")").join(", ") || "none") + ".");
+  applyAccess(); renderAdmin(); toast("Saved " + row.email);
 }
-async function adminDeleteUser(email){
+async function adminAddEmployee(){
   if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
-  if(email.toLowerCase() === myEmail()){ toast("You can't remove your own account here."); return; }
-  if(!confirm("Remove " + email + " from the user list? They will have no access to any section or catalog room. To lock someone out temporarily instead, uncheck Active and Save.")) return;
-  if(SHARED){ const { error } = await sb.from("app_users").delete().eq("email", email); if(error){ toast("Remove failed: " + error.message); return; } }
-  appUsers = appUsers.filter(u=>u.email!==email);
-  renderAdmin(); toast("Removed " + email);
+  const name = document.getElementById("ane_name").value.trim();
+  const email = document.getElementById("ane_email").value.trim().toLowerCase();
+  if(!name){ toast("Enter the employee's name first."); return; }
+  if(!validEmail(email)){ toast("Enter a valid email address."); return; }
+  if(appUsers.some(u=>(u.email||"").toLowerCase()===email)){ toast("That user is already in the list — edit them in their card above."); return; }
+  const tokens = readRoomChecks("ane_room_");
+  const row = { email, display_name: name, role: "employee", rooms: serializeRoomTokens(tokens), active: true, created_at: new Date().toISOString() };
+  if(!await hqInsertUser(row)) return;
+  const auth = await hqTryCreateAuthUser(email, name);
+  hqNotice = hqAuthCreateNotice(email, auth);
+  renderAdmin(); toast("Added employee " + email);
 }
-async function adminAddUser(){
+async function adminAddToRoom(room){
   if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
-  const name = document.getElementById("anu_name").value.trim();
-  const email = document.getElementById("anu_email").value.trim().toLowerCase();
-  const role = document.getElementById("anu_role").value;
-  if(!email || !email.includes("@")){ toast("Enter a valid email address."); return; }
-  if(appUsers.some(u=>(u.email||"").toLowerCase()===email)){ toast("That user is already in the list."); return; }
-  const rooms = role === "admin" ? ALL_ROOMS.slice() : ROOM_DEFS.map(([k])=>k).filter(k=>{ const c = document.getElementById("anu_room_"+k); return c && c.checked; });
-  const row = { email, display_name: name || email, role, rooms: rooms.join(","), active: true, created_at: new Date().toISOString() };
-  if(SHARED){ const { error } = await sb.from("app_users").insert(row); if(error){ toast("Add failed: " + error.message); return; } }
-  appUsers.push(row);
-  renderAdmin(); toast("Added " + email + " — they can sign in with the email link.");
+  const rk = roomIdKey(room);
+  const name = document.getElementById("atr_"+rk+"_name").value.trim();
+  const email = document.getElementById("atr_"+rk+"_email").value.trim().toLowerCase();
+  const role = normalizeRoomRole(document.getElementById("atr_"+rk+"_role").value);
+  const label = isCatalogRoom(room) ? (CATALOG_LABELS[room] + " Sign Catalog") : ROOM_LABELS[room];
+  if(!validEmail(email)){ toast("Enter a valid email address."); return; }
+  const existing = appUsers.find(u=>(u.email||"").toLowerCase()===email);
+  if(existing){
+    if(hasRoom(existing, room)){ toast(email + " is already in " + label + " — change their role in the list above."); return; }
+    const tokens = parseRoomTokens(existing.rooms).concat([{ room, role }]);
+    if(!await hqUpdateUser(existing, { rooms: serializeRoomTokens(tokens) })) return;
+    hqNotice = email + " added to " + label + " as " + role + ". Their other rooms are unchanged" + (isCatalogRoom(room) ? "; this does not give them the Master Catalog." : ".");
+    applyAccess(); renderAdmin(); toast("Added " + email + " to " + label);
+    return;
+  }
+  if(!name){ toast("Enter their name first."); return; }
+  /* New catalog user: standard role, this catalog only — explicitly no
+     master catalog and no Mission Control rooms. New Mission Control room
+     user: an employee with just that room. */
+  const row = isCatalogRoom(room)
+    ? { email, display_name: name, role: "standard", rooms: serializeRoomTokens([{ room, role }]), active: true, created_at: new Date().toISOString() }
+    : { email, display_name: name, role: "employee", rooms: serializeRoomTokens([{ room, role }]), active: true, created_at: new Date().toISOString() };
+  if(!await hqInsertUser(row)) return;
+  const auth = await hqTryCreateAuthUser(email, name);
+  hqNotice = hqAuthCreateNotice(email, auth) + (isCatalogRoom(room) ? " They can open the " + label + " only." : "");
+  renderAdmin(); toast("Added " + email + " to " + label);
 }
+async function adminSetRoomRole(idk, room, role){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
+  const row = userByAuId(idk); if(!row || row.role === "admin") return;
+  const tokens = parseRoomTokens(row.rooms).map(t=> t.room === room ? { room, role: normalizeRoomRole(role) } : t);
+  if(!tokens.some(t=>t.room === room)) tokens.push({ room, role: normalizeRoomRole(role) });
+  if(!await hqUpdateUser(row, { rooms: serializeRoomTokens(tokens) })){ renderAdmin(); return; }
+  hqNotice = row.email + " is now " + normalizeRoomRole(role) + " in " + (isCatalogRoom(room) ? CATALOG_LABELS[room] + " Sign Catalog" : ROOM_LABELS[room]) + ".";
+  applyAccess(); renderAdmin(); toast("Role updated for " + row.email);
+}
+async function adminSetActive(idk, active){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
+  const row = userByAuId(idk); if(!row) return;
+  if(isProtectedUser(row) && !active){ toast("That account can't be deactivated here."); renderAdmin(); return; }
+  if(!await hqUpdateUser(row, { active: !!active })){ renderAdmin(); return; }
+  hqNotice = row.email + (active ? " reactivated." : " deactivated — they keep their rooms but can't sign in to any section until reactivated.");
+  applyAccess(); renderAdmin(); toast((active ? "Reactivated " : "Deactivated ") + row.email);
+}
+async function adminRemoveFromRoom(idk, room){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
+  const row = userByAuId(idk); if(!row || row.role === "admin") return;
+  const label = isCatalogRoom(room) ? (CATALOG_LABELS[room] + " Sign Catalog") : ROOM_LABELS[room];
+  if(!confirm("Remove " + row.email + " from " + label + " only? Their account and any other rooms or catalogs stay as they are.")) return;
+  const tokens = parseRoomTokens(row.rooms).filter(t=>t.room !== room);
+  if(!await hqUpdateUser(row, { rooms: serializeRoomTokens(tokens) })) return;
+  hqNotice = row.email + " removed from " + label + ".";
+  applyAccess(); renderAdmin(); toast("Removed " + row.email + " from " + label);
+}
+async function adminDeleteUser(idk){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
+  const row = userByAuId(idk); if(!row) return;
+  if(isProtectedUser(row)){ toast("That account can't be removed here."); return; }
+  if(!confirm("Remove " + row.email + " entirely? They will lose access to every Mission Control room and every sign catalog. To lock someone out temporarily instead, uncheck Active. This cannot be undone here.")) return;
+  const email = row.email;
+  if(SHARED){
+    const { error } = await sb.from("app_users").delete().eq("email", email);
+    if(error){ toast("Remove failed: " + error.message); return; }
+  }
+  appUsers = appUsers.filter(u=>u.email !== email);
+  const auth = await hqTryDeleteAuthUser(email);
+  hqNotice = auth.ok
+    ? email + " removed entirely, including their sign-in account."
+    : email + " removed from all rooms and catalogs. Their sign-in account could not be deleted automatically (the SQL migration may still be pending), but with no membership they have no access.";
+  applyAccess(); renderAdmin(); toast("Removed " + email);
+}
+/* Back-compat name from the old flat user list. */
+async function adminAddUser(){ return adminAddEmployee(); }
 
 function setActor(a){
   actor = a; localStorage.setItem("sched_actor", a);
