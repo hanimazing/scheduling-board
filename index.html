@@ -591,7 +591,7 @@
     <div class="rtitle">FASTSIGNS CATALOG</div>
     <div class="rsub">Client ordering catalog — the same live catalog your clients use, right inside Mission Control.</div>
   </div>
-  <a href="https://hanimazing.github.io/fastsigns-catalog/" target="_blank" rel="noopener" style="margin-left:auto"><button class="small">Open in its own tab ↗</button></a>
+  <a href="https://hanimazing.github.io/client-sign-catalog/" target="_blank" rel="noopener" style="margin-left:auto"><button class="small">Open in its own tab ↗</button></a>
 </div>
 <main>
   <iframe id="catalogFrame" title="FASTSIGNS Client Catalog" style="width:100%;height:calc(100vh - 235px);min-height:620px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
@@ -1026,7 +1026,7 @@ function navRestore(s){
     else if(s.screen === "order"){ showScreen("order"); renderOrder(); }
     else if(s.screen === "room"){ showScreen("room"); showView(s.view || "home"); }
     else if(s.screen === "tracker"){ showScreen("tracker"); renderTracker(); }
-    else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
+    else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/client-sign-catalog/?v=" + Date.now(); }
     else if(s.screen === "admin"){ showScreen("admin"); renderAdmin(); }
     else showScreen("lobby");
   } finally { navRestoring = false; }
@@ -1059,7 +1059,7 @@ function showScreen(name){
   if(name==="lobby") applyAccess();
 }
 function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } navPush(); showScreen("tracker"); renderTracker(); loadWeather(); }
-function enterCatalog(){ if(!canRoom("catalog")){ toast("The Master Catalog is staff-only. Your own catalog is on its card in the Lobby."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/fastsigns-catalog/?v=" + Date.now(); }
+function enterCatalog(){ if(!canRoom("catalog")){ toast("The Master Catalog is staff-only. Your own catalog is on its card in the Lobby."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/client-sign-catalog/?v=" + Date.now(); }
 function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); }
 function goLobby(){ closeDrawer(); navPush(); showScreen("lobby"); }
 
@@ -4503,7 +4503,7 @@ function applyAccess(){
       CATALOG_ROOMS.filter(([k])=>canRoom(k)).forEach(([k,label])=>{
         const a = document.createElement("a");
         a.className = "roomcard live catalog-only-card";
-        a.href = "https://hanimazing.github.io/fastsigns-catalog/";
+        a.href = "https://hanimazing.github.io/client-sign-catalog/";
         a.target = "_blank"; a.rel = "noopener";
         a.style.cssText = "display:block;text-decoration:none;color:inherit";
         a.innerHTML = `<div class="rname">${esc(label)} Sign Catalog</div><div class="rdesc">Your sign catalog — browse sign packages and individual signs, upload artwork and place orders.</div><div class="rgo">Open catalog ↗</div>`;
