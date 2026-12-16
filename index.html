@@ -392,11 +392,6 @@
         <div class="rgo">Enter →</div>
       </div>
       <div id="catalogOnlyCards"></div>
-      <a class="roomcard live" id="roomCardPermit" href="https://hanimazing.github.io/permit-express/" target="_blank" rel="noopener" style="display:none;text-decoration:none;color:inherit">
-        <div class="rname">Permit Express</div>
-        <div class="rdesc">Permit intake tickets and customer messages.</div>
-        <div class="rgo">Open Permit Express ↗</div>
-      </a>
       <div class="roomcard live" id="roomCardAdmin" onclick="enterAdmin()" style="display:none">
         <div class="rname">HQ</div>
         <div class="rdesc">Labels, users, permissions &amp; app tools — Super Admin only.</div>
@@ -2289,11 +2284,11 @@ function scrubMoney(s){ return String(s||"").replace(/\$\s?[\d,]+(\.\d{1,2})?/g,
 
 /* ---------------- Actor / auth ---------------- */
 
-const ALL_ROOMS = ["scheduling","tracker","catalog","catalog:amking","catalog:greystar","catalog:apex","permit:admin"];
+const ALL_ROOMS = ["scheduling","tracker","catalog","catalog:amking","catalog:greystar","catalog:apex"];
 /* Mission Control rooms vs. individual sign catalogs. "catalog" is the
    master/staff catalog (all catalogs); "catalog:<slug>" is one client's
    catalog only and never implies the master catalog. */
-const MC_ROOMS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["catalog","Master Catalog (all catalogs)"], ["permit:admin","Permit Express"] ];
+const MC_ROOMS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["catalog","Master Catalog (all catalogs)"] ];
 const CATALOG_ROOMS = [ ["catalog:amking","A M King"], ["catalog:greystar","Greystar"], ["catalog:apex","Apex"] ];
 const ROOM_DEFS = MC_ROOMS.concat(CATALOG_ROOMS.map(([k,label])=>[k, label + " Sign Catalog"]));
 const ROOM_LABELS = {}; ROOM_DEFS.forEach(([k,label])=>{ ROOM_LABELS[k] = label; });
@@ -2303,7 +2298,7 @@ function isCatalogRoom(k){ return typeof k === "string" && k.indexOf("catalog:")
 function normalizeRoomRole(r){ return ROOM_ROLE_VALUES.includes(r) ? r : "user"; }
 /* Shared membership format: app_users.rooms is a csv of room tokens, each
    optionally carrying a per-room role suffix: "room@role"
-   (e.g. "scheduling@user", "catalog:amking@approver", "permit:admin@user").
+   (e.g. "scheduling@user", "catalog:amking@approver").
    Roles: user (basic, default) | view_only | approver | admin.
    A legacy plain token with no suffix means basic user. */
 function parseRoomTokens(csv){
@@ -2378,7 +2373,7 @@ function myRoomRole(k){
 function canRoom(k){ return myRooms().includes(k); }
 function isAdmin(){ return myRole() === "admin"; }
 function applyAccess(){
-  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", catalog:"roomCardCatalog", "permit:admin":"roomCardPermit" };
+  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", catalog:"roomCardCatalog" };
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
   /* Individual catalog cards: a user with catalog:<slug> (and no master
@@ -2668,8 +2663,6 @@ function roomSectionHTML(room){
   const label = ROOM_LABELS[room];
   const sub = room === "catalog"
     ? "Staff access to every catalog. Individual catalog users are not listed here and cannot open the Master Catalog."
-    : room === "permit:admin"
-      ? "Permit Express admin access."
       : "Everyone with access to this room. Employees checked into this room above appear here too — it is the same account.";
   return `<section class="hqcard wide">
     <h3>${esc(label)} — users (${users.length})</h3>
