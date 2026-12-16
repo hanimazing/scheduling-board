@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Project Mission Control — FASTSIGNS Charlotte</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root{
     --navy:#0A2540; --red:#C8102E; --ink:#1B2733; --grey:#5A6B7F; --line:#C9D2DC;
@@ -516,31 +517,73 @@
 <div id="calModal"></div>
 
 <div class="modal" id="newModal">
-  <div class="sheet">
-    <h2>New work order request</h2>
-    <div class="hint">Log the request as it came in. Hannah reviews it and proposes a date; Jordan approves or counters on the card.</div>
-    <div class="grid2">
-      <div><label class="muted">Job #</label><input id="nJob" placeholder="I-CH-97xxx"></div>
-      <div><label class="muted">Type</label><select id="nType"><option value="install">Field install</option><option value="survey">Survey</option><option value="removal">Removal</option></select></div>
+  <div class="sheet" style="width:min(720px,96vw)">
+    <h2>New install request</h2>
+    <div id="nrStep1">
+      <div class="hint">Upload the work order and proof and paste the CompanyCam link — the request generates itself (what, where, when due, install hours, customer contact). Use what you have; anything missing is flagged, never blocking.</div>
+      <label class="muted">Work order (PDF)</label>
+      <input id="nWoFile" type="file" accept=".pdf,application/pdf">
+      <label class="muted">Proof (PDF or image)</label>
+      <input id="nProofFile" type="file" accept=".pdf,application/pdf,image/*">
+      <label class="muted">CompanyCam link</label>
+      <input id="nCcLink" type="text" placeholder="Paste the CompanyCam project link">
+      <div class="hint" style="margin:6px 0 0">CompanyCam needs sign-in, so its pictures/notes can't be pulled automatically — the link saves on the request. Add pictures and scheduling notes here instead:</div>
+      <div class="grid2">
+        <div><label class="muted">Cover photo</label><input id="nCoverFile" type="file" accept="image/*"></div>
+        <div><label class="muted">CompanyCam pictures</label><input id="nPhotoFiles" type="file" accept="image/*" multiple></div>
+      </div>
+      <label class="muted">Scheduling notes (from CompanyCam files — paste or type)</label>
+      <textarea id="nCcNotes" placeholder="Site access, contact on site, timing constraints, anything in the CompanyCam documents"></textarea>
+      <div id="nrStatus" class="muted" style="margin-top:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="primary" onclick="nrGenerate()">Generate request</button>
+        <button onclick="nrManual()">Skip — fill in manually</button>
+        <button onclick="closeNew()">Cancel</button>
+      </div>
     </div>
-    <label class="muted">Customer</label><input id="nCustomer" placeholder="Customer / site name">
-    <label class="muted">Address</label><input id="nAddress" placeholder="Street, City, ST ZIP">
-    <label class="muted">Scope — what gets installed</label><textarea id="nScope" placeholder="Products, sizes, where they go"></textarea>
-    <div class="grid2">
-      <div><label class="muted">Est. hours</label><input id="nHours" type="number" step="0.25" min="0" placeholder="1.5"></div>
-      <div><label class="muted">Product due date (if any)</label><input id="nDue" type="date"></div>
-    </div>
-    <label class="muted">Crew needed</label><select id="nCrew"><option value="">— pick crew —</option><option>George</option><option>Eli</option><option value="Eli + George">Both</option><option>Zieber</option><option>Oliver</option><option>Other</option></select>
-    <label class="muted">Requested by</label><input id="nRequester" placeholder="Rep or contact who sent the request">
-    <label class="muted">Constraints / notes</label><textarea id="nNotes" placeholder="Product readiness, customer availability, permit status, anything that affects the date"></textarea>
-    <label class="checkline"><input type="checkbox" id="nHeavy"> Heavy labor (digging, post &amp; panel, heavy lifts) — flags Eli's load</label>
-    <div class="grid2">
-      <div><label class="muted">Site</label><select id="nEnv"><option value="">— not set —</option><option>Indoor</option><option>Outdoor</option><option>Indoor + Outdoor</option></select></div>
-      <div style="padding-top:22px"><label class="checkline"><input type="checkbox" id="nDig"> Digging required</label></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:14px">
-      <button class="primary" onclick="createRequest()">Add request</button>
-      <button onclick="closeNew()">Cancel</button>
+    <div id="nrStep2" class="hidden">
+      <div class="hint">Review the generated request — every field is editable. Status: <b>New Request</b>. It won't appear on the install calendar until the tracker schedules it.</div>
+      <div id="nrFilesLine" class="muted"></div>
+      <div id="nrConflicts"></div>
+      <div id="nrMissing"></div>
+      <div id="nrGalleryPrev"></div>
+      <div class="grid2">
+        <div><label class="muted">Job #</label><input id="nJob" placeholder="I-CH-97xxx"></div>
+        <div><label class="muted">Type</label><select id="nType"><option value="install">Field install</option><option value="survey">Survey</option><option value="removal">Removal</option></select></div>
+      </div>
+      <label class="muted">Customer</label><input id="nCustomer" placeholder="Customer / site name">
+      <label class="muted">Where's it going — install address</label><input id="nAddress" placeholder="Street, City, ST ZIP">
+      <label class="muted">What is it — scope / products</label><textarea id="nScope" placeholder="Products, sizes, where they go" style="min-height:90px"></textarea>
+      <div class="grid2">
+        <div><label class="muted">Install hours estimate</label><input id="nHours" type="number" step="0.25" min="0" placeholder="1.5"></div>
+        <div><label class="muted">Crew needed</label><select id="nCrew"><option value="">— pick crew —</option><option>George</option><option>Eli</option><option value="Eli + George">Both</option><option>Zieber</option><option>Oliver</option><option>Other</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label class="muted">When is it due — order due date</label><input id="nOrderDue" type="date"></div>
+        <div><label class="muted">Earliest product due date</label><input id="nDue" type="date"></div>
+      </div>
+      <label class="muted">Product due dates</label><textarea id="nProductDues" placeholder="One per line: product — due YYYY-MM-DD"></textarea>
+      <div class="grid2">
+        <div><label class="muted">Customer contact name</label><input id="nContactName"></div>
+        <div><label class="muted">Sales rep</label><input id="nSalesRep"></div>
+      </div>
+      <div class="grid2">
+        <div><label class="muted">Contact phone</label><input id="nContactPhone"></div>
+        <div><label class="muted">Contact email</label><input id="nContactEmail"></div>
+      </div>
+      <label class="muted">Requested by</label><input id="nRequester" placeholder="Rep or contact who sent the request">
+      <label class="muted">Scheduling notes</label><textarea id="nSchedNotes" placeholder="From CompanyCam files / site"></textarea>
+      <label class="muted">Constraints / notes</label><textarea id="nNotes" placeholder="Product readiness, customer availability, permit status, anything that affects the date"></textarea>
+      <label class="checkline"><input type="checkbox" id="nHeavy"> Heavy labor (digging, post &amp; panel, heavy lifts) — flags Eli's load</label>
+      <div class="grid2">
+        <div><label class="muted">Site</label><select id="nEnv"><option value="">— not set —</option><option>Indoor</option><option>Outdoor</option><option>Indoor + Outdoor</option></select></div>
+        <div style="padding-top:22px"><label class="checkline"><input type="checkbox" id="nDig"> Digging required</label></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="primary" onclick="createRequest()">Add request</button>
+        <button onclick="nrBack()">← Back to uploads</button>
+        <button onclick="closeNew()">Cancel</button>
+      </div>
     </div>
   </div>
 </div>
@@ -985,6 +1028,8 @@ function cardHTML(r){
     ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url)}
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
+    ${r.scope?`<div class="meta" style="white-space:pre-line">${esc(String(r.scope).split("\n").slice(0,3).join("\n"))}</div>`:""}
+    ${r.address?`<div class="meta">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(r.address)}</a></div>`:""}
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px"></div>
     ${dateLine}${lastTxt}
@@ -1831,13 +1876,15 @@ async function deleteRequest(){
     saveLocal(); closeDrawer(); render(); toast("Request deleted"); return;
   }
   if(r.cover_path){ try{ await sb.storage.from("cover-photos").remove([r.cover_path]); }catch(e){} }
+  try{ const ex = reqExtras(r); const paths = ex.attachments.concat(ex.gallery).map(a=>a&&a.path).filter(Boolean);
+    if(paths.length) await sb.storage.from("cover-photos").remove(paths); }catch(e){}
   const { error: e1 } = await sb.from("sched_events").delete().eq("request_id", openId);
   if(e1){ toast("Delete failed: " + e1.message); return; }
   const { error: e2 } = await sb.from("sched_requests").delete().eq("id", openId);
   if(e2){ toast("Delete failed: " + e2.message); return; }
   closeDrawer(); await loadData(); toast("Request deleted");
 }
-function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"Work order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project"}[t]||t; }
+function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"Work order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project", files:"Files attached"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
 const BLANK_COVER = "https://hanimazing.github.io/scheduling-board/images/blank-cover.jpg";
@@ -1935,15 +1982,26 @@ function renderDrawer(){
       ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url, "drawercover", "margin-top:8px")}
       ${isH && !r.archived && editOpen ? editFieldsHTML(r) : `
       <div class="calkv">
-        ${kv("ADDRESS", esc(r.address||""))}
-        ${kv("HOURS", r.hours!=null&&r.hours!=="" ? esc(r.hours) : "")}
+        ${kv("WHERE", r.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.address)}" target="_blank" rel="noopener">${esc(r.address)}</a>` : "")}
+        ${kv("INSTALL HOURS EST.", r.hours!=null&&r.hours!=="" ? esc(r.hours) : "")}
         ${kv("CREW ASK", esc(r.crew_needed||""))}
+        ${kv("ORDER DUE", r.order_due_date ? esc(fmtDate(r.order_due_date)) : "")}
         ${kv("PRODUCT DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
+        ${kv("SALES REP", esc(r.sales_rep||""))}
         ${kv("REQUESTED BY", esc(r.requested_by||""))}
-        ${(r.contact_name||r.contact_phone||r.contact_email) ? kv("CONTACT", esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • "))) : ""}
+        ${(r.contact_name||r.contact_phone||r.contact_email) ? kv("CUSTOMER CONTACT", esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • "))) : ""}
       </div>
-      ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(r.scope)}</div>`:""}
-      ${r.notes?`<div style="margin:6px 0"><b>Notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.notes)}</span></div>`:""}`}
+      ${r.scope?`<div style="margin:8px 0"><b>What is it:</b><div class="muted" style="white-space:pre-wrap;margin:2px 0">${esc(r.scope)}</div></div>`:""}
+      ${(Array.isArray(r.product_dues)&&r.product_dues.length)?`<div style="margin:6px 0"><b>Product due dates:</b><div class="muted" style="white-space:pre-wrap">${esc(r.product_dues.join("\n"))}</div></div>`:""}
+      ${r.scheduling_notes?`<div style="margin:6px 0"><b>Scheduling notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.scheduling_notes)}</span></div>`:""}
+      ${r.notes?`<div style="margin:6px 0"><b>Notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.notes)}</span></div>`:""}
+      ${(()=>{ const ex = reqExtras(r);
+        const gal = ex.gallery.filter(g=>g&&g.url);
+        const att = ex.attachments;
+        let h = "";
+        if(gal.length) h += `<div style="margin-top:12px"><h4 style="margin:0 0 6px">CompanyCam pictures (${gal.length})</h4><div class="calimgs">${gal.map(g=>`<span class="calimgcell"><a href="${esc(g.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(g.url)}" alt="${esc(g.name||"")}"></a></span>`).join("")}</div></div>`;
+        if(att.length) h += `<div style="margin-top:12px"><h4 style="margin:0 0 6px">Work order &amp; proof</h4>${att.map(a=>a.url?`<div><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")}</a></div>`:`<div class="muted">${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")} (upload didn't store — re-attach from Drive)</div>`).join("")}</div>`;
+        return h; })()}`}
       ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">Work Order</h4>
         <div class="calkv">
           ${kv("ORDER STATUS", esc(ord.cb_status||""))}
@@ -1970,7 +2028,7 @@ function renderDrawer(){
           <span style="font-weight:600">• ${esc(typeLabel(e.type))}</span>
           <span class="when">${fmtDT(e.created_at)}</span>
           ${e.date?`<div><span class="propdate">${fmtDate(e.date)}${e.crew?" — "+esc(e.crew):""}</span></div>`:""}
-          ${e.body?`<div class="body">${esc(e.body)}</div>`:""}
+          ${e.body && e.type!=="files"?`<div class="body">${esc(e.body)}</div>`:""}
         </div>`).join("")}
       </div>
       ${isH && isScheduledish(st) && r.agreed_date ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">RESCHEDULE</h4><div class="muted" style="margin-bottom:8px">Scheduled for <b>${fmtDate(r.agreed_date)}</b>. Pick a new date and the calendar moves with it.</div><div id="drawerReschedZone"><button onclick="drawerReschedStart('${r.id}')">Reschedule</button></div></div>` : ""}
@@ -2267,34 +2325,391 @@ async function saveEdit(){
   
 }
 
-/* ---------------- New request ---------------- */
+/* ---------------- New request: upload-first auto-generate ----------------
+   Hannah, 2026-12-16: clicking New Request asks for the work order,
+   the proof, and a CompanyCam link, then auto-generates the install
+   request (What / Where / When due / install hours / customer contact /
+   scheduling notes / CompanyCam pictures + cover). Everything extracted
+   is editable before save; work order governs over proof; conflicts are
+   flagged, never silently resolved; nothing is invented. */
+let nrState = null;
+function nrReset(){
+  nrState = { woFile:null, proofFile:null, photoFiles:[], coverFile:null,
+    conflicts:[], missing:[], ccNote:"", generated:false };
+}
 function openNew(){
-  const sel = document.getElementById("nProjFile");
+  nrReset();
+  ["nJob","nCustomer","nAddress","nScope","nHours","nDue","nOrderDue","nProductDues",
+   "nCrew","nRequester","nSalesRep","nContactName","nContactPhone","nContactEmail",
+   "nNotes","nSchedNotes","nCcLink","nCcNotes"].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=""; });
+  ["nWoFile","nProofFile","nPhotoFiles","nCoverFile"].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=""; });
+  document.getElementById("nHeavy").checked = false;
+  document.getElementById("nDig").checked = false;
+  document.getElementById("nEnv").value = "";
+  document.getElementById("nType").value = "install";
+  document.getElementById("nrStep1").classList.remove("hidden");
+  document.getElementById("nrStep2").classList.add("hidden");
+  document.getElementById("nrStatus").innerHTML = "";
+  document.getElementById("nrConflicts").innerHTML = "";
+  document.getElementById("nrMissing").innerHTML = "";
+  document.getElementById("nrGalleryPrev").innerHTML = "";
   document.getElementById("newModal").classList.add("open");
 }
-
 function closeNew(){ document.getElementById("newModal").classList.remove("open"); }
+function nrBack(){
+  document.getElementById("nrStep2").classList.add("hidden");
+  document.getElementById("nrStep1").classList.remove("hidden");
+}
+function nrManual(){
+  if(!nrState) nrReset();
+  nrState.ccNote = "";
+  nrShowReview([], ["Filled in manually — no files parsed."]);
+}
+function nrFileLabel(){
+  const bits = [];
+  if(nrState.woFile) bits.push("Work order: " + nrState.woFile.name);
+  if(nrState.proofFile) bits.push("Proof: " + nrState.proofFile.name);
+  if(nrState.photoFiles.length) bits.push(nrState.photoFiles.length + " picture(s)");
+  if(nrState.coverFile) bits.push("Cover: " + nrState.coverFile.name);
+  return bits;
+}
+async function nrExtractText(file){
+  if(!file) return "";
+  const name = (file.name||"").toLowerCase();
+  if(name.endsWith(".pdf") || file.type === "application/pdf"){
+    if(typeof pdfjsLib === "undefined") throw new Error("PDF reader did not load — check connection, or fill the form in manually.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let out = "";
+    for(let p=1; p<=pdf.numPages; p++){
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      // Rebuild lines by y-position so label/value pairs stay readable.
+      const lines = {};
+      tc.items.forEach(it=>{
+        const y = Math.round(it.transform[5]);
+        (lines[y] = lines[y] || []).push({x:it.transform[4], s:it.str});
+      });
+      Object.keys(lines).map(Number).sort((a,b)=>b-a).forEach(y=>{
+        out += lines[y].sort((a,b)=>a.x-b.x).map(o=>o.s).join("  ") + "\n";
+      });
+      out += "\f\n";
+    }
+    return out;
+  }
+  if(file.type && file.type.indexOf("text") === 0) return await file.text();
+  return ""; // image proof etc.: no OCR — attached as-is, fields stay blank
+}
+/* ---- Pure parsers (also unit-tested outside the browser) ---- */
+function nrClean(s){ return String(s||"").replace(/\s+/g," ").trim(); }
+function nrDateISO(s){
+  const m = String(s||"").match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(!m) return "";
+  let y = parseInt(m[3],10); if(y < 100) y += 2000;
+  return y + "-" + String(m[1]).padStart(2,"0") + "-" + String(m[2]).padStart(2,"0");
+}
+function nrJobNum(text){
+  const m = String(text||"").match(/\b([IES]-[A-Z]{2}-\d{4,6})\b/i);
+  return m ? m[1].toUpperCase() : "";
+}
+function parseWorkOrder(text){
+  const t = String(text||"");
+  const out = { job_number:nrJobNum(t), customer:"", address:"", scope:"",
+    hours:null, due_date:"", order_due_date:"", product_dues:[],
+    contact_name:"", contact_phone:"", contact_email:"", sales_rep:"" };
+  let m;
+  if((m = t.match(/Salesperson:\s*([A-Za-z][A-Za-z .'-]+)/))) out.sales_rep = nrClean(m[1]);
+  // Order contact: line after "Order Contact", email anywhere near it.
+  const oc = t.match(/Order Contact[^\n]*\n\s*([A-Za-z][A-Za-z .'-]+?)\s{2,}/) ||
+             t.match(/Order Contact\s*\n\s*([^\n]+)/);
+  if(oc) out.contact_name = nrClean(oc[1]);
+  const emails = t.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || [];
+  const custEmail = emails.find(e=>!/fastsigns\.com$/i.test(e));
+  if(custEmail) out.contact_email = custEmail;
+  // Installed: block — customer, contact, street, city/state/zip.
+  const inst = t.match(/Installed:\s*(.+)/);
+  if(inst){
+    out.customer = nrClean(inst[1]);
+    if(out.contact_name && out.customer.toLowerCase().endsWith(out.contact_name.toLowerCase()))
+      out.customer = nrClean(out.customer.slice(0, out.customer.length - out.contact_name.length));
+    // Two-column layout interleaves Bill To / Installed text; pull the
+    // street + City, ST ZIP patterns out of the Installed block directly.
+    const block = t.slice(inst.index, inst.index + 600);
+    const streetM = block.match(/(\d+\s+[A-Za-z0-9.' ]+?(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Pkwy|Parkway|Hwy|Highway|Way|Pl|Place)\b[^,\n]*)/);
+    const cityM = block.match(/([A-Za-z][A-Za-z .']+,\s*[A-Z]{2}\s+\d{5})/);
+    let street = streetM ? nrClean(streetM[1]) : "";
+    if(out.contact_name) street = nrClean(street.replace(out.contact_name, ""));
+    out.address = [street, cityM ? nrClean(cityM[1]) : ""].filter(Boolean).join(", ");
+  }
+  if(!out.customer && (m = t.match(/Bill To:\s*(.+)/))) out.customer = nrClean(m[1]);
+  const phones = t.match(/\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}/g) || [];
+  const custPhone = phones.find(p=>p.replace(/\D/g,"") !== "7048414033" && p.replace(/\D/g,"") !== "7045279102");
+  if(custPhone) out.contact_phone = nrClean(custPhone);
+  // Products: name + quantity + product due, per product page.
+  const pages = t.split(/\f/);
+  const products = [];
+  pages.forEach(pg=>{
+    const nm = pg.match(/Product Name:\s*([\s\S]+?)\n(?:Production Notes:|PARTS)/);
+    if(!nm) return;
+    const name = nrClean(nm[1]);
+    const qty = pg.match(/Product Quantity:\s*(\d+)/);
+    const due = pg.match(/Product Due:\s*([\d\/]+)/);
+    products.push({ name:name, qty: qty?parseInt(qty[1],10):null,
+      due: due?nrDateISO(due[1]):"" });
+  });
+  const seen = {};
+  out.products = products.filter(p=>{ const k=p.name+"|"+p.due; if(seen[k]) return false; seen[k]=1; return true; });
+  out.product_dues = out.products.filter(p=>p.due).map(p=>({product:p.name, due:p.due}));
+  const dues = out.product_dues.map(p=>p.due).sort();
+  if(dues.length) out.due_date = dues[0];
+  const od = t.match(/Order Due:\s*([\d\/]+)/i);
+  if(od) out.order_due_date = nrDateISO(od[1]);
+  else if(dues.length) out.order_due_date = dues[dues.length-1];
+  const desc = t.match(/Order Description:\s*(.+)/);
+  const scopeBits = [];
+  if(desc) scopeBits.push(nrClean(desc[1]));
+  out.products.forEach(p=>scopeBits.push("• " + p.name + (p.qty? " (qty " + p.qty + ")" : "") + (p.due? " — due " + p.due : "")));
+  out.scope = scopeBits.join("\n");
+  // Install hours estimate: sum installer-one hours on install/survey parts.
+  let hrs = 0, found = false;
+  const hre = /Install time in hours\s*-\s*installer one:\s*([\d.]+)/gi;
+  while((m = hre.exec(t))){ hrs += parseFloat(m[1]); found = true; }
+  if(found) out.hours = Math.round(hrs*100)/100;
+  return out;
+}
+function parseProof(text){
+  const t = String(text||"");
+  const out = { job_number:nrJobNum(t), sales_rep:"", scope:"", dims:[] };
+  let m;
+  if((m = t.match(/SALES REPRESENTATIVE:\s*([^\n]+)/i))) out.sales_rep = nrClean(m[1]);
+  const mats = t.match(/MATERIALS:\s*([^\n]+)/i);
+  if(mats) out.scope = nrClean(mats[1]);
+  const dre = /(\d+(?:\.\d+)?)\s*(?:in\b|")\s*[wx×]\s*(\d+(?:\.\d+)?)\s*(?:in\b|")/gi;
+  while((m = dre.exec(t))) out.dims.push(m[1] + "x" + m[2]);
+  return out;
+}
+function nrMerge(wo, proof){
+  const conflicts = [];
+  const merged = Object.assign({}, wo || {});
+  if(proof && proof.job_number && wo && wo.job_number && proof.job_number !== wo.job_number)
+    conflicts.push("Job # differs — work order " + wo.job_number + " vs proof " + proof.job_number + ". Using the work order; check before saving.");
+  if(!merged.job_number && proof) merged.job_number = proof.job_number;
+  if(!merged.sales_rep && proof) merged.sales_rep = proof.sales_rep;
+  else if(proof && proof.sales_rep && wo && wo.sales_rep){
+    const last = s=>nrClean(s).split(" ").pop().toLowerCase();
+    if(last(proof.sales_rep) !== last(wo.sales_rep))
+      conflicts.push("Sales rep differs — work order " + wo.sales_rep + " vs proof " + proof.sales_rep + ". Using the work order.");
+  }
+  if(!merged.scope && proof) merged.scope = proof.scope;
+  // Dimension conflict: proof sizes that appear nowhere in work-order scope.
+  if(proof && proof.dims && proof.dims.length && wo && wo.scope){
+    const woDims = (wo.scope.match(/(\d+(?:\.\d+)?)["”]?\s*[wx×]\s*(\d+(?:\.\d+)?)/gi)||[])
+      .map(s=>s.replace(/["”\s]/g,"").toLowerCase());
+    const extra = proof.dims.filter(d=>woDims.indexOf(d.toLowerCase())<0);
+    if(extra.length && woDims.length)
+      conflicts.push("Proof shows size(s) " + extra.join(", ") + " not in the work order scope. Work order governs — verify sizes before install.");
+  }
+  return { merged:merged, conflicts:conflicts };
+}
+/* CompanyCam: project pages require sign-in and block cross-origin reads,
+   so an unauthenticated fetch cannot return photos/notes. We still try,
+   and degrade to link + manual pictures/notes — never fake fetched data,
+   never ask for CompanyCam credentials, never use a retired API token. */
+async function nrTryCompanyCam(url){
+  if(!url) return { ok:false, note:"" };
+  try{
+    const res = await fetch(url, { mode:"cors", credentials:"omit" });
+    const html = await res.text();
+    const og = html.match(/property="og:title"\s+content="([^"]+)"/i);
+    const img = html.match(/property="og:image"\s+content="([^"]+)"/i);
+    if(og && !/sign in/i.test(og[1]))
+      return { ok:true, name:og[1], cover: img?img[1]:"", note:"Pulled project name" + (img?" and cover":"") + " from the CompanyCam link." };
+    return { ok:false, note:"CompanyCam requires sign-in, so pictures/notes can't be pulled automatically. The link is saved on the request — add pictures and scheduling notes below." };
+  }catch(e){
+    return { ok:false, note:"CompanyCam requires sign-in, so pictures/notes can't be pulled automatically. The link is saved on the request — add pictures and scheduling notes below." };
+  }
+}
+async function nrGenerate(){
+  if(!nrState) nrReset();
+  nrState.woFile = (document.getElementById("nWoFile").files||[])[0] || null;
+  nrState.proofFile = (document.getElementById("nProofFile").files||[])[0] || null;
+  nrState.photoFiles = Array.from(document.getElementById("nPhotoFiles").files||[]);
+  nrState.coverFile = (document.getElementById("nCoverFile").files||[])[0] || null;
+  const ccLink = document.getElementById("nCcLink").value.trim();
+  const status = document.getElementById("nrStatus");
+  status.innerHTML = "Reading files…";
+  let wo = null, proof = null; const notes = [];
+  try{
+    if(nrState.woFile){
+      const txt = await nrExtractText(nrState.woFile);
+      if(txt.trim()) wo = parseWorkOrder(txt);
+      else notes.push("Work order file had no readable text (scanned/image?) — attached as-is, fields left for you.");
+    }
+    if(nrState.proofFile){
+      const txt = await nrExtractText(nrState.proofFile);
+      if(txt.trim()) proof = parseProof(txt);
+      else notes.push("Proof had no readable text (image proof?) — attached as-is.");
+    }
+  }catch(e){ notes.push(e.message); }
+  const { merged, conflicts } = nrMerge(wo || {}, proof);
+  const cc = await nrTryCompanyCam(ccLink);
+  nrState.ccNote = cc.note;
+  if(cc.ok && cc.name && !document.getElementById("nCcName")) { /* name stored on save */ }
+  nrState.ccName = cc.ok ? cc.name : "";
+  nrState.ccCover = cc.ok ? cc.cover : "";
+  // Prefill review form — all editable.
+  const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value = (v==null?"":v); };
+  set("nJob", merged.job_number); set("nCustomer", merged.customer);
+  set("nAddress", merged.address); set("nScope", merged.scope);
+  set("nHours", merged.hours); set("nDue", merged.due_date);
+  set("nOrderDue", merged.order_due_date);
+  set("nProductDues", (merged.product_dues||[]).map(p=>p.product + " — due " + p.due).join("\n"));
+  set("nSalesRep", merged.sales_rep); set("nRequester", merged.sales_rep);
+  set("nContactName", merged.contact_name); set("nContactPhone", merged.contact_phone);
+  set("nContactEmail", merged.contact_email);
+  const sched = document.getElementById("nCcNotes").value.trim();
+  set("nSchedNotes", sched);
+  const missing = [];
+  if(!nrState.woFile) missing.push("No work order uploaded — hours/due dates/contact may be missing.");
+  if(!nrState.proofFile) missing.push("No proof uploaded.");
+  if(!ccLink) missing.push("No CompanyCam link.");
+  [["Job #",merged.job_number],["Customer",merged.customer],["Install address",merged.address],
+   ["What / scope",merged.scope],["Install hours",merged.hours],["Due date",merged.due_date],
+   ["Customer contact",merged.contact_name||merged.contact_email||merged.contact_phone]
+  ].forEach(([label,v])=>{ if(v==null||v==="") missing.push(label + " not found in files — fill in if you have it."); });
+  nrState.generated = true;
+  nrShowReview(conflicts, notes.concat(missing));
+}
+function nrShowReview(conflicts, missing){
+  document.getElementById("nrStep1").classList.add("hidden");
+  document.getElementById("nrStep2").classList.remove("hidden");
+  const bits = nrFileLabel();
+  document.getElementById("nrFilesLine").innerHTML = bits.length
+    ? "Attached: " + esc(bits.join(" • ")) + (nrState.ccNote ? "<br>" + esc(nrState.ccNote) : "")
+    : "No files attached — manual entry." + (nrState.ccNote ? "<br>" + esc(nrState.ccNote) : "");
+  document.getElementById("nrConflicts").innerHTML = (conflicts&&conflicts.length)
+    ? `<div style="background:#FFF3D6;border:1px solid #E8C96A;border-radius:8px;padding:10px 12px;margin:10px 0"><b>⚠ Check these — work order governs:</b><br>` +
+      conflicts.map(c=>"• " + esc(c)).join("<br>") + `</div>` : "";
+  document.getElementById("nrMissing").innerHTML = (missing&&missing.length)
+    ? `<div class="muted" style="margin:8px 0">` + missing.map(c=>"• " + esc(c)).join("<br>") + `</div>` : "";
+  // Gallery / cover previews from manual uploads.
+  const prev = [];
+  const imgs = (nrState.coverFile?[nrState.coverFile]:[]).concat(nrState.photoFiles);
+  imgs.forEach(f=>{ if(f.type && f.type.indexOf("image")===0)
+    prev.push(`<img src="${URL.createObjectURL(f)}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`); });
+  if(nrState.ccCover) prev.unshift(`<img src="${esc(nrState.ccCover)}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`);
+  document.getElementById("nrGalleryPrev").innerHTML = prev.length
+    ? `<label class="muted">Cover + pictures</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px">${prev.join("")}</div>` : "";
+}
+async function nrUploadFile(requestId, file, kind){
+  // Room-scoped storage (cover-photos bucket; scheduling/tracker/admin
+  // policies — see scheduling-newrequest SQL). Returns {name,url,path,kind}
+  // or {name,kind,error} so saving never blocks on an upload failure.
+  if(!file) return null;
+  if(!SHARED || !sb) return { name:file.name, kind:kind, url:"", path:"", error:"demo mode — file not stored" };
+  const path = requestId + "/" + kind + "-" + Date.now() + "_" + file.name.replace(/[^\w.\-]+/g,"_");
+  const { error } = await sb.storage.from("cover-photos").upload(path, file);
+  if(error) return { name:file.name, kind:kind, url:"", path:"", error:error.message };
+  const url = sb.storage.from("cover-photos").getPublicUrl(path).data.publicUrl;
+  return { name:file.name, kind:kind, url:url, path:path };
+}
+function reqExtras(r){
+  // Attachments/gallery/scheduling notes live in dedicated columns once
+  // the SQL runs; until then they ride in a 'files' history event so the
+  // feature works either way. Columns win when present.
+  let att = Array.isArray(r.attachments) ? r.attachments : null;
+  let gal = Array.isArray(r.gallery) ? r.gallery : null;
+  if(!att || !gal){
+    const ev = reqEvents(r.id).filter(e=>e.type==="files").pop();
+    if(ev){ try{ const j = JSON.parse(ev.body||"{}");
+      if(!att) att = j.attachments||[]; if(!gal) gal = j.gallery||[]; }catch(e){} }
+  }
+  return { attachments: att||[], gallery: gal||[] };
+}
 async function createRequest(){
+  if(!nrState) nrReset();
   const customer = document.getElementById("nCustomer").value.trim();
   const job = document.getElementById("nJob").value.trim();
   if(!customer && !job){ toast("Give it at least a customer or a job #"); return; }
   const h = document.getElementById("nHours").value;
-  const r = { id:uid(), job_number:job, type:document.getElementById("nType").value, customer:customer,
+  const id = uid();
+  const ccLink = document.getElementById("nCcLink").value.trim();
+  // Upload files first so the saved request carries real links.
+  const attachments = [], gallery = [];
+  let coverUrl = nrState.ccCover || "", coverPath = "";
+  const uploads = [];
+  if(nrState.woFile) uploads.push(["work-order", nrState.woFile]);
+  if(nrState.proofFile) uploads.push(["proof", nrState.proofFile]);
+  const failed = [];
+  for(const [kind,file] of uploads){
+    const up = await nrUploadFile(id, file, kind);
+    if(up){ attachments.push(up); if(up.error) failed.push(up.name); }
+  }
+  if(nrState.coverFile){
+    const up = await nrUploadFile(id, nrState.coverFile, "cover");
+    if(up && up.url){ coverUrl = up.url; coverPath = up.path; gallery.push(up); }
+    else if(up){ failed.push(up.name); gallery.push(up); }
+  }
+  for(const f of nrState.photoFiles){
+    const up = await nrUploadFile(id, f, "photo");
+    if(up){ gallery.push(up); if(up.error) failed.push(up.name); }
+  }
+  if(!coverUrl){ const firstImg = gallery.find(g=>g.url); if(firstImg){ coverUrl = firstImg.url; coverPath = firstImg.path||""; } }
+  const productDues = document.getElementById("nProductDues").value.trim();
+  const schedNotes = document.getElementById("nSchedNotes").value.trim();
+  const r = { id:id, job_number:job, type:document.getElementById("nType").value, customer:customer,
     address:document.getElementById("nAddress").value.trim(), scope:document.getElementById("nScope").value.trim(),
     hours: h===""?null:parseFloat(h), due_date:document.getElementById("nDue").value||null,
     crew_needed:document.getElementById("nCrew").value.trim(), requested_by:document.getElementById("nRequester").value.trim(),
     notes:document.getElementById("nNotes").value.trim(), heavy:document.getElementById("nHeavy").checked,
     site_env:document.getElementById("nEnv").value||null, digging:document.getElementById("nDig").checked,
+    contact_name:document.getElementById("nContactName").value.trim(),
+    contact_phone:document.getElementById("nContactPhone").value.trim(),
+    contact_email:document.getElementById("nContactEmail").value.trim(),
+    companycam_url: ccLink || null, companycam_name: nrState.ccName || (ccLink ? "CompanyCam project" : null),
+    cover_url: coverUrl || "", cover_path: coverPath || "",
     corebridge_url:null,
     status:"new-request", agreed_date:null, agreed_crew:null, archived:false, created_at:nowISO() };
-  const ev = { id:uid(), request_id:r.id, actor:actor, type:"created", body:"Request logged.", date:null, crew:null, created_at:nowISO() };
-  await addRequest(r, ev);
+  // New columns (present after SQL; stripped + retried if not yet run).
+  const extras = { attachments:attachments, gallery:gallery,
+    scheduling_notes:schedNotes, sales_rep:document.getElementById("nSalesRep").value.trim(),
+    order_due_date:document.getElementById("nOrderDue").value||null,
+    product_dues: productDues ? productDues.split("\n").map(s=>s.trim()).filter(Boolean) : [] };
+  const evBody = "Request logged" + (nrState.generated ? " — auto-generated from uploaded files" : "") +
+    (attachments.length ? " (" + attachments.map(a=>a.name).join(", ") + ")" : "") + ".";
+  const ev = { id:uid(), request_id:r.id, actor:actor, type:"created", body:evBody, date:null, crew:null, created_at:nowISO() };
+  const filesEv = (attachments.length || gallery.length)
+    ? { id:uid(), request_id:r.id, actor:actor, type:"files",
+        body:JSON.stringify({attachments:attachments, gallery:gallery}), date:null, crew:null, created_at:nowISO() }
+    : null;
+  if(!SHARED){
+    requests.push(Object.assign({}, r, extras)); events.push(ev);
+    if(filesEv) events.push(filesEv);
+    saveLocal(); render();
+  } else {
+    let { error } = await sb.from("sched_requests").insert(Object.assign({}, r, extras));
+    if(error && /column|schema cache/i.test(error.message||"")){
+      // Columns not added yet — save core fields; extras ride in history.
+      const retry = await sb.from("sched_requests").insert(r);
+      error = retry.error;
+      if(!error && (schedNotes || extras.sales_rep || productDues)){
+        const noteBits = [];
+        if(extras.sales_rep) noteBits.push("Sales rep: " + extras.sales_rep);
+        if(extras.order_due_date) noteBits.push("Order due: " + extras.order_due_date);
+        if(productDues) noteBits.push("Product dues:\n" + productDues);
+        if(schedNotes) noteBits.push("Scheduling notes:\n" + schedNotes);
+        await sb.from("sched_requests").update({ notes:[r.notes, noteBits.join("\n")].filter(Boolean).join("\n\n") }).eq("id", r.id);
+      }
+    }
+    if(error){ toast("Save failed: " + error.message); return; }
+    await sb.from("sched_events").insert(ev);
+    if(filesEv) await sb.from("sched_events").insert(filesEv);
+    await loadData();
+  }
   closeNew();
-  ["nJob","nCustomer","nAddress","nScope","nHours","nDue","nCrew","nRequester","nNotes","nCb"].forEach(i=>document.getElementById(i).value="");
-  document.getElementById("nHeavy").checked = false;
-  document.getElementById("nDig").checked = false;
-  document.getElementById("nEnv").value = "";
-  toast("Request added to the board");
+  toast(failed.length
+    ? "Request added — file upload failed for: " + failed.join(", ") + " (names saved on the request)"
+    : "Request added to the board");
 }
 
 /* ---------------- Cover photos (Scheduling) ---------------- */
