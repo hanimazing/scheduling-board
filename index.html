@@ -459,7 +459,7 @@
       <div class="spacer"></div>
       <button type="button" onclick="openCustomize()">⚙ Customize calendar view</button>
     </div>
-    <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
+    <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
     <div class="calgrid" id="calGrid"></div>
   </div>
@@ -485,7 +485,7 @@
 </div>
 <main>
   <div class="calnav"><strong id="trkCalLabel"></strong><div class="spacer"></div><a href="https://docs.google.com/spreadsheets/d/16w_G8r4r5rVqjIouV4fXn5IM6-L3MdxTNLd_G1Tt7LA/edit" target="_blank" rel="noopener"><button type="button">Open live tracker sheet ↗</button></a><button onclick="refreshData()">↻ Refresh</button></div>
-  <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span><span><span class="dot cc-other" style="opacity:.55"></span>Proposed (awaiting approval)</span></div>
+  <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span></div>
   <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
   <div class="calgrid" id="trkCalGrid"></div>
   <div id="trkDetail"></div>
@@ -820,14 +820,48 @@ function openFromHash(){
   enterRoom(); openDrawer(card.id);
 }
 
-function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather"); }
-async function queueFullScan(){
-  if(!sb || !canRoom("tracker")) return;
+let refreshInFlight = false;
+async function refreshData(){
+  loadWeather(true);
+  if(!SHARED || !sb){ await loadData(); toast("Refreshed"); return; }
+  if(refreshInFlight){ toast("Refresh already running…"); return; }
+  refreshInFlight = true;
   try{
-    const { data: open } = await sb.from("scan_requests").select("id").eq("status", "queued").limit(1);
-    if(open && open.length) return;
-    await sb.from("scan_requests").insert({ requested_by: actor, scope: "tracker", status: "queued" });
-  }catch(e){}
+    toast("Refreshing from the live tracker…");
+    const scanId = await queueFullScan();
+    if(scanId){
+      // Wait for the worker to finish the tracker sync before reloading,
+      // otherwise the calendar just re-renders the pre-sync data.
+      const deadline = Date.now() + 4*60*1000;
+      let final = null;
+      while(Date.now() < deadline){
+        await new Promise(r=>setTimeout(r, 3000));
+        const { data } = await sb.from("scan_requests").select("status,note").eq("id", scanId).limit(1);
+        const row = data && data[0];
+        if(row && (row.status === "done" || row.status === "failed")){ final = row; break; }
+      }
+      await loadData();
+      if(document.getElementById("calGrid")) renderCalendar();
+      try{ renderTracker(); }catch(e){}
+      if(final && final.status === "done") toast("Refreshed — install calendar mirrors the live tracker");
+      else if(final) toast("Tracker refresh failed — showing last synced data");
+      else toast("Refresh still running — calendar will update on next load");
+    } else {
+      await loadData();
+      if(document.getElementById("calGrid")) renderCalendar();
+      toast("Refreshed");
+    }
+  } finally { refreshInFlight = false; }
+}
+async function queueFullScan(){
+  if(!sb || !(canRoom("tracker") || canRoom("scheduling"))) return null;
+  try{
+    const { data: open } = await sb.from("scan_requests").select("id,status").in("status", ["queued","running"]).order("created_at", {ascending:true}).limit(1);
+    if(open && open.length) return open[0].id;
+    const { data, error } = await sb.from("scan_requests").insert({ requested_by: actor, scope: "tracker", status: "queued" }).select("id").single();
+    if(error) return null;
+    return data ? data.id : null;
+  }catch(e){ return null; }
 }
 
 /* ---------------- Screens / rooms ---------------- */
@@ -1036,21 +1070,17 @@ function wxHTML(iso){
   const w = wxByDate[iso]; if(!w) return "";
   return `<div class="calwx">${wxIcon(w.code)} ${w.hi}° / ${w.lo}°</div>`;
 }
-function calDayMap(scheduledOnly){
+function calDayMap(){
+  // Hannah, 2026-12-16: the install calendar mirrors the current
+  // tracker/install schedule only. Anything not on it — NEW/Planning/
+  // Completed tracker rows, board-only scheduled cards, proposals —
+  // does not belong on this calendar. (Manual holiday/PTO/blocked
+  // cal_events are separate and still show.)
   const byDay = {};
-  const push = (d, e)=>{ if(d) (byDay[d] = byDay[d]||[]).push(e); };
-  trackerInstalls.forEach(t=>{ if(!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled") push(t.install_date, {kind:"trk", t}); });
-  requests.filter(r=>!r.archived).forEach(r=>{
-    if(normStatus(r.status)==="install-scheduled" && r.agreed_date){
-      const core = digitRuns(r.job_number)[0]||"";
-      const dup = core && trackerInstalls.some(t=>t.install_date===r.agreed_date && digitRuns(t.order_number).includes(core) && (!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled"));
-      if(!dup) push(r.agreed_date, {kind:"sched", r});
-    } else if(!scheduledOnly) {
-      const pp = pendingProposal(r.id);
-      if(pp && pp.date) push(pp.date, {kind:"prop", r, pp});
-    }
+  trackerInstalls.forEach(t=>{
+    if((t.status||"").trim().toLowerCase() !== "scheduled") return;
+    if(t.install_date) (byDay[t.install_date] = byDay[t.install_date]||[]).push({kind:"trk", t});
   });
-  Object.values(byDay).forEach(list=>list.sort((a,b)=>(a.kind==="prop"?1:0)-(b.kind==="prop"?1:0)));
   return byDay;
 }
 function calChipHTML(e){
@@ -1235,7 +1265,7 @@ function renderCalDetail(){
   const box = document.getElementById("calDetail");
   if(!box) return;
   if(!calSelDay){ box.innerHTML = `<p class="muted" style="margin-top:12px">Click a day to see its work orders. This calendar mirrors the Install Tracker and refreshes from the Install Tracker (weekday mornings, and every 30 minutes Mon\u2013Fri 8\u20136). Vehicle installs are not shown.</p>`; return; }
-  box.innerHTML = calDayDetailHTML(calSelDay);
+  box.innerHTML = calDayDetailHTML(calSelDay, true);
 }
 function calDayDetailHTML(dayIso, scheduledOnly){
   const jobs = trackerInstalls.filter(t=>t.install_date===dayIso && (!scheduledOnly || (t.status||"").trim().toLowerCase()==="scheduled"));
@@ -1488,8 +1518,8 @@ function hrsSectionHTML(dayIso){
 }
 
 function calDayCardsHTML(dayIso){
-  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso);
-  const board = (calDayMap()[dayIso]||[]).filter(e=>e.kind!=="trk");
+  const jobs = trackerInstalls.filter(t=>t.install_date===dayIso && (t.status||"").trim().toLowerCase()==="scheduled");
+  const board = [];
   let html = jobs.map(t=>{
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
