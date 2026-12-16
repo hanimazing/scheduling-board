@@ -344,11 +344,15 @@
 <header>
   <h1>PROJECT MISSION CONTROL</h1>
   <div class="sub">FASTSIGNS Charlotte — South Tryon &nbsp;•&nbsp; One app for the whole operation. Pick a section to get started.</div>
-<div style="display:flex;gap:8px;margin-top:10px"><button class="small" onclick="goBack()">&#8592; Back</button><button class="small" onclick="goHome()">&#8962; Home &mdash; Lobby</button></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="small" onclick="goBack()">&#8592; Back</button><button class="small" onclick="goHome()">&#8962; Home &mdash; Lobby</button><button class="small" id="signOutBtn" onclick="signOut()" style="display:none">Sign out</button></div>
 </header>
 
 <div id="screenLobby" class="hidden">
   <main>
+    <div id="noAccessMsg" class="hidden" style="max-width:640px;margin:24px auto;padding:18px 20px;border:1px solid #d9c7f2;border-radius:14px;background:#faf7ff">
+      <b>No sections are available on this account yet.</b>
+      <div class="muted" style="margin-top:6px">You're signed in, but this email hasn't been given access to any Mission Control section. Ask Hannah to add you in HQ &rarr; Users &amp; permissions, then refresh. If you meant to use a different email, sign out and sign in with that one.</div>
+    </div>
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Scheduling</div>
@@ -806,44 +810,68 @@ async function loadData(){
     requests.filter(r=>!r.archived && normStatus(r.status)==="install-scheduled" && r.agreed_date && r.agreed_date < ts)
       .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
     render(); renderPm(); return; }
-  const reqs = await fetchAll("sched_requests", "created_at");
-  const evs = await fetchAll("sched_events", "created_at");
-  if(!reqs || !evs){ toast("Could not load from Supabase — check connection."); return; }
-  requests = reqs; events = evs;
-  await loadCalPrefs();
-  // Auto-archive: a scheduled install whose date has passed files itself away.
-  const tstr = todayStr();
-  for(const r of requests.filter(x=>!x.archived && normStatus(x.status)==="install-scheduled" && x.agreed_date && x.agreed_date < tstr)){
-    const ev = { id: uid(), request_id: r.id, actor: "System", type: "status",
-      body: "Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date: null, crew: null, created_at: nowISO() };
-    const { error: ae } = await sb.from("sched_events").insert(ev);
-    const { error: ar } = await sb.from("sched_requests").update({archived:true}).eq("id", r.id);
-    if(!ae && !ar){ r.archived = true; events.push(ev); }
+  // Membership first: fetch only this account's row, then load only the
+  // sections (rooms) that account belongs to. Nothing else is downloaded.
+  try {
+    const { data: mine } = await sb.from("app_users").select("*").eq("email", myEmail());
+    appUsers = mine || [];
+  } catch(e) { appUsers = []; }
+  if(isAdmin()){
+    try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) {}
   }
-  const projs = await fetchAll("pm_projects", "created_at");
-  const tds = await fetchAll("pm_todos", "created_at");
-  const nts = await fetchAll("pm_notes", "created_at");
-  const ims = await fetchAll("pm_images", "created_at");
-  const locs = await fetchAll("pm_locations", "sort");
-  const ords = await fetchAll("pm_orders", "created_at");
-  const grs = await fetchAll("guide_requests", "created_at");
-  try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) { /* stage_requests not created yet */ }
-  try { const sws = await fetchAll("sow_requests", "created_at"); if(sws) sowRequests = sws; } catch(e) { /* sow_requests not created yet */ }
-  try { const ips = await fetchAll("install_prep", "project_id"); if(ips){ installPrep = {}; ips.forEach(r=>{ installPrep[r.project_id] = r; }); } } catch(e) { /* install_prep not created yet */ }
-  try { const aus = await fetchAll("app_users", "created_at"); if(aus) appUsers = aus; } catch(e) { /* app_users not created yet */ }
-  try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) { /* app_labels not created yet */ }
-  try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) { /* pm_groups not created yet */ }
-  try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) { /* customer_databases not created yet */ }
-  try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) { /* refresh_requests not created yet */ }
-  try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) { /* email_approvals not created yet */ }
-  guideRequests = grs||[];
-  const tinst = await fetchAll("tracker_installs", "install_date");
-  trackerInstalls = tinst||[];
-  const trows = await fetchAll("tracker_rows", "row_index");
-  trackerRows = trows||[];
-  pmProjects = projs||[]; pmTodos = tds||[]; pmNotes = nts||[]; pmImages = ims||[];
+  applyAccess();
+  if(myRole() === "none" || (!isAdmin() && myRooms().length === 0)){
+    showScreen("lobby");
+    return;
+  }
+  if(canRoom("scheduling")){
+    const reqs = await fetchAll("sched_requests", "created_at");
+    const evs = await fetchAll("sched_events", "created_at");
+    if(!reqs || !evs){ toast("Could not load from Supabase — check connection."); return; }
+    requests = reqs; events = evs;
+    await loadCalPrefs();
+    const tstr = todayStr();
+    for(const r of requests.filter(x=>!x.archived && normStatus(x.status)==="install-scheduled" && x.agreed_date && x.agreed_date < tstr)){
+      const ev = { id: uid(), request_id: r.id, actor: "System", type: "status",
+        body: "Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date: null, crew: null, created_at: nowISO() };
+      const { error: ae } = await sb.from("sched_events").insert(ev);
+      const { error: ar } = await sb.from("sched_requests").update({archived:true}).eq("id", r.id);
+      if(!ae && !ar){ r.archived = true; events.push(ev); }
+    }
+  }
+  if(canRoom("pm")){
+    const projs = await fetchAll("pm_projects", "created_at");
+    const tds = await fetchAll("pm_todos", "created_at");
+    const nts = await fetchAll("pm_notes", "created_at");
+    const ims = await fetchAll("pm_images", "created_at");
+    const locs = await fetchAll("pm_locations", "sort");
+    const ords = await fetchAll("pm_orders", "created_at");
+    const grs = await fetchAll("guide_requests", "created_at");
+    try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) {}
+    try { const sws = await fetchAll("sow_requests", "created_at"); if(sws) sowRequests = sws; } catch(e) {}
+    try { const ips = await fetchAll("install_prep", "project_id"); if(ips){ installPrep = {}; ips.forEach(r=>{ installPrep[r.project_id] = r; }); } } catch(e) {}
+    try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) {}
+    try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) {}
+    try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) {}
+    guideRequests = grs||[];
+    pmProjects = projs||[]; pmTodos = tds||[]; pmNotes = nts||[]; pmImages = ims||[];
+    pmLocations = locs||[]; pmOrders = ords||[];
+  }
+  if(canRoom("pm") || isAdmin()){
+    try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) {}
+  }
+  if(isAdmin()){
+    try { const eas = await fetchAll("email_approvals", "created_at"); if(eas) emailApprovals = eas; } catch(e) {}
+  }
+  if(canRoom("tracker") || canRoom("scheduling")){
+    const tinst = await fetchAll("tracker_installs", "install_date");
+    trackerInstalls = tinst||[];
+  }
+  if(canRoom("tracker")){
+    const trows = await fetchAll("tracker_rows", "row_index");
+    trackerRows = trows||[];
+  }
   trkOvLoad(); trkOvApply();
-  pmLocations = locs||[]; pmOrders = ords||[];
   render(); renderPm(); if(openProjectId) renderProject(); if(openLocationId) renderLocation(); if(openOrderId) renderOrder();
   const tsc = document.getElementById("screenTracker"); if(tsc && !tsc.classList.contains("hidden")) renderTracker();
   applyAccess();
@@ -932,6 +960,7 @@ function openFromHash(){
   if(!m) return;
   const p = pmProjects.find(x=>(x.job_number || "").replace(/\D/g, "").includes(m[1]) || pmOrders.some(o=>o.project_id===x.id && (o.order_number || "").replace(/\D/g, "").includes(m[1])));
   if(!p) return;
+  if(!canRoom("pm")) return;
   hashOpened = true;
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   enterPm(); openProject(p.id);
@@ -939,7 +968,7 @@ function openFromHash(){
 
 function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather"); }
 async function queueFullScan(){
-  if(!sb) return;
+  if(!sb || !(canRoom("pm") || canRoom("tracker"))) return;
   try{
     const { data: open } = await sb.from("scan_requests").select("id").eq("status", "queued").limit(1);
     if(open && open.length) return;
@@ -983,7 +1012,13 @@ function goHome(){
   showScreen("lobby");
 }
 
+const SCREEN_ROOMS = { room:"scheduling", tracker:"tracker", pm:"pm", project:"pm", location:"pm", order:"pm", catalog:"catalog" };
 function showScreen(name){
+  if(SHARED && session){
+    const need = SCREEN_ROOMS[name];
+    if(need && !canRoom(need)){ toast("That section isn't available on your account."); name = "lobby"; }
+    if(name === "admin" && !isAdmin()){ toast("HQ is Super Admin only."); name = "lobby"; }
+  }
   currentScreenName = name;
   document.getElementById("screenLobby").classList.toggle("hidden", name!=="lobby");
   document.getElementById("screenRoom").classList.toggle("hidden", name!=="room");
@@ -4340,22 +4375,22 @@ function renderOrder(){
 
 /* ---------------- Actor / auth ---------------- */
 
-const ALL_ROOMS = ["scheduling","tracker","pm","catalog"];
-const ROOM_DEFS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","FASTSIGNS Catalog"] ];
+const ALL_ROOMS = ["scheduling","tracker","pm","catalog","catalog:amking","catalog:greystar","catalog:apex","permit:admin"];
+const ROOM_DEFS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","Catalog (staff)"], ["catalog:amking","Catalog: A M King"], ["catalog:greystar","Catalog: Greystar"], ["catalog:apex","Catalog: Apex"], ["permit:admin","Permit Express admin"] ];
 function myEmail(){ return (SHARED && session && session.user) ? (session.user.email||"").toLowerCase() : ""; }
 function myUserRow(){ const e = myEmail(); if(!e) return null; return appUsers.find(u=>(u.email||"").toLowerCase()===e) || null; }
 function myRole(){
   if(!SHARED) return actor === "Hannah" ? "admin" : "standard";
   const row = myUserRow();
-  if(row){ if(row.active === false) return "none"; return row.role === "admin" ? "admin" : "standard"; }
-  return myEmail() === "hannah.ewing@fastsigns.com" ? "admin" : "standard";
+  if(!row || row.active === false) return "none";
+  return row.role === "admin" ? "admin" : "standard";
 }
 function myRooms(){
   if(myRole() === "admin") return ALL_ROOMS.slice();
   if(myRole() === "none") return [];
   const row = myUserRow();
   if(row && row.rooms) return row.rooms.split(",").map(s=>s.trim()).filter(Boolean);
-  return ["scheduling","tracker"];
+  return [];
 }
 function canRoom(k){ return myRooms().includes(k); }
 function isAdmin(){ return myRole() === "admin"; }
@@ -4363,6 +4398,8 @@ function applyAccess(){
   const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", pm:"roomCardPm", catalog:"roomCardCatalog" };
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
+  const na = document.getElementById("noAccessMsg");
+  if(na) na.classList.toggle("hidden", !(SHARED && session && !isAdmin() && myRooms().filter(r=>["scheduling","tracker","pm","catalog"].includes(r)).length === 0));
 }
 function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } navPush(); showScreen("admin"); renderAdmin(); }
 function projLabelIds(p){ return (p.labels || "").split(",").map(s=>s.trim()).filter(Boolean); }
@@ -4425,6 +4462,7 @@ function roomChecksHTML(prefix, rooms, disabled){
   return ROOM_DEFS.map(([k,label])=>`<label style="display:inline-block;margin:2px 10px 2px 0"><input type="checkbox" id="${prefix}${k}" ${rooms.includes(k)?"checked":""} ${disabled?"disabled":""}> ${label}</label>`).join("");
 }
 function renderAdmin(){
+  if(SHARED && session && !isAdmin()) return;
   const el = document.getElementById("adminMain"); if(!el) return;
   const rows = appUsers.slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
   const initials = (name, email)=>{ const parts = (name || email || "?").trim().split(/\s+/); return (((parts[0]||"")[0]||"") + ((parts[1]||"")[0]||"")).toUpperCase(); };
@@ -4436,7 +4474,7 @@ function renderAdmin(){
         <span class="hqavatar">${esc(initials(u.display_name, u.email))}</span>
         <input id="aun_${idk}" value="${esc(u.display_name||"")}" placeholder="Display name" style="min-width:150px">
         <b>${esc(u.email)}</b>
-        <select id="aur_${idk}"><option value="standard" ${u.role!=="admin"?"selected":""}>Standard</option><option value="admin" ${u.role==="admin"?"selected":""}>Super Admin</option></select>
+        <select id="aur_${idk}">${[["standard","Standard"],["admin","Super Admin"],["approver","Catalog approver"],["buyer","Catalog buyer"],["staff_view_only","Catalog view-only"]].map(([v,l])=>`<option value="${v}" ${u.role===v?"selected":""}>${l}</option>`).join("")}</select>
         <label><input type="checkbox" id="aua_${idk}" ${u.active!==false?"checked":""}> Active</label>
       </div>
       <div style="margin-top:8px">${roomChecksHTML("auc_"+idk+"_", u.role==="admin" ? ALL_ROOMS : rooms, u.role==="admin")}${u.role==="admin" ? `<span class="muted">Super Admins see every room.</span>` : ""}</div>
@@ -4504,7 +4542,7 @@ function renderAdmin(){
         ${userRows}
         <h4 style="margin:16px 0 6px">Add a user</h4>
         <div class="hquser">
-          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option></select></div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="anu_name" placeholder="Display name" style="min-width:150px"><input id="anu_email" placeholder="email@fastsigns.com" style="min-width:230px"><select id="anu_role"><option value="standard">Standard</option><option value="admin">Super Admin</option><option value="approver">Catalog approver</option><option value="buyer">Catalog buyer</option><option value="staff_view_only">Catalog view-only</option></select></div>
           <div style="margin-top:8px">${roomChecksHTML("anu_room_", ["scheduling","tracker"], false)}</div>
           <div class="row" style="margin-top:8px"><button class="small primary" onclick="adminAddUser()">Add user</button><span class="muted">Adding a user here sets their role and rooms — no email is sent. They sign in from the app's sign-in screen with their email link.</span></div>
         </div>
@@ -4513,6 +4551,7 @@ function renderAdmin(){
 }
 
 async function adminSaveUser(email){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
   const row = appUsers.find(u=>u.email===email); if(!row) return;
   const idk = auId(email);
   const name = document.getElementById("aun_"+idk).value.trim();
@@ -4525,13 +4564,15 @@ async function adminSaveUser(email){
   applyAccess(); renderAdmin(); toast("Saved " + email);
 }
 async function adminDeleteUser(email){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
   if(email.toLowerCase() === myEmail()){ toast("You can't remove your own account here."); return; }
-  if(!confirm("Remove " + email + " from the user list? If they sign in again they fall back to standard access (Scheduling + Tracker only). To lock someone out instead, uncheck Active and Save.")) return;
+  if(!confirm("Remove " + email + " from the user list? They will have no access to any section or catalog room. To lock someone out temporarily instead, uncheck Active and Save.")) return;
   if(SHARED){ const { error } = await sb.from("app_users").delete().eq("email", email); if(error){ toast("Remove failed: " + error.message); return; } }
   appUsers = appUsers.filter(u=>u.email!==email);
   renderAdmin(); toast("Removed " + email);
 }
 async function adminAddUser(){
+  if(!isAdmin()){ toast("HQ is Super Admin only."); return; }
   const name = document.getElementById("anu_name").value.trim();
   const email = document.getElementById("anu_email").value.trim().toLowerCase();
   const role = document.getElementById("anu_role").value;
@@ -4567,10 +4608,10 @@ async function sendMagicLink(){
   const email = document.getElementById("signinEmail").value.trim();
   const msg = document.getElementById("signinMsg");
   if(!email){ msg.textContent = "Enter your email first."; return; }
-  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: window.location.href.split("#")[0] } });
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser: false, emailRedirectTo: window.location.href.split("#")[0] } });
   msg.textContent = error ? ("Couldn't send: " + error.message) : "Link sent — check your inbox and open it on this device.";
 }
-async function signOut(){ if(sb) await sb.auth.signOut(); location.reload(); }
+async function signOut(){ if(sb) await sb.auth.signOut(); try{ localStorage.removeItem("schedboard_v1"); }catch(e){} location.reload(); }
 
 async function init(){
   paintActor();
@@ -4591,6 +4632,7 @@ async function init(){
     sb.auth.onAuthStateChange((evt, s)=>{ if(s) location.reload(); });
     return;
   }
+  const sob = document.getElementById("signOutBtn"); if(sob) sob.style.display = "";
   actor = actorFromEmail(session.user.email);
   document.querySelector("header .sub").textContent += "  •  Signed in as " + session.user.email + " (" + actor + ")";
   showScreen("lobby");
