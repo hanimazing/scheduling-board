@@ -385,11 +385,7 @@
         <div class="rdesc">The live installation tracker, upgraded — scheduled jobs on a calendar up top, everything else organized by status below. No vehicle installs.</div>
         <div class="rgo">Enter →</div>
       </div>
-      <div class="roomcard live" id="roomCardPm" onclick="enterPm()">
-        <div class="rname">Project Management</div>
-        <div class="rdesc">Project files — images, to-do lists, notes and statuses for the jobs Hannah is managing.</div>
-        <div class="rgo">Enter →</div>
-      </div>
+
       <div class="roomcard live" id="roomCardCatalog" onclick="enterCatalog()">
         <div class="rname">Master Catalog (all catalogs)</div>
         <div class="rdesc">Staff access to every client ordering catalog — browse sign packages and individual signs, upload artwork and place orders.</div>
@@ -482,86 +478,7 @@
 </main>
 </div><!-- /screenRoom -->
 
-<div id="screenPm" class="hidden">
-<div class="roombanner">
-  <button class="small" onclick="goLobby()">← Lobby</button>
-  <div>
-    <div class="rtitle">PROJECT MANAGEMENT</div>
-    <div class="rsub">Hub, work orders, projects, customers, files</div>
-  </div>
-  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
-    <button class="small" onclick="enterRoom()">Scheduling</button>
-    <button class="small" onclick="enterTracker()">The Tracker</button>
-  </div>
-</div>
-<div class="toolbar">
-  <button class="viewbtn active" id="btnPmHub" onclick="showPmView('hub')">Hub</button>
-  <button class="viewbtn" id="btnPmBoard" onclick="showPmView('board')">Work Orders</button>
-  <button class="viewbtn" id="btnPmArchive" onclick="showPmView('archive')">Archive</button>
-  <button class="viewbtn" id="btnPmGroups" onclick="showPmView('groups')">Projects</button>
-  <button class="viewbtn" id="btnPmCustomers" onclick="showPmView('customers')">Customers</button>
-  <div class="spacer"></div>
-  <button onclick="refreshData()">↻ Refresh</button>
-  <button class="primary" id="btnNewProject" onclick="openNewProject()">+ New Work Order</button>
-</div>
-<main>
-  <div id="viewPmHub"><div id="pmHub"></div></div>
-  <div id="viewPmBoard" class="hidden"><div id="pmBoardBar"></div><div class="board" id="pmBoard"></div></div>
-  <div id="viewPmArchive" class="hidden">
-    <p class="muted" style="margin-top:0">Closed &amp; archived project files live here. Open one to see its images, to-dos and notes.</p>
-    <div id="pmArchiveList"></div>
-  </div>
-  <div id="viewPmGroups" class="hidden"><div id="pmGroups"></div></div>
-  <div id="viewPmCustomers" class="hidden"><div id="pmCustomers"></div></div>
-</main>
-</div><!-- /screenPm -->
 
-<div id="screenProject" class="hidden">
-<div class="roombanner">
-  <button class="small" onclick="backToPm()">← Project Management</button>
-  <div>
-    <div class="rtitle" id="projBannerTitle">WORK ORDER</div>
-    <div class="rsub" id="projBannerSub"></div>
-  </div>
-  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
-    <button class="small" onclick="enterRoom()">Scheduling</button>
-    <button class="small" onclick="enterTracker()">The Tracker</button>
-  </div>
-</div>
-<main>
-  <div class="profilewrap" id="projectProfile"></div>
-</main>
-</div><!-- /screenProject -->
-
-<div id="screenLocation" class="hidden">
-<div class="roombanner">
-  <button class="small" onclick="backToProject()">← Project file</button>
-  <div>
-    <div class="rtitle" id="locBannerTitle">LOCATION</div>
-    <div class="rsub" id="locBannerSub"></div>
-  </div>
-  <div style="margin-left:auto;display:flex;gap:8px;flex:none">
-    <button class="small" onclick="enterRoom()">Scheduling</button>
-    <button class="small" onclick="enterTracker()">The Tracker</button>
-  </div>
-</div>
-<main>
-  <div class="profilewrap" id="locationProfile"></div>
-</main>
-</div><!-- /screenLocation -->
-
-<div id="screenOrder" class="hidden">
-<div class="roombanner">
-  <button class="small" id="ordBackBtn" onclick="backFromOrder()">← Back</button>
-  <div>
-    <div class="rtitle" id="ordBannerTitle">ORDER</div>
-    <div class="rsub" id="ordBannerSub"></div>
-  </div>
-</div>
-<main>
-  <div class="profilewrap" id="orderProfile"></div>
-</main>
-</div><!-- /screenOrder -->
 
 <div id="screenTracker" class="hidden">
 <div class="roombanner">
@@ -607,12 +524,6 @@
   <div class="sheet">
     <h2>New work order request</h2>
     <div class="hint">Log the request as it came in. Hannah reviews it and proposes a date; Jordan approves or counters on the card.</div>
-    <div style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px">
-      <label class="muted">Add from project file</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="nProjFile" style="flex:1;min-width:240px"></select><button class="primary" onclick="createRequestFromProject()">Create request from project file</button></div>
-      <div class="hint" style="margin-top:6px">Pick an existing project file and the install request is generated for you \u2014 job #, customer, address, site contact and product due date come straight from the file. If that file already has a request, it opens instead.</div>
-    </div>
-    <div class="hint" style="margin-bottom:8px">\u2014 or log a brand-new request below \u2014</div>
     <div class="grid2">
       <div><label class="muted">Job #</label><input id="nJob" placeholder="I-CH-97xxx"></div>
       <div><label class="muted">Type</label><select id="nType"><option value="install">Field install</option><option value="survey">Survey</option><option value="removal">Removal</option></select></div>
@@ -733,21 +644,9 @@ let currentView = "home", openId = null;
 let trackerInstalls = [], calOffset = 0, calSelDay = null;
 let trkSubsOpen = false;
 let trkGroupOpen = {};
-let pmProjects = [], pmTodos = [], pmNotes = [], pmImages = [];
-let guideRequests = [];
-let sowRequests = [];
-let installPrep = {};
-let stageRequests = [];
-let refreshRequests = [];
 let emailApprovals = [];
 let appUsers = [];
 let appLabels = [];
-let pmLocations = [], pmOrders = [];
-let pmGroups = [], openGroupId = null, openCustomer = "";
-let njGroupId = "";
-let customerDbs = [];
-let pmView = "hub", openProjectId = null, pmEditOpen = false, pmSowEditOpen = false;
-let openLocationId = null, openOrderId = null, pmLocEditOpen = false, pmOrdEditOpen = false;
 let guideEditOpen = false;
 let ccamEditOpen = false;
 let cbEditOpen = false;
@@ -757,23 +656,6 @@ let typeFilter = "all";
 let boardStyle = "list";
 let boardSearch = "";
 let statusFilter = "all";
-let pmViewStyle = "list";
-let pmStatusFilter = "all";
-function setPmViewStyle(v){ pmViewStyle = v; renderPm(); }
-function setPmStatusFilter(f){ pmStatusFilter = f; renderPm(); }
-let pmSearch = "";
-function setPmSearch(v){ pmSearch = v; renderPmBoard(); }
-function pmSearchMatch(p){
-  const raw = (pmSearch || "").trim();
-  if(!raw) return true;
-  const q = raw.replace(/\D/g, "");
-  if(q){
-    if((p.job_number || "").replace(/\D/g, "").includes(q)) return true;
-    return pmOrders.some(o=>o.project_id===p.id && (o.order_number || "").replace(/\D/g, "").includes(q));
-  }
-  const t = raw.toLowerCase();
-  return (p.title || "").toLowerCase().includes(t) || (p.customer || "").toLowerCase().includes(t) || (p.job_number || "").toLowerCase().includes(t);
-}
 const TYPE_META = {
   install:{label:"FIELD INSTALL", pill:"field", card:"t-install"},
   survey:{label:"SURVEY", pill:"survey2", card:"t-survey"},
@@ -807,11 +689,11 @@ function seed(){
   events = [];
   saveLocal();
 }
-function saveLocal(){ localStorage.setItem("schedboard_v1", JSON.stringify({requests, events, pmProjects, pmTodos, pmNotes, pmImages, pmLocations, pmOrders})); }
+function saveLocal(){ localStorage.setItem("schedboard_v1", JSON.stringify({requests, events})); }
 function loadLocal(){
   const raw = localStorage.getItem("schedboard_v1");
   if(!raw){ seed(); return; }
-  try{ const d = JSON.parse(raw); requests = d.requests||[]; events = d.events||[]; pmProjects = d.pmProjects||[]; pmTodos = d.pmTodos||[]; pmNotes = d.pmNotes||[]; pmImages = d.pmImages||[]; pmLocations = d.pmLocations||[]; pmOrders = d.pmOrders||[]; }
+  try{ const d = JSON.parse(raw); requests = d.requests||[]; events = d.events||[]; }
   catch(e){ seed(); }
 }
 
@@ -836,7 +718,7 @@ async function loadData(){
     const ts = todayStr();
     requests.filter(r=>!r.archived && normStatus(r.status)==="install-scheduled" && r.agreed_date && r.agreed_date < ts)
       .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
-    render(); renderPm(); return; }
+    render(); return; }
   // Membership first: fetch only this account's row, then load only the
   // sections (rooms) that account belongs to. Nothing else is downloaded.
   try {
@@ -866,25 +748,7 @@ async function loadData(){
       if(!ae && !ar){ r.archived = true; events.push(ev); }
     }
   }
-  if(canRoom("pm")){
-    const projs = await fetchAll("pm_projects", "created_at");
-    const tds = await fetchAll("pm_todos", "created_at");
-    const nts = await fetchAll("pm_notes", "created_at");
-    const ims = await fetchAll("pm_images", "created_at");
-    const locs = await fetchAll("pm_locations", "sort");
-    const ords = await fetchAll("pm_orders", "created_at");
-    const grs = await fetchAll("guide_requests", "created_at");
-    try { const srs = await fetchAll("stage_requests", "created_at"); if(srs) stageRequests = srs; } catch(e) {}
-    try { const sws = await fetchAll("sow_requests", "created_at"); if(sws) sowRequests = sws; } catch(e) {}
-    try { const ips = await fetchAll("install_prep", "project_id"); if(ips){ installPrep = {}; ips.forEach(r=>{ installPrep[r.project_id] = r; }); } } catch(e) {}
-    try { const gps = await fetchAll("pm_groups", "sort"); if(gps) pmGroups = gps; } catch(e) {}
-    try { const cds = await fetchAll("customer_databases", "created_at"); if(cds) customerDbs = cds; } catch(e) {}
-    try { const rfs = await fetchAll("refresh_requests", "created_at"); if(rfs) refreshRequests = rfs; } catch(e) {}
-    guideRequests = grs||[];
-    pmProjects = projs||[]; pmTodos = tds||[]; pmNotes = nts||[]; pmImages = ims||[];
-    pmLocations = locs||[]; pmOrders = ords||[];
-  }
-  if(canRoom("pm") || isAdmin()){
+  if(isAdmin() || canRoom("scheduling") || canRoom("tracker")){
     try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) {}
   }
   if(isAdmin()){
@@ -899,7 +763,7 @@ async function loadData(){
     trackerRows = trows||[];
   }
   trkOvLoad(); trkOvApply();
-  render(); renderPm(); if(openProjectId) renderProject(); if(openLocationId) renderLocation(); if(openOrderId) renderOrder();
+  render();
   const tsc = document.getElementById("screenTracker"); if(tsc && !tsc.classList.contains("hidden")) renderTracker();
   applyAccess();
   openFromHash();
@@ -922,37 +786,6 @@ async function updateRequest(id, patch){
 }
 async function patchRequest(id, patch){ await updateRequest(id, patch); }
 
-/* When a job becomes Scheduled, open its project file in Project Management
-   (once — later schedule changes never duplicate it). */
-async function ensurePmProject(r){
-  if(!r || normStatus(r.status)!=="scheduled" || r.pm_project_id) return;
-  const jn = (r.job_number||"").trim();
-  if(jn){
-    const existing = pmProjects.find(p=>(p.job_number||"").trim()===jn);
-    if(existing){ await updateRequest(r.id, {pm_project_id: existing.id}); return; }
-  }
-  const proj = { id: uid(), title: r.customer || r.job_number || "Project", customer: r.customer||"",
-    job_number: r.job_number||"", address: r.address||"", status: "new", archived: false,
-    created_at: nowISO(), updated_at: nowISO() };
-  const lines = ["Created automatically from Scheduling when this job was scheduled" +
-    (r.agreed_date ? " for " + fmtDate(r.agreed_date) : "") + (r.agreed_crew ? " — crew: " + r.agreed_crew : "") + "."];
-  if(r.scope) lines.push("Scope: " + r.scope);
-  const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • ");
-  if(contact) lines.push("Contact: " + contact);
-  if(r.companycam_url) lines.push("CompanyCam: " + r.companycam_url);
-  if(r.guide_url) lines.push("Work Orders and Proofs: " + r.guide_url);
-  const note = { id: uid(), project_id: proj.id, location_id: null, actor: "System", body: lines.join("\n"), created_at: nowISO() };
-  if(!SHARED){ pmProjects.push(proj); pmNotes.push(note); }
-  else {
-    const { error } = await sb.from("pm_projects").insert(proj);
-    if(error){ toast("Project Management project could not be created: " + error.message); return; }
-    await sb.from("pm_notes").insert(note);
-    pmProjects.push(proj); pmNotes.push(note);
-  }
-  await ensureProjectOrder(proj);
-  await updateRequest(r.id, {pm_project_id: proj.id});
-  toast("Project created in Project Management");
-}
 async function addEvent(ev, reqPatch){
   if(!SHARED){
     events.push(ev);
@@ -985,17 +818,16 @@ function openFromHash(){
   if(hashOpened) return;
   const m = (location.hash || "").match(/job-(\d{4,})/);
   if(!m) return;
-  const p = pmProjects.find(x=>(x.job_number || "").replace(/\D/g, "").includes(m[1]) || pmOrders.some(o=>o.project_id===x.id && (o.order_number || "").replace(/\D/g, "").includes(m[1])));
-  if(!p) return;
-  if(!canRoom("pm")) return;
+  const card = requests.find(x=>digitRuns(x.job_number).includes(m[1]) && !x.archived);
+  if(!card || !canRoom("scheduling")) return;
   hashOpened = true;
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
-  enterPm(); openProject(p.id);
+  enterRoom(); openDrawer(card.id);
 }
 
 function refreshData(){ loadData(); loadWeather(true); queueFullScan(); toast("Refreshed — data + live weather"); }
 async function queueFullScan(){
-  if(!sb || !(canRoom("pm") || canRoom("tracker"))) return;
+  if(!sb || !canRoom("tracker")) return;
   try{
     const { data: open } = await sb.from("scan_requests").select("id").eq("status", "queued").limit(1);
     if(open && open.length) return;
@@ -1008,7 +840,7 @@ async function queueFullScan(){
 let currentScreenName = "lobby";
 const navStack = [];
 let navRestoring = false, navSuppressOnce = false;
-function navSnapshot(){ return { screen: currentScreenName, view: (typeof currentView !== "undefined" ? currentView : "home"), pmView: pmView, proj: openProjectId, loc: openLocationId, ord: openOrderId, grp: (typeof openGroupId !== "undefined" ? openGroupId : null), cust: (typeof openCustomer !== "undefined" ? openCustomer : "") }; }
+function navSnapshot(){ return { screen: currentScreenName, view: (typeof currentView !== "undefined" ? currentView : "home") }; }
 function navPush(){
   if(navRestoring) return;
   if(navSuppressOnce){ navSuppressOnce = false; return; }
@@ -1019,12 +851,7 @@ function navPush(){
 function navRestore(s){
   navRestoring = true;
   try{
-    openProjectId = s.proj; openLocationId = s.loc; openOrderId = s.ord; openGroupId = s.grp; openCustomer = s.cust;
-    if(s.screen === "pm"){ showScreen("pm"); showPmView(s.pmView); }
-    else if(s.screen === "project"){ showScreen("project"); renderProject(); }
-    else if(s.screen === "location"){ showScreen("location"); renderLocation(); }
-    else if(s.screen === "order"){ showScreen("order"); renderOrder(); }
-    else if(s.screen === "room"){ showScreen("room"); showView(s.view || "home"); }
+    if(s.screen === "room"){ showScreen("room"); showView(s.view || "home"); }
     else if(s.screen === "tracker"){ showScreen("tracker"); renderTracker(); }
     else if(s.screen === "catalog"){ showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/client-sign-catalog/?v=" + Date.now(); }
     else if(s.screen === "admin"){ showScreen("admin"); renderAdmin(); }
@@ -1034,12 +861,11 @@ function navRestore(s){
 function goBack(){ const s = navStack.pop(); if(!s){ goHome(); return; } navRestore(s); }
 function goHome(){
   navStack.length = 0;
-  openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false;
   closeDrawer();
   showScreen("lobby");
 }
 
-const SCREEN_ROOMS = { room:"scheduling", tracker:"tracker", pm:"pm", project:"pm", location:"pm", order:"pm", catalog:"catalog" };
+const SCREEN_ROOMS = { room:"scheduling", tracker:"tracker", catalog:"catalog" };
 function showScreen(name){
   if(SHARED && session){
     const need = SCREEN_ROOMS[name];
@@ -1049,10 +875,6 @@ function showScreen(name){
   currentScreenName = name;
   document.getElementById("screenLobby").classList.toggle("hidden", name!=="lobby");
   document.getElementById("screenRoom").classList.toggle("hidden", name!=="room");
-  document.getElementById("screenPm").classList.toggle("hidden", name!=="pm");
-  document.getElementById("screenProject").classList.toggle("hidden", name!=="project");
-  document.getElementById("screenLocation").classList.toggle("hidden", name!=="location");
-  document.getElementById("screenOrder").classList.toggle("hidden", name!=="order");
   document.getElementById("screenTracker").classList.toggle("hidden", name!=="tracker");
   document.getElementById("screenCatalog").classList.toggle("hidden", name!=="catalog");
   document.getElementById("screenAdmin").classList.toggle("hidden", name!=="admin");
@@ -1105,7 +927,7 @@ function cardHTML(r){
     <div class="job">${esc(r.job_number||"—")}</div>
     <div class="cust">${esc(r.customer||"")}</div>
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
-    <div style="margin-top:6px">${refreshActionHTML(r.job_number)}</div>
+    <div style="margin-top:6px"></div>
     ${dateLine}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${statusLabel(s.id)}</option>`).join("")}<option value="closed" ${normStatus(r.status)==="closed"?"selected":""}>Closed & Archived</option></select>` : ""}
   </div>`;
@@ -1197,7 +1019,6 @@ async function loadWeather(force){
     (d.time||[]).forEach((t,i)=>{ fresh[t] = {code:d.weather_code[i], hi:Math.round(d.temperature_2m_max[i]), lo:Math.round(d.temperature_2m_min[i])}; });
     wxByDate = fresh; wxFetchedAt = Date.now();
     if(currentView==="home") renderCalendar();
-    const hubEl = document.getElementById("pmHub"); if(hubEl && hubEl.innerHTML) renderPmHub();
     const ts = document.getElementById("screenTracker");
     if(ts && !ts.classList.contains("hidden")) renderTracker();
   }catch(e){ /* weather is a nice-to-have; the calendars work without it */ }
@@ -1573,13 +1394,11 @@ let trkImported = {};
 let trkEditing = -1;
 let trkFormSeq = 0;
 const TRK_OV_FIELDS = ["install_date","hours","crew","status","scope","address","rep","priority","product_status"];
-function trkOvProject(){ return pmProjects.find(p=>p.archived && p.title==="Tracker Overrides") || null; }
-function trkOvNote(pid){ return pmNotes.find(n=>n.project_id===pid && String(n.body||"").indexOf("TRKOVERRIDE:")===0) || null; }
+function trkOvRow(){ return appLabels.find(l=>l.name==="__tracker_overrides__") || null; }
 function trkOvLoad(){
   trkOverrides = {};
-  const hp = trkOvProject(); if(!hp) return;
-  const n = trkOvNote(hp.id); if(!n) return;
-  try{ const d = JSON.parse(n.body.slice(12)); if(d && typeof d==="object") trkOverrides = d; }catch(e){}
+  const r = trkOvRow(); if(!r) return;
+  try{ const d = JSON.parse(r.icon || "{}"); if(d && typeof d==="object") trkOverrides = d; }catch(e){}
 }
 function trkOvApply(){
   trackerInstalls.forEach(t=>{
@@ -1588,24 +1407,16 @@ function trkOvApply(){
     TRK_OV_FIELDS.forEach(k=>{ if(k in o) t[k] = o[k]; });
   });
 }
-async function trkOvEnsure(){
-  let hp = trkOvProject(); if(hp) return hp;
-  const row = { id: uid(), title: "Tracker Overrides", customer: "", job_number: "", address: "", status: "new", archived: true, cover_url: "", cover_path: "", companycam_url: "", corebridge_url: "", sow_text: "", labels: "", contact_name: null, contact_phone: null, contact_email: null, salesperson: null, group_id: null, created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return null; } }
-  pmProjects.push(row);
-  return row;
-}
 async function trkOvSave(){
-  const hp = await trkOvEnsure(); if(!hp) return false;
-  const body = "TRKOVERRIDE:" + JSON.stringify(trkOverrides);
-  const n = trkOvNote(hp.id);
-  if(n){
-    if(SHARED){ const { error } = await sb.from("pm_notes").update({ body }).eq("id", n.id); if(error){ toast("Save failed: " + error.message); return false; } }
-    n.body = body;
+  const body = JSON.stringify(trkOverrides);
+  const r = trkOvRow();
+  if(r){
+    if(SHARED){ const { error } = await sb.from("app_labels").update({ icon: body }).eq("id", r.id); if(error){ toast("Save failed: " + error.message); return false; } }
+    r.icon = body;
   } else {
-    const row = { id: uid(), project_id: hp.id, actor, body, location_id: null, created_at: nowISO() };
-    if(SHARED){ const { error } = await sb.from("pm_notes").insert(row); if(error){ toast("Save failed: " + error.message); return false; } }
-    pmNotes.push(row);
+    const row = { name: "__tracker_overrides__", icon: body, color: "#000000", sort: 9999 };
+    if(SHARED){ const { error } = await sb.from("app_labels").insert(row); if(error){ toast("Save failed: " + error.message); return false; } await loadData(); }
+    else appLabels.push({id:"local-trkov", ...row});
   }
   return true;
 }
@@ -1793,10 +1604,9 @@ function renderTracker(){
 function trkLinksHTML(r){
   const core = digitRuns(r.order_number)[0] || "";
   if(!core) return "";
-  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
   const card = requests.find(x=>digitRuns(x.job_number).includes(core) && !x.archived);
-  const jf = (ord && ord.jobfiles_url) || (card && card.guide_url) || "";
-  const cc = (ord && ord.companycam_url) || (card && card.companycam_url) || "";
+  const jf = (card && card.guide_url) || "";
+  const cc = (card && card.companycam_url) || "";
   const pills = [
     jf ? `<a href="${esc(jf)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill guide">INSTALL FILES</span></a>` : "",
     cc ? `<a href="${esc(cc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="pill ccam">COMPANYCAM</span></a>` : ""
@@ -1813,7 +1623,7 @@ function trkRowHTML(r){
     ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
     ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:3px">${esc(String(r.scope).slice(0,300))}${String(r.scope).length>300?"\u2026":""}</div>`:""}
     ${trkLinksHTML(r)}
-    <div style="margin-top:6px">${refreshActionHTML(r.order_number)}</div>
+    <div style="margin-top:6px"></div>
   </div>`;
 }
 
@@ -1825,23 +1635,22 @@ function openCalJob(idx){
   if(!t) return;
   calSelDay = t.install_date;
   const core = digitRuns(t.order_number)[0] || "";
-  const proj = core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core))
-                    : pmProjects.find(p=>(p.customer||"").toLowerCase().trim()===(t.customer||"").toLowerCase().trim() && t.customer);
-  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
+  const proj = null;
+  const ord = null;
   const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
-  const imgs = proj ? pmImages.filter(i=>i.project_id===proj.id) : [];
+  const imgs = [];
   const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
   const dstr = new Date(t.install_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" >\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
     <div class="calmodal">
       <div class="calmhead">
         <div><div class="job" style="font-size:19px">${esc(t.order_number||"—")}</div><div class="cust" style="font-size:15px">${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""}</div></div>
-        <span style="display:flex;gap:8px;align-items:flex-start">${printGuideBtnHTML(t.order_number)}<button class="small" onclick="closeCalJob()">✕ Close</button></span>
+        <span style="display:flex;gap:8px;align-items:flex-start"><button class="small" onclick="closeCalJob()">✕ Close</button></span>
       </div>
       ${jobCoverImg(core, card?card.cover_url:"", "drawercover", "margin-top:8px")}
       <div style="margin:8px 0 2px"><b>${dstr}</b> <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
@@ -1863,15 +1672,15 @@ function openCalJob(idx){
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
-          ${guideActionHTML(t.order_number)}
-          ${stageActionHTML(t.order_number)}
-          ${refreshActionHTML(t.order_number)}
+          
+          
+          
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Scheduling →</button>`:""}
         ${card && card.agreed_date && normStatus(card.status)==="install-scheduled" ? `<button style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}
-        ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
+        
         ${isEditor()?`<button onclick="calJobReschedStart(${idx})">Reschedule</button>`:""}
       </div>
       <div id="calReschedZone" style="margin-top:10px"></div>
@@ -1892,13 +1701,13 @@ function openJobByOrder(orderNumber){
 }
 function openRowJob(r){
   const core = digitRuns(r.order_number)[0] || "";
-  const proj = core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null;
-  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
-  const imgs = proj ? pmImages.filter(i=>i.project_id===proj.id) : [];
+  const proj = null;
+  const ord = null;
+  const imgs = [];
   const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" >\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   const dstr = r.install_date ? new Date(r.install_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) : "";
@@ -1906,7 +1715,7 @@ function openRowJob(r){
     <div class="calmodal">
       <div class="calmhead">
         <div><div class="job" style="font-size:19px">${esc(r.order_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}${r.leg?` <span class="muted">(${esc(r.leg)})</span>`:""}</div></div>
-        <span style="display:flex;gap:8px;align-items:flex-start">${printGuideBtnHTML(r.order_number)}<button class="small" onclick="closeCalJob()">✕ Close</button></span>
+        <span style="display:flex;gap:8px;align-items:flex-start"><button class="small" onclick="closeCalJob()">✕ Close</button></span>
       </div>
       ${jobCoverImg(core, "", "drawercover", "margin-top:8px")}
       <div style="margin:8px 0 2px">${dstr?`<b>${dstr}</b> `:""}<span class="pill ${typeMeta(r.type_key||"install").pill}">${typeMeta(r.type_key||"install").label}</span>${r.status?` <span class="pill">${esc(r.status)}</span>`:""}${r.subcontracted?` <span class="pill cb">SUBCONTRACTED</span>`:""}${r.priority?` <span class="pill">Priority: ${esc(r.priority)}</span>`:""}</div>
@@ -1931,13 +1740,13 @@ function openRowJob(r){
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           ${ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:""}
           ${ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:""}
-          ${guideActionHTML(r.order_number)}
-          ${stageActionHTML(r.order_number)}
-          ${refreshActionHTML(r.order_number)}
+          
+          
+          
         </div></div>`:""}
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        ${proj?`<button onclick="closeCalJob();openProject('${proj.id}')">Open project file →</button>`:""}
+        
       </div>
     </div></div>`;
 }
@@ -2039,7 +1848,7 @@ function renderDrawer(){
     if(!pp && isJ && st!=="ready-for-install" && st!=="install-scheduled" && st!=="closed") inner += `<div class="muted">Waiting on Hannah to move this job to Ready for Install and propose a date.</div>`;
     if(!pp && isJ && st==="ready-for-install") inner += proposeForm("Propose an install date", "Propose date");
     if(st==="install-scheduled"){
-      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. A work order file is open in Project Management. This card archives itself the day after the scheduled date — or archive it now if the work finished early.</div>`;
+      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. This card archives itself the day after the scheduled date — or archive it now if the work finished early.</div>`;
       if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Done → Archive</button></div>`;
 
     }
@@ -2048,13 +1857,13 @@ function renderDrawer(){
     actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS — ${esc(actor.split(" ")[0].toUpperCase())}</h4>${inner}</div>`;
   }
   const core = digitRuns(r.job_number)[0] || "";
-  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
-  const proj = r.pm_project_id ? pmProjects.find(p=>p.id===r.pm_project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  const imgs = proj ? pmImages.filter(i=>i.project_id===proj.id) : [];
+  const ord = null;
+  const proj = null;
+  const imgs = [];
   const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
   const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" onclick="event.stopPropagation();setJobCover('${im.id}')">\u2605 Set as cover</button>`:""}</span>`;
+    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" >\u2605 Set as cover</button>`:""}</span>`;
     return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
   }).join("");
   let dateLine = "";
@@ -2064,7 +1873,7 @@ function renderDrawer(){
     <div class="calmodal">
       <div class="calmhead">
         <div><div class="job" style="font-size:19px">${esc(r.job_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}</div></div>
-        <span style="display:flex;gap:8px;align-items:flex-start">${printGuideBtnHTML(r.job_number)}${isH ? `<button class="small" onclick="toggleEdit()">✎ Edit</button>` : ""}<button class="small" onclick="closeDrawer()">✕ Close</button></span>
+        <span style="display:flex;gap:8px;align-items:flex-start">${isH ? `<button class="small" onclick="toggleEdit()">✎ Edit</button>` : ""}<button class="small" onclick="closeDrawer()">✕ Close</button></span>
       </div>
       <div style="margin:8px 0 2px"><span class="pill">${esc(statusLabel(st))}${r.archived?" — ARCHIVED":""}</span> <span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span>${r.heavy?` <span class="pill heavy">HEAVY LABOR</span>`:""}${r.site_env?` <span class="pill env">${esc(r.site_env.toUpperCase())}</span>`:""}${r.digging?` <span class="pill dig">DIGGING</span>`:""}</div>
       ${dateLine}
@@ -2092,10 +1901,10 @@ function renderDrawer(){
         ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
         ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
         ${r.agreed_date && normStatus(r.status)==="install-scheduled" ? `<button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button>` : ""}
-        ${proj?`<button class="small" onclick="closeDrawer();openProject('${proj.id}')">Open project file →</button>`:""}
-        ${guideActionHTML(r.job_number)}
-        ${stageActionHTML(r.job_number)}
-        ${refreshActionHTML(r.job_number)}
+        
+        
+        
+        
       </div>
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
       ${actions}
@@ -2109,7 +1918,7 @@ function renderDrawer(){
           ${e.body?`<div class="body">${esc(e.body)}</div>`:""}
         </div>`).join("")}
       </div>
-      ${isH && st==="install-scheduled" && r.agreed_date ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">RESCHEDULE</h4><div class="muted" style="margin-bottom:8px">Scheduled for <b>${fmtDate(r.agreed_date)}</b>. Pick a new date and the calendar and the work order file move together.</div><div id="drawerReschedZone"><button onclick="drawerReschedStart('${r.id}')">Reschedule</button></div></div>` : ""}
+      ${isH && st==="install-scheduled" && r.agreed_date ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">RESCHEDULE</h4><div class="muted" style="margin-bottom:8px">Scheduled for <b>${fmtDate(r.agreed_date)}</b>. Pick a new date and the calendar moves with it.</div><div id="drawerReschedZone"><button onclick="drawerReschedStart('${r.id}')">Reschedule</button></div></div>` : ""}
       ${isH ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:right"><button class="red small" onclick="deleteRequest()">✕ Delete</button></div>` : ""}
     </div></div>`;
 }
@@ -2145,7 +1954,7 @@ async function approve(){
   const ev = evBase("approved"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Approved as proposed.";
   await addEvent(ev, {status:"install-scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
   toast("Approved — date agreed");
-  await ensurePmProject(requests.find(x=>x.id===openId));
+  
 }
 async function denyProposal(){
   const lp = lastProposal(openId); if(!lp) return;
@@ -2160,7 +1969,7 @@ async function acceptCounter(){
   const ev = evBase("accepted"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Counter accepted.";
   await addEvent(ev, {status:"install-scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
   toast("Counter accepted — date agreed");
-  await ensurePmProject(requests.find(x=>x.id===openId));
+  
 }
 async function addNote(){
   const body = document.getElementById("aNote").value.trim();
@@ -2323,7 +2132,7 @@ async function setStatus(id, value){
   const ev = evBase("status"); ev.request_id = id;
   ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(value) + "." + (value==="closed" ? " Moved to the Archive." : "");
   await addEvent(ev, value==="closed" ? {status:"closed", archived:true} : {status:value});
-  if(value==="install-scheduled") await ensurePmProject(requests.find(x=>x.id===id));
+  await ensurePmProject(requests.find(x=>x.id===id));
   if(!drawerOpen) openId = prevOpen;
   toast("Status set to " + statusLabel(value));
 }
@@ -2401,32 +2210,13 @@ async function saveEdit(){
   editOpen = false;
   await addEvent(ev, patch);
   toast("Changes saved");
-  if(newStatus==="install-scheduled") await ensurePmProject(requests.find(x=>x.id===openId));
+  
 }
 
 /* ---------------- New request ---------------- */
 function openNew(){
   const sel = document.getElementById("nProjFile");
-  if(sel) sel.innerHTML = pmProjects.filter(p=>!p.archived).slice().sort((a,b)=>String(a.job_number||a.title||"").localeCompare(String(b.job_number||b.title||""))).map(p=>`<option value="${p.id}">${esc(p.job_number||"")} \u2014 ${esc(p.title||p.customer||"")}</option>`).join("");
   document.getElementById("newModal").classList.add("open");
-}
-async function createRequestFromProject(){
-  const pid = (document.getElementById("nProjFile")||{}).value;
-  if(!pid){ toast("Pick a project file first."); return; }
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  const existing = requests.find(r=>!r.archived && r.pm_project_id===pid);
-  if(existing){ closeNew(); openDrawer(existing.id); toast("That project file already has a request \u2014 opened it."); return; }
-  const info = pmSchedInfo(p);
-  const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
-    address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
-    crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-    corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
-    status: "new", agreed_date: null, agreed_crew: null, archived: false, pm_project_id: p.id, created_at: nowISO() };
-  const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Request generated from the project file.", date: null, crew: null, created_at: nowISO() };
-  await addRequest(r, ev);
-  closeNew();
-  openDrawer(r.id);
-  toast("Request created from the project file \u2014 set the date and crew on the card.");
 }
 
 function closeNew(){ document.getElementById("newModal").classList.remove("open"); }
@@ -2479,244 +2269,7 @@ async function coverRemove(){
   toast("Cover removed");
 }
 
-/* ---------------- Project Management ---------------- */
-const PM_STATUSES = [
-  {id:"new", label:"New"},
-  {id:"planning", label:"Planning"},
-  {id:"survey-pending", label:"Survey Pending"},
-  {id:"permitting", label:"Permitting"},
-  {id:"in-production", label:"In-Production"},
-  {id:"ready-for-install", label:"Ready for Install"},
-  {id:"install-scheduled", label:"Install Scheduled"},
-  {id:"install-in-progress", label:"Installation In Progress"},
-  {id:"subcontracted", label:"Subcontracted"},
-  {id:"on-hold", label:"On-Hold"},
-  {id:"needs-review", label:"Needs Review"},
-  {id:"recut-active", label:"Recut Active"},
-  {id:"completed", label:"Completed"},
-];
-const PM_STATUS_LABELS = {new:"New",planning:"Planning","survey-pending":"Survey Pending",permitting:"Permitting","in-production":"In-Production","ready-for-install":"Ready for Install","install-scheduled":"Install Scheduled","install-in-progress":"Installation In Progress",subcontracted:"Subcontracted","on-hold":"On-Hold","needs-review":"Needs Review","recut-active":"Recut Active",completed:"Completed",closed:"Closed & Archived"};
-function pmStatusLabel(id){ return PM_STATUS_LABELS[id] || id || "Planning"; }
-const PM_STATUS_ALIASES = {"in-review":"needs-review",active:"in-production",waiting:"on-hold",closed:"completed"};
-function pmNormStatus(s){ if(PM_STATUSES.some(x=>x.id===s)) return s; return PM_STATUS_ALIASES[s] || "planning"; }
-const TODO_LABELS = {todo:"To Do", doing:"Doing", done:"Done"};
-
-function landDefault(){
-  if(hashOpened || (location.hash||"").match(/job-\d{4,}/)) return;
-  showScreen("lobby");
-}
-function enterPm(){ if(!canRoom("pm")){ toast("Project Management is Hannah-only for now."); return; } navPush(); navSuppressOnce = true; showScreen("pm"); showPmView(pmView); }
-function backToPm(){ openProjectId = null; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("pm"); renderPm(); }
-function showPmView(v){
-  if(v==="planner") v = "hub";
-  navPush();
-  pmView = v;
-  document.getElementById("btnPmHub").classList.toggle("active", v==="hub");
-  document.getElementById("btnPmBoard").classList.toggle("active", v==="board");
-  document.getElementById("btnPmArchive").classList.toggle("active", v==="archive");
-  document.getElementById("btnPmGroups").classList.toggle("active", v==="groups");
-  document.getElementById("btnPmCustomers").classList.toggle("active", v==="customers");
-  document.getElementById("viewPmHub").classList.toggle("hidden", v!=="hub");
-  document.getElementById("viewPmBoard").classList.toggle("hidden", v!=="board");
-  document.getElementById("viewPmArchive").classList.toggle("hidden", v!=="archive");
-  document.getElementById("viewPmGroups").classList.toggle("hidden", v!=="groups");
-  document.getElementById("viewPmCustomers").classList.toggle("hidden", v!=="customers");
-  if(v!=="groups") openGroupId = null;
-  if(v!=="customers") openCustomer = "";
-  renderPm();
-}
-function pmCounts(pid){
-  const t = pmTodos.filter(x=>x.project_id===pid && !x.location_id);
-  return { open: t.filter(x=>x.status!=="done").length, total: t.length,
-           imgs: pmImages.filter(x=>x.project_id===pid).length,
-           notes: pmNotes.filter(x=>x.project_id===pid && !x.location_id).length,
-           locs: pmLocations.filter(x=>x.project_id===pid).length };
-}
-function renderPmBoard(){
-  const board = document.getElementById("pmBoard"); if(!board) return;
-  const act = pmProjects.filter(p=>!p.archived && pmSearchMatch(p));
-  if(pmViewStyle === "columns"){
-    board.className = "board pmboard";
-    board.innerHTML = PM_STATUSES.filter(s=>pmStatusFilter==="all" || s.id===pmStatusFilter).map(s=>{
-      const items = act.filter(p=>pmNormStatus(p.status)===s.id);
-      return `<div class="col"><h3>${s.label} <span class="count">${items.length}</span></h3>` +
-        (items.map(pmCardHTML).join("") || `<div class="empty">${pmSearch ? "No matches" : "No projects"}</div>`) + `</div>`;
-    }).join("");
-  } else {
-    const items = act.filter(p=>pmStatusFilter==="all" || pmNormStatus(p.status)===pmStatusFilter).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
-    board.className = "";
-    board.innerHTML = pmViewStyle === "grid"
-      ? `<div class="flatgrid">${items.length ? items.map(pmCardHTML).join("") : `<div class="empty">${pmSearch ? "No work orders match that number" : "Nothing here"}</div>`}</div>`
-      : `<div class="flatlist">${items.length ? items.map(pmRowHTML).join("") : `<div class="empty">${pmSearch ? "No work orders match that number" : "Nothing here"}</div>`}</div>`;
-  }
-}
-
-function renderPm(){
-  const board = document.getElementById("pmBoard"); if(!board) return;
-  const bar = document.getElementById("pmBoardBar");
-  if(bar && !bar.dataset.built){
-    bar.dataset.built = "1";
-    bar.innerHTML = `<div class="filterbar"><input type="text" placeholder="Search by order # (e.g. 95448)" value="${esc(pmSearch)}" oninput="setPmSearch(this.value)" style="min-width:230px;font-size:13px;padding:6px 9px"><span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">View <select onchange="setPmViewStyle(this.value)">${[["columns","Columns"],["grid","Grid"],["list","List"]].map(o=>`<option value="${o[0]}" ${pmViewStyle===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="muted" style="font-size:13px">Status <select onchange="setPmStatusFilter(this.value)"><option value="all" ${pmStatusFilter==="all"?"selected":""}>All statuses</option>${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmStatusFilter===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></label></span></div>`;
-  }
-  renderPmBoard();
-  const arch = pmProjects.filter(p=>p.archived && p.title!=="Client Hub" && p.title!=="Tracker Overrides").sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
-  document.getElementById("pmArchiveList").innerHTML = arch.length ? arch.map(p=>`
-    <div class="archrow">
-      <div class="grow"><span class="job">${esc(p.title||"Untitled project")}</span> — ${esc(p.customer||"")}
-      <div class="muted">${esc(p.job_number||"")} • ${pmStatusLabel(pmNormStatus(p.status))}</div></div>
-      <button class="small" onclick="openProject('${p.id}')">Open file</button>
-      ${isEditor() ? `<button class="small" onclick="pmUnarchive('${p.id}')">Back to board</button>` : ""}
-    </div>`).join("") : `<div class="empty">Nothing archived yet. Closed project files will live here.</div>`;
-  const nb = document.getElementById("btnNewProject");
-  if(nb) nb.style.display = isEditor() ? "" : "none";
-  renderPmGroups(); renderPmCustomers();
-  renderPmHub();
-}
-function pmRowHTML(p){
-  const c = pmCounts(p.id);
-  return `<div class="card pmrow" onclick="openProject('${p.id}')">
-    ${pmCoverHTML(p, "coverimg")}
-    <div class="pmrowmain">
-    <div class="job">${esc(p.title||"Untitled project")} <span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span></div>
-    <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
-    ${labelChipsHTML(p)}
-    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px">${pmCalBtnHTML(p)}</div>` : ""}
-    <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
-    ${projectActionHTML(p)}
-    </div>
-  </div>`;
-}
-function pmCardHTML(p){
-  const c = pmCounts(p.id);
-  return `<div class="card" onclick="openProject('${p.id}')">
-    ${pmCoverHTML(p, "coverimg")}
-    <div class="job">${esc(p.title||"Untitled project")}</div>
-    <div class="cust">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}</div>
-    ${labelChipsHTML(p)}
-    ${pmNormStatus(p.status)==="install-scheduled" ? `<div style="margin-top:6px">${pmCalBtnHTML(p)}</div>` : ""}
-    <div class="meta">${c.locs ? `<span class="pill">${c.locs} location${c.locs===1?"":"s"}</span> ` : ""}${c.total ? `<span class="pill">${c.open} open to-do${c.open===1?"":"s"}</span> ` : ""}${c.imgs ? `<span class="pill">${c.imgs} file${c.imgs===1?"":"s"}</span> ` : ""}${c.notes ? `<span class="pill">${c.notes} note${c.notes===1?"":"s"}</span>` : ""}</div>
-    ${isEditor() && !p.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="pmSetStatus('${p.id}', this.value)">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select>` : ""}
-    ${p.job_number ? `<div style="margin-top:6px">${refreshActionHTML(p.job_number)}</div>` : ""}
-    ${projectActionHTML(p)}
-  </div>`;
-}
-async function pmAfter(){
-  if(SHARED){ await loadData(); return; }
-  saveLocal(); renderPm(); if(openProjectId) renderProject();
-}
-async function pmPatch(id, patch){
-  patch.updated_at = nowISO();
-  if(!SHARED){ const p = pmProjects.find(x=>x.id===id); if(p) Object.assign(p, patch); await pmAfter(); return; }
-  const { error } = await sb.from("pm_projects").update(patch).eq("id", id);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmSetStatus(id, value){
-  if(!isEditor()) return;
-  if(value==="closed") await pmPatch(id, {status:"closed", archived:true});
-  else await pmPatch(id, {status:value});
-  toast("Status: " + pmStatusLabel(value));
-}
-async function pmUnarchive(id){ if(!isEditor()) return; await pmPatch(id, {archived:false, status:"planning"}); }
-
-function openNewProject(gid){
-  njGroupId = gid || "";
-  njChoose("");
-  const ctx = document.getElementById("njContext");
-  if(ctx){ const g = njGroupId ? groupById(njGroupId) : null; ctx.textContent = g ? ("Adding to Project: " + (g.name || "")) : ""; ctx.style.display = g ? "" : "none"; }
-  document.getElementById("pmModal").classList.add("open");
-}
-function closeNewProject(){ njGroupId = ""; document.getElementById("pmModal").classList.remove("open"); }
-async function pmCreateProject(){
-  if(!isEditor()) return;
-  const title = document.getElementById("pTitle").value.trim();
-  if(!title){ toast("Give the work order a title"); return; }
-  const fileList = Array.from((document.getElementById("pFiles")||{}).files||[]);
-  const cc = document.getElementById("pCc").value.trim();
-  const prodDue = document.getElementById("pProdDue").value || "";
-  const instDue = document.getElementById("pInstDue").value || "";
-  const row = { id: uid(), title, customer: "", job_number: "", address: "",
-    companycam_url: cc, status: "new", archived: false, created_at: nowISO(), updated_at: nowISO() };
-  if(njGroupId) row.group_id = njGroupId;
-  if(!SHARED){ pmProjects.push(row); }
-  else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
-  if(prodDue){
-    const orow = { id: uid(), location_id: null, project_id: row.id, order_number: "", title: "",
-      cb_status: "", tracker_status: "", due_date: prodDue, total: null, balance: null,
-      companycam_url: cc, jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
-      created_at: nowISO(), updated_at: nowISO() };
-    if(!SHARED){ pmOrders.push(orow); }
-    else { const { error: oe } = await sb.from("pm_orders").insert(orow); if(oe) toast("Work order created, but the product due date failed: " + oe.message); else pmOrders.push(orow); }
-  }
-  if(instDue){
-    const r = { id: uid(), job_number: "", type: "Install", customer: "", address: "", scope: title, hours: null, due_date: prodDue || null,
-      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-      corebridge_url: null, companycam_url: cc || null, contact_name: "", contact_phone: "", contact_email: "",
-      status: "install-scheduled", agreed_date: instDue, agreed_crew: "", archived: false,
-      pm_project_id: row.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
-    await addRequest(r, ev);
-  }
-  ["pTitle","pCc","pProdDue","pInstDue","pFiles"].forEach(i=>{ const el = document.getElementById(i); if(el) el.value=""; });
-  closeNewProject(); await pmAfter(); if(fileList.length){ await pmUploadFilesTo(row.id, fileList); } openProject(row.id);
-}
-function njChoose(mode){
-  document.getElementById("njStep1").classList.toggle("hidden", !!mode);
-  document.getElementById("njManual").classList.toggle("hidden", mode!=="manual");
-  document.getElementById("njAgent").classList.toggle("hidden", mode!=="agent");
-}
-async function pmUploadFilesTo(pid, files){
-  if(!files || !files.length) return;
-  if(!SHARED){
-    for(const f of files){
-      const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
-      pmImages.push({ id: uid(), project_id: pid, url, path: "", name: f.name, created_by: actor, created_at: nowISO() });
-    }
-    await pmAfter(); return;
-  }
-  for(const f of files){
-    const path = pid + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-    const { error } = await sb.storage.from("pm-images").upload(path, f);
-    if(error){ toast("Upload failed: " + error.message); continue; }
-    const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
-    const { error: e2 } = await sb.from("pm_images").insert({ id: uid(), project_id: pid, url, path, name: f.name, created_by: actor, created_at: nowISO() });
-    if(e2) toast("Save failed: " + e2.message);
-  }
-  await pmAfter();
-}
-async function pmCreateProjectAgent(){
-  if(!isEditor()) return;
-  const kind = document.getElementById("aKind").value;
-  const customer = document.getElementById("aCustomer").value.trim();
-  const desc = document.getElementById("aDesc").value.trim();
-  if(!customer){ toast("Give the customer - Vexus needs to know whose job this is."); return; }
-  if(!desc){ toast("Give a brief description - that is what Vexus writes the SOW from."); return; }
-  const kindLabel = { recut: "Recut", removal: "Removal", survey: "Survey", other: "Additional work order" }[kind] || "Additional work order";
-  const title = document.getElementById("aTitle").value.trim() || (customer + " - " + kindLabel);
-  const contact = document.getElementById("aContact").value.trim();
-  const related = document.getElementById("aRelated").value.trim();
-  const status = kind === "recut" ? "recut-active" : (kind === "survey" ? "survey-pending" : "new");
-  const row = { id: uid(), title, customer, job_number: related, address: document.getElementById("aAddress").value.trim(),
-    contact_name: contact, status, archived: false, created_at: nowISO(), updated_at: nowISO() };
-  if(njGroupId) row.group_id = njGroupId;
-  if(kind === "recut"){ const lb = appLabels.find(l=>l.name==="Recut"); if(lb) row.labels = lb.id; }
-  if(!SHARED){ pmProjects.push(row); }
-  else { const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
-  const note = { id: uid(), project_id: row.id, actor, body: "SOW requested (" + kindLabel + ")" + (related ? " - related order " + related : "") + ":\n" + desc, created_at: nowISO() };
-  if(!SHARED){ pmNotes.push(note); }
-  else { const { error: ne } = await sb.from("pm_notes").insert(note); if(ne) toast("Note failed: " + ne.message); }
-  if(SHARED){
-    const { error: se } = await sb.from("sow_requests").insert({ id: uid(), project_id: row.id, kind, description: desc, requested_by: actor, status: "queued", created_at: nowISO() });
-    if(se) toast("Work order created, but the SOW request failed: " + se.message);
-  }
-  ["aCustomer","aTitle","aAddress","aContact","aRelated","aDesc"].forEach(i=>document.getElementById(i).value="");
-  closeNewProject(); await pmAfter(); openProject(row.id);
-  toast("Work order created - Vexus is writing the SOW from your description");
-}
-
-
-
-/* ---------------- PM Hub ---------------- */
+/* Project Management room removed Dec 16, 2026 (Hannah: scrap entirely). */
 function fileKind(name, url){
   const s = ((name||"") + " " + (url||"")).toLowerCase();
   if(/\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?|#|$)/.test(s)) return "image";
@@ -2727,1686 +2280,20 @@ function fileExt(name, url){
   const m = ((name||"") || (url||"")).match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i);
   return m ? m[1].toUpperCase() : "FILE";
 }
-function jobProj(core){
-  if(!core) return null;
-  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
-  if(ord){ const p = pmProjects.find(x=>x.id===ord.project_id); if(p) return p; }
-  return pmProjects.find(p=>digitRuns(p.job_number).includes(core)) || null;
-}
-function jobCover(core, own){
-  if(own) return own;
-  const p = jobProj(core);
-  if(!p) return BLANK_COVER;
-  if(p.cover_url && fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image") return p.cover_url;
-  const im = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
-  return im ? im.url : BLANK_COVER;
-}
+function jobCover(core, own){ return own || BLANK_COVER; }
 function jobCoverImg(core, own, cls, style){
   const u = jobCover(core, own);
   return u ? `<img class="${cls||"coverimg"}" src="${esc(u)}" alt=""${style?` style="${style}"`:""}>` : "";
 }
-async function setJobCover(imageId){
-  const im = pmImages.find(i=>i.id===imageId);
-  if(!im) return;
-  const proj = pmProjects.find(p=>p.id===im.project_id);
-  if(!proj){ toast("That photo is not on a work order page."); return; }
-  proj.cover_url = im.url; proj.cover_path = "";
-  if(SHARED){ try{ await pmPatch(proj.id, {cover_url: im.url, cover_path: ""}); }catch(e){} }
-  const ord = pmOrders.find(o=>o.project_id===proj.id);
-  const core = digitRuns(proj.job_number)[0] || (ord ? digitRuns(ord.order_number)[0] : "") || "";
-  const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
-  if(card){ card.cover_url = im.url; card.cover_path = ""; if(SHARED){ try{ await patchRequest(card.id, {cover_url: im.url, cover_path: ""}); }catch(e){} } }
-  toast("Cover photo updated \u2713");
-  renderBoard(); renderTracker(); renderPm();
-  if(typeof openProjectId!=="undefined" && openProjectId) renderProject();
-}
-function pmCoverHTML(p, cls){
-  if(!p.cover_url){
-    const fim = pmImages.find(i=>i.project_id===p.id && fileKind(i.name, i.url)==="image");
-    return fim ? `<img class="${cls}" src="${esc(fim.url)}" alt="">` : `<img class="${cls}" src="${BLANK_COVER}" alt="">`;
-  }
-  const nm = (p.cover_path||"").split("/").pop() || "Cover file";
-  if(fileKind(nm, p.cover_url)==="image") return `<img class="${cls}" src="${esc(p.cover_url)}" alt="">`;
-  const wrap = cls==="projcover" ? "projcoverfile" : "coverfile";
-  return `<a class="${wrap}" href="${esc(p.cover_url)}" target="_blank" rel="noopener"><span class="ext">${fileExt(nm, p.cover_url)}</span><span class="fn">${esc(nm)}</span></a>`;
-}
-function pmFileHTML(im, ed){
-  const kind = fileKind(im.name, im.url);
-  const inner = kind==="image"
-    ? `<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||"project file")}"></a>`
-    : `<a class="filebox" href="${esc(im.url)}" target="_blank" rel="noopener"><span class="ext">${fileExt(im.name, im.url)}</span><span class="fn">${esc(im.name||"Open file")}</span></a>`;
-  const btns = ed ? `${kind==="image" ? `<button class="small" onclick="setJobCover('${im.id}')">\u2605 Cover</button>` : ""}<button class="small" style="color:#B3261E" onclick="pmDeleteImage('${im.id}')">Remove</button>` : "";
-  const cap = kind==="image" ? `<figcaption class="muted"><span title="${esc(im.name||"")}">${esc(im.name||"")}</span>${btns}</figcaption>` : (btns ? `<figcaption class="muted"><span></span>${btns}</figcaption>` : "");
-  return `<figure>${inner}${cap}</figure>`;
-}
-function pmOrderCardHTML(o){
-  return `<div class="loccard" onclick="openOrder('${o.id}')">
-      ${isEditor() ? `<button class="small" style="color:#B3261E;float:right" onclick="event.stopPropagation();pmDeleteOrderById('${o.id}')" title="Delete this order page">✕</button>` : ""}
-      <div class="lname">${esc(o.order_number||"Order")}</div>
-      ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
-      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}${o.jobfiles_url ? `<span class="pill">WO + proofs ✓</span>` : `<span class="pill">WO pending</span>`}</div>
-      <div style="margin-top:6px">${refreshActionHTML(o.order_number)}</div>
-    </div>`;
-}
 function scrubMoney(s){ return String(s||"").replace(/\$\s?[\d,]+(\.\d{1,2})?/g, "").replace(/\s{2,}/g, " ").trim(); }
-function openStatList(kind, arg){
-  const m = document.getElementById("calModal"); if(!m) return;
-  const projName = id => { const p = pmProjects.find(x=>x.id===id); return p ? (p.title||p.customer||"Project") : "Project"; };
-  let title = "", list = [], rowFn = null, emptyMsg = "Nothing here yet.";
-  if(kind==="projects"){
-    title = "Projects";
-    list = pmGroups;
-    rowFn = g => { const n = pmProjects.filter(p=>p.group_id===g.id && !p.archived).length; return `<div class="duerow" onclick="closeCalJob();openGroupPage('${g.id}')"><span><b>${esc(g.name||"Project")}</b>${g.customer ? " — " + esc(g.customer) : ""}</span><span class="pill">${n} work order${n===1?"":"s"}</span></div>`; };
-    emptyMsg = "No projects yet.";
-  } else if(kind==="installs"){
-    title = "Work orders tracked";
-    list = pmProjects.filter(p=>!p.archived);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span><span style="display:flex;gap:8px;align-items:center"><span class="pill">${esc(pmStatusLabel(pmNormStatus(p.status)))}</span>${pmNormStatus(p.status)==="install-scheduled" ? pmCalBtnHTML(p) : ""}</span></div>`;
-    emptyMsg = "No work orders yet.";
-  } else if(kind==="todos"){
-    title = "Open to-dos";
-    list = pmTodos.filter(t=>t.status!=="done");
-    rowFn = t => `<div class="duerow"><span style="display:flex;gap:8px;align-items:center;min-width:0">${isEditor() ? `<input type="checkbox" onchange="pmHubTodoToggle('${t.id}', this.checked)" style="width:16px;height:16px;flex:none">` : ""}<span onclick="closeCalJob();openProject('${t.project_id}')" style="cursor:pointer">${esc(t.text||"To-do")} <span class="muted">— ${esc(projName(t.project_id))}</span></span></span></div>`;
-    emptyMsg = "No open to-dos.";
-  } else if(kind==="files"){
-    title = "Files & photos";
-    list = pmImages;
-    rowFn = im => `<div class="duerow" onclick="closeCalJob();openProject('${im.project_id}')"><span>${esc(im.name||"File")} <span class="muted">\u2014 ${esc(projName(im.project_id))}</span></span></div>`;
-    emptyMsg = "No files yet.";
-  } else if(kind==="status"){
-    const st = PM_STATUSES.concat([{id:"closed", label:"Closed & Archived"}]).find(s=>s.id===arg);
-    title = (st ? st.label : "Work orders") + " — work orders";
-    list = arg==="closed" ? pmProjects.filter(p=>p.archived) : pmProjects.filter(p=>!p.archived && pmNormStatus(p.status)===arg);
-    rowFn = p => `<div class="duerow" onclick="closeCalJob();openProject('${p.id}')"><span><b>${esc(p.title||p.customer||"Work order")}</b>${p.job_number ? " — " + esc(p.job_number) : ""}</span>${arg==="install-scheduled" ? pmCalBtnHTML(p) : ""}</div>`;
-    emptyMsg = "No work orders in this status.";
-  }
-  const shown = list.slice(0, 300);
-  const rows = shown.length ? shown.map(rowFn).join("") : `<div class="muted">${emptyMsg}</div>`;
-  const more = list.length > shown.length ? `<div class="muted" style="margin-top:8px">Showing the first ${shown.length} of ${list.length}.</div>` : "";
-  m.innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeCalJob()">
-    <div class="calmodal">
-      <div class="calmhead">
-        <div><div class="job" style="font-size:18px">${esc(title)}</div><div class="cust">${list.length} total</div></div>
-        <button class="small" onclick="closeCalJob()">\u2715 Close</button>
-      </div>
-      <div style="margin-top:8px;max-height:65vh;overflow:auto">${rows}${more}</div>
-    </div>
-  </div>`;
-}
-
-
-async function pmHubTodoToggle(id, checked){
-  const t = pmTodos.find(x=>x.id===id); if(!t) return;
-  t.status = checked ? "done" : "open";
-  if(SHARED){ const { error } = await sb.from("pm_todos").update({ status: t.status }).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
-  openStatList("todos");
-  renderPmHub();
-}
-
-/* ---------------- Date helper ---------------- */
-function plannerTodayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
-
-/* ---------------- Projects (groups) & Customer Files ---------------- */
-function groupById(id){ return pmGroups.find(g=>g.id===id) || null; }
-function groupMembers(gid){ return pmProjects.filter(p=>p.group_id===gid && !p.archived); }
-function openGroupPage(id){ navPush(); navSuppressOnce = true; openGroupId = id; showPmView("groups"); }
-function closeGroupPage(){ openGroupId = null; renderPm(); }
-function openCustomerPage(name){ navPush(); navSuppressOnce = true; openCustomer = name; showPmView("customers"); }
-function closeCustomerPage(){ openCustomer = ""; renderPm(); }
-function custKey(s){ return (s||"").trim(); }
-function pmOrderRowHTML(o){
-  const owner = pmProjects.find(p=>p.id===o.project_id);
-  return `<div class="duerow" onclick="openOrder('${o.id}')"><span><b>${esc(o.order_number||"Order")}</b>${o.title ? " — " + esc(o.title) : ""}${owner ? ` <span class="muted">(${esc(owner.title||owner.customer||"")})</span>` : ""}</span><span>${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span>` : ""}</span></div>`;
-}
-function renderPmGroups(){
-  const el = document.getElementById("pmGroups"); if(!el) return;
-  if(openGroupId){ renderGroupPage(el); return; }
-  const ed = isEditor();
-  const cards = pmGroups.map(g=>{
-    const mem = groupMembers(g.id);
-    const memIds = mem.map(p=>p.id);
-    const ords = pmOrders.filter(o=>memIds.includes(o.project_id));
-    const locCount = pmLocations.filter(l=>memIds.includes(l.project_id)).length;
-    return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer">
-      <div class="job">${esc(g.name)}</div>
-      <div class="cust">${esc(g.customer||"")}</div>
-      <div class="meta">${mem.length ? `<span class="pill">${mem.length} work order${mem.length===1?"":"s"}</span> ` : ""}${locCount ? `<span class="pill">${locCount} location${locCount===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
-      ${g.note ? `<div class="muted" style="margin-top:6px">${esc(g.note)}</div>` : ""}
-    </div>`;
-  }).join("");
-  const ungrouped = pmProjects.filter(p=>!p.archived && !groupById(p.group_id||""));
-  const custOpts = [...new Set(pmProjects.map(p=>p.customer||"").filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
-  el.innerHTML = `
-    <p class="muted" style="margin-top:0">A Project groups the work orders and locations that belong to one bigger effort — a rebrand, a multi-site rollout. Start a Project from any single order with the Convert to Project button on its card or work order page, then add more work orders from the Project page or the work order itself.</p>
-    ${pmGroups.length ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No Projects yet.</div>`}
-    ${ed ? `<div class="psec" style="margin-top:16px"><h3>NEW PROJECT</h3><div class="row"><input type="text" id="pgName" placeholder="Project name (e.g. Piedmont Medical — 2026 Rebranding)" style="flex:1;min-width:260px"><input type="text" id="pgCustomer" placeholder="Customer" list="pgCustList" style="max-width:260px"><datalist id="pgCustList">${custOpts}</datalist><button class="primary" onclick="pmCreateGroup()">Create Project</button></div></div>` : ""}
-    ${ungrouped.length ? `<div class="muted" style="margin-top:14px">${ungrouped.length} work order${ungrouped.length===1?" is":"s are"} not in a Project yet.</div>` : ""}`;
-}
-function renderGroupPage(el){
-  const g = groupById(openGroupId);
-  if(!g){ openGroupId = null; renderPmGroups(); return; }
-  const ed = isEditor();
-  const mem = groupMembers(g.id);
-  const memIds = mem.map(p=>p.id);
-  const jnTokens = p => (p.job_number||"").split("·").map(x=>x.trim()).filter(Boolean);
-  const isLineInstall = p => { const m = /^(.*)-\d{2}$/.exec((p.job_number||"").trim()); return !!m && mem.some(q=>q.id!==p.id && jnTokens(q).includes(m[1])); };
-  const topMem = mem.filter(p=>!isLineInstall(p));
-  const locs = pmLocations.filter(l=>memIds.includes(l.project_id));
-  const ords = pmOrders.filter(o=>memIds.includes(o.project_id));
-  const locBlock = locs.map(l=>{
-    const lo = ords.filter(o=>o.location_id===l.id);
-    return `<div class="loccard"><div class="lname">${esc(l.name||"Location")}</div>${l.address ? `<div class="muted">${esc(l.address)}</div>` : ""}<div class="meta" style="margin-top:6px"><span class="pill">${pmStatusLabel(pmNormStatus(l.status))}</span></div>${lo.length ? `<div style="margin-top:8px">${lo.map(pmOrderRowHTML).join("")}</div>` : `<div class="muted" style="margin-top:6px">No orders at this location.</div>`}</div>`;
-  }).join("");
-  const loose = ords.filter(o=>!o.location_id);
-  const candidates = pmProjects.filter(p=>!p.archived && p.group_id!==g.id);
-  el.innerHTML = `
-    <button class="small" onclick="closeGroupPage()">← All Projects</button>
-    <div class="psec" style="margin-top:12px">
-      <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(g.name)}</h2>
-      ${g.customer ? `<div class="muted" style="margin-top:4px">Customer: <a href="#" onclick="openCustomerPage('${esc(g.customer).replace(/'/g,"\\'")}');return false">${esc(g.customer)}</a></div>` : ""}
-      ${g.note ? `<div style="margin-top:8px;white-space:pre-wrap">${esc(g.note)}</div>` : ""}
-      <div class="calkv" style="margin-top:12px">
-        <div><div class="k">WORK ORDERS</div><div class="v">${mem.length}</div></div>
-        <div><div class="k">LOCATIONS</div><div class="v">${locs.length}</div></div>
-        <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
-        <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>memIds.includes(t.project_id) && t.status!=="done").length}</div></div>
-      </div>
-      ${ed ? `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div class="formgrid">
-        <div><label>Project name</label><input type="text" id="pgEditName" value="${esc(g.name)}"></div>
-        <div><label>Customer</label><input type="text" id="pgEditCustomer" value="${esc(g.customer||"")}"></div>
-        <div><label>Note</label><input type="text" id="pgEditNote" value="${esc(g.note||"")}"></div>
-      </div><div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveGroup('${g.id}')">Save Project</button><button style="color:#B3261E" onclick="pmDeleteGroup('${g.id}')">Delete Project</button></div></div>` : ""}
-    </div>
-    <div class="psec"><h3>WORK ORDERS</h3>
-      ${topMem.length ? `<div class="flatlist">${topMem.map(pmRowHTML).join("")}</div>` : `<div class="muted">No work orders in this Project yet.</div>`}
-      ${ed ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="openNewProject('${g.id}')">+ Add new work order</button><span class="muted">Creates a new work order already filed in this Project.</span></div>` : ""}
-      ${ed && candidates.length ? `<div class="row" style="margin-top:12px"><select id="pgAddMember" style="max-width:360px">${candidates.map(p=>`<option value="${p.id}">${esc(p.title||p.job_number||"Work order")} — ${esc(p.customer||"")}</option>`).join("")}</select><button class="primary" onclick="pmGroupAddMember('${g.id}')">Add work order</button></div>` : ""}
-    </div>
-    ${locs.length ? `<div class="psec"><h3>LOCATIONS</h3><div class="locgrid">${locBlock}</div></div>` : ""}
-    ${loose.length ? `<div class="psec"><h3>ORDERS NOT TIED TO A LOCATION</h3>${loose.map(pmOrderRowHTML).join("")}</div>` : ""}`;
-}
-async function pmCreateGroup(){
-  if(!isEditor()) return;
-  const name = document.getElementById("pgName").value.trim();
-  const customer = document.getElementById("pgCustomer").value.trim();
-  if(!name){ toast("Give the Project a name first."); return; }
-  const row = { id: uid(), name, customer, note: "", sort: pmGroups.length + 1, created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_groups").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
-  pmGroups.push(row);
-  toast("Project created");
-  openGroupPage(row.id);
-}
-async function pmSaveGroup(id){
-  if(!isEditor()) return;
-  const patch = { name: document.getElementById("pgEditName").value.trim(), customer: document.getElementById("pgEditCustomer").value.trim(), note: document.getElementById("pgEditNote").value.trim(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_groups").update(patch).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
-  const g = groupById(id); if(g) Object.assign(g, patch);
-  toast("Project saved"); renderPm();
-}
-async function pmDeleteGroup(id){
-  if(!isEditor()) return;
-  const g = groupById(id); if(!g) return;
-  if(!confirm("Delete the Project \"" + g.name + "\"?\n\nIts work orders are NOT deleted — they just leave the Project.")) return;
-  for(const p of groupMembers(id)) await pmPatch(p.id, { group_id: null });
-  if(SHARED){ const { error } = await sb.from("pm_groups").delete().eq("id", id); if(error){ toast("Delete failed: " + error.message); return; } }
-  pmGroups = pmGroups.filter(x=>x.id!==id);
-  openGroupId = null; toast("Project deleted"); renderPm();
-}
-async function pmGroupAddMember(gid){
-  if(!isEditor()) return;
-  const sel = document.getElementById("pgAddMember"); if(!sel || !sel.value) return;
-  await pmPatch(sel.value, { group_id: gid });
-  toast("Work order added to the Project");
-  renderPm();
-}
-function projectActionHTML(p){
-  if(!isEditor() || p.archived) return "";
-  const g = groupById(p.group_id||"");
-  if(g) return `<div style="margin-top:6px" onclick="event.stopPropagation()"><span class="muted">Project:</span> <a href="#" onclick="openGroupPage('${g.id}');return false">${esc(g.name)}</a></div>`;
-  return `<div style="margin-top:6px" onclick="event.stopPropagation()"><button class="small" onclick="pmConvertToProject('${p.id}')">Convert to Project</button></div>`;
-}
-function projectPanelHTML(p){
-  const g = groupById(p.group_id||"");
-  if(g){
-    return `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Project</label><a href="#" onclick="openGroupPage('${g.id}');return false">${esc(g.name)}</a><button class="small" onclick="pmRemoveFromProject('${p.id}')">Remove from Project</button></div>`;
-  }
-  const opts = pmGroups.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
-  return `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Project</label><button class="primary" onclick="pmConvertToProject('${p.id}')">Convert to Project</button>${pmGroups.length ? `<span class="muted">or add to an existing Project:</span><select id="pfGroupPick" style="max-width:300px">${opts}</select><button class="small" onclick="pmAddToProject('${p.id}')">Add</button>` : ""}</div>`;
-}
-async function pmConvertToProject(pid){
-  if(!isEditor()) return;
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  if(groupById(p.group_id||"")){ toast("This order is already in a Project."); return; }
-  const base = (p.title || p.customer || "Project").trim();
-  const name = p.job_number && base.indexOf(p.job_number) < 0 ? base + " (" + p.job_number + ")" : base;
-  const row = { id: uid(), name, customer: p.customer || "", note: "", sort: pmGroups.length + 1, created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_groups").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
-  pmGroups.push(row);
-  await pmPatch(pid, { group_id: row.id });
-  toast("Project created - this order is its first work order");
-  openGroupPage(row.id);
-}
-async function pmAddToProject(pid){
-  if(!isEditor()) return;
-  const sel = document.getElementById("pfGroupPick"); if(!sel || !sel.value) return;
-  await pmPatch(pid, { group_id: sel.value });
-  toast("Added to the Project");
-  renderProject();
-}
-async function pmRemoveFromProject(pid){
-  if(!isEditor()) return;
-  await pmPatch(pid, { group_id: null });
-  toast("Removed from the Project");
-  renderProject();
-}
-function customerDbFor(name){ return customerDbs.find(d=>custKey(d.customer)===custKey(name)) || null; }
-async function pmCreateCustomerDb(customer){
-  if(!isEditor()) return;
-  const c = custKey(customer); if(!c) return;
-  if(customerDbFor(c)){ toast("This customer already has a database."); return; }
-  const row = { id: uid(), customer: c, created_by: actor, created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("customer_databases").insert(row); if(error){ toast("Create failed: " + error.message); return; } }
-  customerDbs.push(row);
-  toast("Database created for " + c);
-  renderPm();
-}
-function pmCreateCustomerDbIdx(i){ const c = customerNames()[i]; if(c) pmCreateCustomerDb(c); }
-function customerDbHTML(c, ci){
-  const d = customerDbFor(c);
-  if(d) return `<span class="pill">Database &#10003;</span>`;
-  if(!isEditor()) return "";
-  return `<button class="small" onclick="event.stopPropagation();pmCreateCustomerDbIdx(${ci})">Create Database</button>`;
-}
-function customerDbPageHTML(c){
-  const d = customerDbFor(c);
-  if(d) return `<span class="pill">Database &#10003;</span> <span class="muted">Created ${fmtDate(String(d.created_at||"").slice(0,10))} - the Client Hub is live on this page: contacts, campus maps &amp; directories, brand standards, orders and photos.</span>`;
-  if(!isEditor()) return "";
-  return `<button class="primary" onclick="pmCreateCustomerDb(openCustomer)">Create Database</button> <span class="muted">Starts a database for this customer - we'll build out that section next.</span>`;
-}
-
-/* ---------------- Client Hub ---------------- */
-let hubUI = {};
-function hubSt(){ const k = openCustomer || ""; if(!hubUI[k]) hubUI[k] = { orders: true, photos: false }; return hubUI[k]; }
-function hubToggle(which){ const s = hubSt(); s[which] = !s[which]; renderPm(); }
-function hubProjectFor(c){ return pmProjects.find(p=>p.archived && p.title==="Client Hub" && custKey(p.customer)===custKey(c)) || null; }
-function hubDefault(){ return { contacts: [], campuses: [], resources: [], brandNotes: "" }; }
-function hubNoteFor(pid){ return pmNotes.find(n=>n.project_id===pid && String(n.body||"").indexOf("HUBDATA:")===0) || null; }
-function hubData(){ const hp = hubProjectFor(openCustomer); if(!hp) return hubDefault(); const n = hubNoteFor(hp.id); if(!n) return hubDefault(); try{ return Object.assign(hubDefault(), JSON.parse(n.body.slice(8))); }catch(e){ return hubDefault(); } }
-async function hubEnsure(){
-  let hp = hubProjectFor(openCustomer);
-  if(hp) return hp;
-  const row = { id: uid(), title: "Client Hub", customer: custKey(openCustomer), job_number: "", address: "", status: "new", archived: true, cover_url: "", cover_path: "", companycam_url: "", corebridge_url: "", sow_text: "", labels: "", contact_name: null, contact_phone: null, contact_email: null, salesperson: null, group_id: null, created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_projects").insert(row); if(error){ toast("Hub create failed: " + error.message); return null; } }
-  pmProjects.push(row);
-  return row;
-}
-async function hubSaveData(data){
-  const hp = await hubEnsure(); if(!hp) return;
-  const body = "HUBDATA:" + JSON.stringify(data);
-  const n = hubNoteFor(hp.id);
-  if(n){
-    if(SHARED){ const { error } = await sb.from("pm_notes").update({ body }).eq("id", n.id); if(error){ toast("Save failed: " + error.message); return; } }
-    n.body = body;
-  } else {
-    const row = { id: uid(), project_id: hp.id, actor, body, location_id: null, created_at: nowISO() };
-    if(SHARED){ const { error } = await sb.from("pm_notes").insert(row); if(error){ toast("Save failed: " + error.message); return; } }
-    pmNotes.push(row);
-  }
-  renderPm();
-}
-function hubVal(id){ const e = document.getElementById(id); return e ? e.value.trim() : ""; }
-async function hubUploadImgFile(f){
-  const hp = await hubEnsure(); if(!hp) return null;
-  if(!SHARED){ const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); }); return { url, path: "" }; }
-  const path = hp.id + "/maps/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-  const { error } = await sb.storage.from("pm-images").upload(path, f);
-  if(error){ toast("Upload failed: " + error.message); return null; }
-  return { url: sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl, path };
-}
-function hubZoom(url){ const lb = document.getElementById("hubLightbox"); if(!lb) return; document.getElementById("hubLightboxImg").src = url; lb.style.display = "flex"; }
-function hubZoomClose(){ const lb = document.getElementById("hubLightbox"); if(lb) lb.style.display = "none"; }
-async function hubAddContact(){
-  const name = hubVal("hcName"); if(!name){ toast("Give the contact a name first."); return; }
-  const d = hubData(); d.contacts.push({ name, role: hubVal("hcRole"), phone: hubVal("hcPhone"), email: hubVal("hcEmail"), note: hubVal("hcNote") });
-  await hubSaveData(d);
-}
-async function hubDelContact(i){ const d = hubData(); d.contacts.splice(i,1); await hubSaveData(d); }
-async function hubAddCampus(){
-  const name = hubVal("hcampName"); if(!name){ toast("Give the campus / location a name first."); return; }
-  const entry = { name, address: hubVal("hcampAddr"), url: hubVal("hcampUrl"), note: hubVal("hcampNote"), img: "", imgPath: "" };
-  const fi = document.getElementById("hcampImg");
-  const f = fi && fi.files && fi.files[0];
-  if(f){ const up = await hubUploadImgFile(f); if(up){ entry.img = up.url; entry.imgPath = up.path; } }
-  const d = hubData(); d.campuses.push(entry);
-  await hubSaveData(d);
-}
-async function hubDelCampus(i){
-  const d = hubData(); const x = d.campuses[i];
-  if(x && x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
-  d.campuses.splice(i,1); await hubSaveData(d);
-}
-async function hubCampusImg(inp, i){
-  const f = inp.files && inp.files[0]; if(!f) return;
-  const d = hubData(); const x = d.campuses[i]; if(!x) return;
-  const up = await hubUploadImgFile(f); if(!up) return;
-  if(x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
-  x.img = up.url; x.imgPath = up.path;
-  await hubSaveData(d);
-}
-async function hubCampusImgDel(i){
-  const d = hubData(); const x = d.campuses[i]; if(!x) return;
-  if(x.imgPath && SHARED){ try{ await sb.storage.from("pm-images").remove([x.imgPath]); }catch(e){} }
-  x.img = ""; x.imgPath = ""; await hubSaveData(d);
-}
-async function hubAddResource(){
-  const title = hubVal("hresTitle"); if(!title){ toast("Give the resource a title first."); return; }
-  const d = hubData(); d.resources.push({ title, url: hubVal("hresUrl"), note: hubVal("hresNote") });
-  await hubSaveData(d);
-}
-async function hubDelResource(i){ const d = hubData(); d.resources.splice(i,1); await hubSaveData(d); }
-async function hubSaveBrand(){ const d = hubData(); d.brandNotes = hubVal("hubBrandNotes"); await hubSaveData(d); }
-function hubContactHTML(x, i, ed){
-  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelContact(${i})">×</button>` : ""}<div class="t">${esc(x.name)}${x.role ? ` <span class="muted" style="font-weight:400">— ${esc(x.role)}</span>` : ""}</div><div class="s">${[x.phone, x.email].filter(Boolean).map(esc).join(" · ")}${x.note ? `<br>${esc(x.note)}` : ""}</div></div>`;
-}
-function hubCampusHTML(x, i, ed){
-  return `<div class="hubmap">${x.img ? `<img src="${esc(x.img)}" alt="" title="Click for full screen" onclick="hubZoom('${esc(x.img)}')">` : `<div class="hubmapph">No map image yet</div>`}
-    <div class="cap">${ed ? `<button class="hubx" title="Remove" onclick="hubDelCampus(${i})">×</button>` : ""}<div class="t">${esc(x.name)}</div><div class="s">${x.address ? esc(x.address) : ""}${x.url ? `${x.address ? "<br>" : ""}<a href="${esc(x.url)}" target="_blank" rel="noopener">Campus page / directory</a>` : ""}${x.note ? `<br>${esc(x.note)}` : ""}</div></div>
-    ${ed ? `<div class="acts"><label class="uploadbtn" style="padding:5px 10px;font-size:12.5px">${x.img ? "Replace image" : "+ Add map image"}<input type="file" accept="image/*" style="display:none" onchange="hubCampusImg(this, ${i})"></label>${x.img ? `<button class="small" onclick="hubCampusImgDel(${i})">Remove image</button>` : ""}</div>` : ""}
-  </div>`;
-}
-function hubResourceHTML(x, i, ed){
-  return `<div class="hubitem">${ed ? `<button class="hubx" title="Remove" onclick="hubDelResource(${i})">×</button>` : ""}<div class="t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</div>${x.note ? `<div class="s">${esc(x.note)}</div>` : ""}</div>`;
-}
-function hubSectionsHTML(){
-  const ed = isEditor();
-  const d = hubData();
-  return `
-    <div class="psec"><h3>CONTACT INFO</h3>
-      ${d.contacts.length ? d.contacts.map((x,i)=>hubContactHTML(x,i,ed)).join("") : `<div class="muted">No contacts yet.</div>`}
-      ${ed ? `<div class="hubform"><input id="hcName" placeholder="Name"><input id="hcRole" placeholder="Role / building"><input id="hcPhone" placeholder="Phone"><input id="hcEmail" placeholder="Email"><input id="hcNote" placeholder="Note"><button class="small primary" onclick="hubAddContact()">+ Add contact</button></div>` : ""}
-    </div>
-    <div class="psec"><h3>CAMPUS MAPS &amp; DIRECTORIES</h3>
-      ${d.campuses.length ? `<div class="hubmaps">${d.campuses.map((x,i)=>hubCampusHTML(x,i,ed)).join("")}</div>` : `<div class="muted">No campuses or locations yet.</div>`}
-      ${ed ? `<div class="hubform"><input id="hcampName" placeholder="Campus / building name"><input id="hcampAddr" placeholder="Address"><input id="hcampUrl" placeholder="Campus page / directory link (URL)"><input id="hcampNote" placeholder="Note"><label class="uploadbtn" style="padding:7px 12px;font-size:13px">Map image<input type="file" id="hcampImg" accept="image/*" style="display:none"></label><button class="small primary" onclick="hubAddCampus()">+ Add campus</button></div>` : ""}
-    </div>
-    <div class="psec"><h3>BRAND STANDARDS &amp; RESOURCES</h3>
-      ${d.brandNotes ? `<div class="hubitem"><div class="s" style="color:var(--ink)">${esc(d.brandNotes)}</div></div>` : ""}
-      ${d.resources.length ? d.resources.map((x,i)=>hubResourceHTML(x,i,ed)).join("") : `<div class="muted">No resources yet.</div>`}
-      ${ed ? `<div class="hubform"><input id="hresTitle" placeholder="Resource title"><input id="hresUrl" placeholder="Link (URL)"><input id="hresNote" placeholder="Note"><button class="small primary" onclick="hubAddResource()">+ Add resource</button></div>
-      <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Brand notes (colors, logo rules, approvals)</div><textarea id="hubBrandNotes" rows="3" style="width:100%;box-sizing:border-box">${esc(d.brandNotes||"")}</textarea><div class="row" style="margin-top:6px"><button class="small primary" onclick="hubSaveBrand()">Save brand notes</button></div></div>` : ""}
-    </div>
-    <div id="hubLightbox" onclick="hubZoomClose()"><img id="hubLightboxImg" src="" alt=""></div>`;
-}
-function hubOrdersListHTML(ords){
-  const q = (hubSt().oq || "").toLowerCase();
-  const list = q ? ords.filter(o=>((o.order_number||"") + " " + (o.title||"") + " " + (o.cb_status||"")).toLowerCase().indexOf(q) >= 0) : ords;
-  return list.length ? list.map(pmOrderRowHTML).join("") : `<div class="muted">No orders match.</div>`;
-}
-function hubOrdersHTML(ords){
-  const s = hubSt();
-  return `<div class="psec"><div class="hubhead" onclick="hubToggle('orders')"><h3>ORDERS</h3><span class="hubchev">${s.orders ? "▾" : "▸"}</span></div>
-    ${s.orders ? `<div class="row" style="margin:10px 0"><input type="text" placeholder="Search orders — number, title, status" value="${esc(s.oq||"")}" oninput="hubOrderSearch(this.value)" style="flex:1;min-width:220px"></div><div id="hubOrdersList">${hubOrdersListHTML(ords)}</div>` : ""}
-  </div>`;
-}
-function hubOrderSearch(v){
-  hubSt().oq = v;
-  const fids = pmProjects.filter(p=>custKey(p.customer)===custKey(openCustomer)).map(p=>p.id);
-  const ords = pmOrders.filter(o=>fids.includes(o.project_id)).sort((a,b)=>String(a.due_date||"9999")<String(b.due_date||"9999")?-1:1);
-  const el = document.getElementById("hubOrdersList"); if(el) el.innerHTML = hubOrdersListHTML(ords);
-}
-function hubPhotosHTML(){
-  const s = hubSt();
-  const hp = hubProjectFor(openCustomer);
-  const imgs = hp ? pmImages.filter(x=>x.project_id===hp.id) : [];
-  const ed = isEditor();
-  return `<div class="psec"><div class="hubhead" onclick="hubToggle('photos')"><h3>PHOTOS</h3><span class="hubchev">${s.photos ? "▾" : "▸"}</span></div>
-    ${s.photos ? `
-      ${ed ? `<div class="row" style="margin-top:10px"><input type="text" id="hubPhotoDesc" placeholder="Description for the photo(s)" style="flex:1;min-width:220px"><label class="uploadbtn">+ Upload photo<input type="file" accept="image/*" multiple style="display:none" onchange="hubPhotoUpload(this)"></label></div>` : ""}
-      ${imgs.length ? `<div class="hubgrid">${imgs.map(im=>`<div class="hubph"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt=""></a><div class="cap">${esc(im.name||"Photo")}<div class="muted">${esc(im.created_by||"")} ${im.created_at ? fmtDate(String(im.created_at).slice(0,10)) : ""}</div></div>${ed ? `<div class="acts"><button class="small" onclick="hubEditCaption('${im.id}')">Edit description</button><button class="small" onclick="hubDeletePhoto('${im.id}')">Delete</button></div>` : ""}</div>`).join("")}</div>` : `<div class="muted" style="margin-top:8px">No photos yet — upload the first one above.</div>`}
-    ` : ""}
-  </div>`;
-}
-async function hubPhotoUpload(inp){
-  const files = Array.from(inp.files||[]); if(!files.length) return;
-  const desc = hubVal("hubPhotoDesc");
-  const hp = await hubEnsure(); if(!hp){ inp.value = ""; return; }
-  if(!SHARED){
-    for(const f of files){
-      const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
-      pmImages.push({ id: uid(), project_id: hp.id, url, path: "", name: desc || f.name, created_by: actor, created_at: nowISO() });
-    }
-    inp.value = ""; hubSt().photos = true; renderPm(); return;
-  }
-  for(const f of files){
-    const path = hp.id + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-    const { error } = await sb.storage.from("pm-images").upload(path, f);
-    if(error){ toast("Upload failed: " + error.message); continue; }
-    const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
-    const row = { id: uid(), project_id: hp.id, url, path, name: desc || f.name, created_by: actor, created_at: nowISO() };
-    const { error: e2 } = await sb.from("pm_images").insert(row);
-    if(e2){ toast("Save failed: " + e2.message); continue; }
-    pmImages.push(row);
-  }
-  inp.value = ""; hubSt().photos = true; renderPm();
-}
-async function hubEditCaption(id){
-  const im = pmImages.find(x=>x.id===id); if(!im) return;
-  const v = prompt("Photo description:", im.name || ""); if(v === null) return;
-  if(SHARED){ const { error } = await sb.from("pm_images").update({ name: v }).eq("id", id); if(error){ toast("Save failed: " + error.message); return; } }
-  im.name = v; renderPm();
-}
-async function hubDeletePhoto(id){
-  const im = pmImages.find(x=>x.id===id); if(!im) return;
-  if(!confirm("Delete this photo?")) return;
-  if(!SHARED){ pmImages = pmImages.filter(x=>x.id!==id); renderPm(); return; }
-  if(im.path){ try{ await sb.storage.from("pm-images").remove([im.path]); }catch(e){} }
-  const { error } = await sb.from("pm_images").delete().eq("id", id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  pmImages = pmImages.filter(x=>x.id!==id); renderPm();
-}
-
-function customerNames(){
-  const map = {};
-  pmProjects.filter(p=>!p.archived).forEach(p=>{ const c = custKey(p.customer); if(c) map[c] = true; });
-  pmGroups.forEach(g=>{ const c = custKey(g.customer); if(c) map[c] = true; });
-  return Object.keys(map).sort((a,b)=>a.localeCompare(b));
-}
-function renderPmCustomers(){
-  const el = document.getElementById("pmCustomers"); if(!el) return;
-  if(openCustomer){ renderCustomerPage(el); return; }
-  const tISO = new Date().toISOString().slice(0,10);
-  const cards = customerNames().map((c,ci)=>{
-    const files = pmProjects.filter(p=>!p.archived && custKey(p.customer)===c);
-    const grps = pmGroups.filter(g=>custKey(g.customer)===c);
-    const fids = files.map(p=>p.id);
-    const ords = pmOrders.filter(o=>fids.includes(o.project_id));
-    const dues = ords.filter(o=>o.due_date).map(o=>String(o.due_date).slice(0,10)).sort();
-    const nextDue = dues.find(d=>d>=tISO) || dues[dues.length-1] || "";
-    return `<div class="card" onclick="openCustomerPage('${esc(c).replace(/'/g,"\\'")}')" style="cursor:pointer">
-      <div class="job">${esc(c)}</div>
-      <div class="meta">${files.length ? `<span class="pill">${files.length} work order${files.length===1?"":"s"}</span> ` : ""}${grps.length ? `<span class="pill">${grps.length} project${grps.length===1?"":"s"}</span> ` : ""}${ords.length ? `<span class="pill">${ords.length} order${ords.length===1?"":"s"}</span>` : ""}</div>
-      ${nextDue ? `<div class="muted" style="margin-top:6px">Product due ${fmtDate(nextDue)}</div>` : ""}
-      <div style="margin-top:8px">${customerDbHTML(c, ci)}</div>
-    </div>`;
-  }).join("");
-  el.innerHTML = `<p class="muted" style="margin-top:0">Every customer's hub — all of their Projects and work orders in one place.</p>${cards ? `<div class="flatgrid">${cards}</div>` : `<div class="empty">No customers yet.</div>`}`;
-}
-function renderCustomerPage(el){
-  const c = openCustomer;
-  const files = pmProjects.filter(p=>custKey(p.customer)===c && !(p.archived && p.title==="Client Hub")).sort((a,b)=>(a.updated_at||"")<(b.updated_at||"")?1:-1);
-  const act = files.filter(p=>!p.archived);
-  const fids = files.map(p=>p.id);
-  const grps = pmGroups.filter(g=>custKey(g.customer)===c);
-  const ords = pmOrders.filter(o=>fids.includes(o.project_id)).sort((a,b)=>String(a.due_date||"9999")<String(b.due_date||"9999")?-1:1);
-  const hasDb = !!customerDbFor(c);
-  el.innerHTML = `
-    <button class="small" onclick="closeCustomerPage()">← All Customers</button>
-    <div class="psec" style="margin-top:12px">
-      <h2 style="margin:0;color:var(--ink);font-size:22px">${esc(c)}</h2>
-      <div class="calkv" style="margin-top:12px">
-        <div><div class="k">WORK ORDERS</div><div class="v">${act.length}</div></div>
-        <div><div class="k">PROJECTS</div><div class="v">${grps.length}</div></div>
-        <div><div class="k">ORDERS</div><div class="v">${ords.length}</div></div>
-        <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(t=>fids.includes(t.project_id) && t.status!=="done").length}</div></div>
-      </div>
-      <div class="row" style="margin-top:12px">${customerDbPageHTML(c)}</div>
-    </div>
-    ${hasDb ? hubSectionsHTML() : ""}
-    ${grps.length ? `<div class="psec"><h3>PROJECTS</h3><div class="flatgrid">${grps.map(g=>{ const mem = groupMembers(g.id); return `<div class="card" onclick="openGroupPage('${g.id}')" style="cursor:pointer"><div class="job">${esc(g.name)}</div><div class="cust">${mem.length} work order${mem.length===1?"":"s"}</div></div>`; }).join("")}</div></div>` : ""}
-    ${hasDb ? hubOrdersHTML(ords) + hubPhotosHTML() : (ords.length ? `<div class="psec"><h3>ORDERS</h3>${ords.map(pmOrderRowHTML).join("")}</div>` : "")}`;
-}
-
-
-function setHubDueDays(v){ calPrefs.hubDueDays = parseInt(v, 10) || 21; saveCalPrefs(); renderPmHub(); }
-function bizDaysUntil(dateStr){
-  const target = new Date(String(dateStr).slice(0,10) + "T12:00:00");
-  const now = new Date(); now.setHours(12,0,0,0);
-  if(target.getTime() < now.getTime() - 43200000) return -1;
-  if(target.getTime() <= now.getTime()) return 0;
-  let n = 0; const d = new Date(now);
-  while(d.getTime() < target.getTime()){ d.setDate(d.getDate()+1); const wd = d.getDay(); if(wd !== 0 && wd !== 6) n++; }
-  return n;
-}
-function prepState(p){
-  const prep = installPrep[p.id] || {};
-  const g = p.job_number ? guideForOrder(p.job_number) : latestGuideReq(p.id);
-  const guide = !!prep.guide_done || !!(g && g.status === "done" && g.guide_url);
-  const st = stageRequests.some(s=>s.project_id===p.id && s.status==="done") || (p.job_number && stageRequests.some(s=>s.order_number===p.job_number && s.status==="done"));
-  return { guide, staged: !!prep.staged_done || !!st, email: !!prep.heads_up_sent };
-}
-async function pmPrepToggle(pid, field, checked){
-  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
-  cur[field] = !!checked; cur.updated_by = actor; cur.updated_at = nowISO();
-  installPrep[pid] = cur;
-  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
-  renderPmHub();
-}
-
-let hubShowDismissed = false;
-function hubToggleDismissed(){ hubShowDismissed = !hubShowDismissed; renderPmHub(); }
-async function pmDismissAlert(pid, dateStr){
-  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
-  cur.dismissed = true; cur.dismissed_for = dateStr; cur.updated_by = actor; cur.updated_at = nowISO();
-  installPrep[pid] = cur;
-  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
-  renderPmHub();
-}
-async function pmUndismissAlert(pid){
-  const cur = installPrep[pid] || { project_id: pid, guide_done: false, staged_done: false, heads_up_sent: false };
-  cur.dismissed = false; cur.dismissed_for = ""; cur.updated_by = actor; cur.updated_at = nowISO();
-  installPrep[pid] = cur;
-  if(SHARED){ const { error } = await sb.from("install_prep").upsert(cur); if(error){ toast("Save failed: " + error.message); return; } }
-  renderPmHub();
-}
-
-function hubAlertsHTML(today){
-  const rows = [], dismissedRows = [];
-  pmProjects.filter(p=>!p.archived && !["completed","closed"].includes(pmNormStatus(p.status))).forEach(p=>{
-    const info = pmSchedInfo(p); if(!info.date) return;
-    const d = new Date(String(info.date).slice(0,10) + "T12:00:00"); if(isNaN(d)) return;
-    const days = Math.round((d.getTime() - today.getTime()) / 86400000);
-    const bd = bizDaysUntil(info.date);
-    if(bd > 5 || days < -3) return;
-    const issues = [];
-    const ords = pmOrders.filter(o=>o.project_id===p.id);
-    const notReady = [];
-    ords.forEach(o=>{ (o.products||[]).forEach(pr=>{ if(pr.status && !/^BUILT/i.test(String(pr.status).trim())) notReady.push(pr); }); });
-    if(info.productDue && info.productDue > info.date) issues.push("Product due " + fmtDate(info.productDue) + " - AFTER the install date");
-    else if(notReady.length) issues.push("Products not ready yet (" + notReady.slice(0,2).map(x=>esc(x.name||"item")).join(", ") + (notReady.length>2 ? " +" + (notReady.length-2) + " more" : "") + ")");
-    else if(info.productDue && info.productDue < plannerTodayStr() && ords.length) issues.push("Product was due " + fmtDate(info.productDue) + " - readiness unconfirmed");
-    const wx = wxByDate[String(info.date).slice(0,10)];
-    const extLbl = (typeof appLabels !== "undefined" ? appLabels : []).find(l=>/^exterior$/i.test(String(l.name||"")));
-    const isExterior = !!extLbl && String(p.labels||"").split(",").map(s=>s.trim()).includes(extLbl.id);
-    if(wx && isExterior){
-      if((wx.code>=51&&wx.code<=67)||(wx.code>=80&&wx.code<=82)||wx.code>=95) issues.push(wxIcon(wx.code) + " Rain in the forecast for install day");
-      else if((wx.code>=71&&wx.code<=77)||wx.code===85||wx.code===86) issues.push(wxIcon(wx.code) + " Snow in the forecast for install day");
-    }
-    const prep = prepState(p);
-    if(!prep.email) issues.push(bd < 0 ? "Heads-up email not sent - install date has passed" : (bd === 0 ? "Heads-up email not sent - install is TODAY" : "Heads-up email not sent - install in " + bd + " business day" + (bd===1?"":"s")));
-    const myT = pmTodos.filter(t=>t.project_id===p.id && t.status!=="done");
-    if(myT.length) issues.push(myT.length + " open to-do" + (myT.length===1?"":"s") + " on this work order");
-    const rec = installPrep[p.id] || {};
-    const isDismissed = !!rec.dismissed && rec.dismissed_for === String(info.date).slice(0,10);
-    (isDismissed ? dismissedRows : rows).push({ p, info, days, bd, issues, prep });
-  });
-  rows.sort((a,b)=> a.info.date < b.info.date ? -1 : 1);
-  dismissedRows.sort((a,b)=> a.info.date < b.info.date ? -1 : 1);
-  const ed = isEditor();
-  const rowHTML = (r, isDis) => {
-    const cb = (field, label, done) => ed
-      ? `<label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${done?"checked":""} onchange="pmPrepToggle('${r.p.id}','${field}',this.checked)" style="width:14px;height:14px">${label}</label>`
-      : `<span>${done ? "&#10003;" : "&#9711;"} ${label}</span>`;
-    const xBtn = !ed ? "" : (isDis
-      ? `<button class="small" onclick="pmUndismissAlert('${r.p.id}')" title="Bring this alert back">Restore</button>`
-      : `<button class="small" onclick="pmDismissAlert('${r.p.id}','${String(r.info.date).slice(0,10)}')" title="Remove this alert from the hub">&#10005;</button>`);
-    return `<div style="padding:7px 0;border-bottom:1px solid var(--line)${isDis ? ";opacity:.55" : ""}">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
-        <span onclick="openProject('${r.p.id}')" style="cursor:pointer;min-width:0"><b>${esc(r.p.title||r.p.customer||"Work order")}</b>${r.p.job_number ? ` <span class="muted">${esc(r.p.job_number)}</span>` : ""}${r.p.customer && r.p.title ? ` <span class="muted">&middot; ${esc(r.p.customer)}</span>` : ""}</span>
-        <span style="flex:none;display:inline-flex;gap:6px;align-items:center"><span class="pill">${fmtDate(r.info.date)}${r.info.crew ? " &middot; " + esc(r.info.crew) : ""}</span>${xBtn}</span>
-      </div>
-      ${r.issues.length ? `<div style="margin-top:3px">${r.issues.map(i=>`<span class="pill" style="background:#FDECEA;color:#B3261E;margin:0 4px 3px 0">&#9888; ${i}</span>`).join("")}</div>` : ""}
-      <div style="margin-top:3px;display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px">${cb("guide_done","Guide",r.prep.guide)}${cb("staged_done","Staged",r.prep.staged)}${cb("heads_up_sent","Heads-up email",r.prep.email)}${!r.issues.length ? `<span class="muted">&#10003; No issues</span>` : ""}</div>
-    </div>`;
-  };
-  const disFooter = dismissedRows.length ? `<div class="muted" style="margin-top:6px;font-size:12px">${dismissedRows.length} alert${dismissedRows.length===1?"":"s"} removed for ${dismissedRows.length===1?"its":"their"} current date${dismissedRows.length===1?"":"s"}. <a href="#" onclick="hubToggleDismissed();return false">${hubShowDismissed ? "Hide" : "Show"}</a></div>` : "";
-  const disBody = hubShowDismissed ? dismissedRows.map(r=>rowHTML(r, true)).join("") : "";
-  if(!rows.length && !dismissedRows.length) return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS</h3><div class="muted">No work orders in the next 5 business days.</div></div>`;
-  if(!rows.length) return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS - NEXT 5 BUSINESS DAYS</h3><div class="muted">&#10003; All clear - nothing needs attention.</div>${disBody}${disFooter}</div>`;
-  return `<div class="psec"><h3>&#9888; WORK ORDER ALERTS - NEXT 5 BUSINESS DAYS</h3>${rows.map(r=>rowHTML(r, false)).join("")}${disBody}${disFooter}<div class="muted" style="margin-top:6px;font-size:12px">Every work order needs a guide, staging, and a customer heads-up email 3 business days out. Check them off right here, or hit &#10005; to clear an alert off the hub.</div></div>`;
-}
-
-function renderPmHub(){
-  const el = document.getElementById("pmHub"); if(!el) return;
-  loadWeather();
-  const act = pmProjects.filter(p=>!p.archived);
-  const activeCount = act.filter(p=>!["completed","closed"].includes(pmNormStatus(p.status))).length;
-  const openTodos = pmTodos.filter(t=>t.status!=="done").length;
-  const today = new Date(); today.setHours(0,0,0,0);
-  const soon = pmOrders.filter(o=>o.due_date).map(o=>({o, d:new Date(String(o.due_date).slice(0,10)+"T12:00:00")}))
-    .filter(x=>!isNaN(x.d) && x.d.getTime() >= today.getTime()-86400000 && x.d.getTime() <= today.getTime()+(calPrefs.hubDueDays||21)*86400000)
-    .sort((a,b)=>a.d-b.d);
-  const statusRows = PM_STATUSES.concat([{id:"closed", label:"CLOSED & ARCHIVED"}]).map(s=>({
-    id: s.id, label: s.label, n: s.id==="closed" ? pmProjects.filter(p=>p.archived).length : act.filter(p=>pmNormStatus(p.status)===s.id).length }));
-  const maxS = Math.max(1, ...statusRows.map(r=>r.n));
-  const recent = [...pmNotes].sort((a,b)=>(a.created_at<b.created_at?1:-1)).slice(0,5);
-  el.innerHTML = `
-  <div class="statgrid">
-    <div class="stat clickable" onclick="openStatList('projects')"><div class="n">${pmGroups.length}</div><div class="l">PROJECTS</div></div>
-    <div class="stat clickable" onclick="openStatList('installs')"><div class="n">${act.length}</div><div class="l">WORK ORDERS TRACKED</div></div>
-    <div class="stat clickable" onclick="openStatList('todos')"><div class="n">${openTodos}</div><div class="l">OPEN TO-DOS</div></div>
-  </div>
-  ${hubAlertsHTML(today)}
-  <div class="psec" style="cursor:pointer" onclick="showPmView('board')">
-    <h3 style="margin-bottom:4px">WORK ORDERS →</h3>
-    <div class="muted">The work order database — every work order with its locations, orders, files, to-dos and notes. ${act.length} work order${act.length===1?"":"s"} on the board.</div>
-  </div>
-  <div class="hubgrid">
-    <div class="psec">
-      <h3>WORK ORDERS BY STATUS</h3>
-      ${statusRows.map(r=>`<div class="barrow" style="cursor:pointer" onclick="openStatList('status','${r.id}')"><span class="bl">${r.label}</span><span class="bt"><span class="bf" style="width:${Math.round(r.n/maxS*100)}%"></span></span><span class="bv">${r.n}</span></div>`).join("")}
-    </div>
-  </div>
-  <div class="hubgrid" style="margin-top:14px">
-    <div class="psec">
-      <h3>DUE IN THE NEXT <select id="hubDueSel" onchange="setHubDueDays(this.value)" style="font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:1px 4px">${[3,7,14,21,30].map(d=>`<option value="${d}" ${(calPrefs.hubDueDays||21)===d?"selected":""}>${d===7?"1 WEEK":d===14?"2 WEEKS":d===21?"3 WEEKS":d+" DAYS"}</option>`).join("")}</select></h3>
-      ${soon.length ? soon.map(x=>{ const p = pmProjects.find(pp=>pp.id===x.o.project_id); const l = pmLocations.find(ll=>ll.id===x.o.location_id); return `<div class="duerow" onclick="openOrder('${x.o.id}')"><span><b>${esc(x.o.order_number||"Order")}</b> — ${esc(p ? (p.title||"") : "")}${l ? " • " + esc(l.name||"") : ""}</span><span class="pill">${fmtDate(x.o.due_date)}</span></div>`; }).join("") : `<div class="muted">Nothing due in that window.</div>`}
-    </div>
-    <div class="psec">
-      <h3>RECENT NOTES</h3>
-      ${recent.length ? recent.map(n=>{ const p = pmProjects.find(pp=>pp.id===n.project_id); return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="who ${n.actor==="Hannah"?"hannah":(n.actor==="Jordan"||n.actor==="Hannah (personal)")?"jordan":"system"}">${esc(n.actor)}</span> <span class="when">${fmtDT(n.created_at)}</span> <span class="muted">on ${esc(p ? (p.title||"project") : "project")}</span><div style="font-size:13px;margin-top:2px">${esc((n.body||"").slice(0,140))}${(n.body||"").length>140?"…":""}</div></div>`; }).join("") : `<div class="muted">No notes yet.</div>`}
-    </div>
-  </div>`;
-}
-const pmEnsuring = new Set();
-async function ensureProjectOrder(p){
-  if(!p || p.archived || !isEditor() || pmEnsuring.has(p.id)) return;
-  const jn = (p.job_number||"").trim(); if(!jn) return;
-  if(pmOrders.some(o=>o.project_id===p.id)) return;
-  pmEnsuring.add(p.id);
-  const row = { id: uid(), location_id: null, project_id: p.id, order_number: jn, title: "",
-    cb_status: "", tracker_status: "", due_date: null, total: null, balance: null,
-    companycam_url: p.companycam_url||"", jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
-    created_at: nowISO(), updated_at: nowISO() };
-  if(!SHARED){ pmOrders.push(row); pmEnsuring.delete(p.id); return; }
-  const { error } = await sb.from("pm_orders").insert(row);
-  pmEnsuring.delete(p.id);
-  if(!error) pmOrders.push(row);
-}
-async function pmAddProjectOrder(){
-  if(!isEditor()) return;
-  const num = document.getElementById("pmProjOrdNum").value.trim();
-  if(!num){ toast("Enter the order number"); return; }
-  const row = { id: uid(), location_id: null, project_id: openProjectId,
-    order_number: num, title: document.getElementById("pmProjOrdTitle").value.trim(),
-    cb_status: "", tracker_status: "", due_date: null, total: null, balance: null,
-    companycam_url: "", jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
-    created_at: nowISO(), updated_at: nowISO() };
-  if(!SHARED){ pmOrders.push(row); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_orders").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-  toast("Order added — add its files to fill in its page");
-}
-function backFromOrder(){
-  const o = pmOrders.find(x=>x.id===openOrderId);
-  openOrderId = null;
-  if(o && o.location_id){ showScreen("location"); renderLocation(); }
-  else { showScreen("project"); renderProject(); }
-}
-
-/* ---------------- Project profile page ---------------- */
-function openProject(id){ navPush(); openProjectId = id; openLocationId = null; openOrderId = null; pmEditOpen = false; showScreen("project"); renderProject(); }
-function fmtDT(iso){
-  if(!iso) return "";
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " " + d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
-}
-function latestGuideReq(projectId){
-  const list = guideRequests.filter(g=>g.project_id===projectId).sort((a,b)=>(a.created_at||"")<(b.created_at||"")?1:-1);
-  return list[0] || null;
-}
-
-function guideForOrder(orderNumber){
-  const target = String(orderNumber||"").trim().toLowerCase();
-  if(target){
-    const exact = guideRequests.filter(g=>String(g.order_number||"").trim().toLowerCase()===target);
-    if(exact.length){ exact.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))); return exact[0]; }
-    if(guideRequests.some(g=>String(g.order_number||"").trim().toLowerCase().startsWith(target+"-"))) return null;
-  }
-  const core = digitRuns(orderNumber||"")[0] || "";
-  if(!core) return null;
-  const rows = guideRequests.filter(g=>{ const gn = String(g.order_number||"").trim().toLowerCase(); if(target && target.startsWith(gn+"-")) return false; return digitRuns(g.order_number||"").includes(core); });
-  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  return rows[0] || null;
-}
-function printGuideBtnHTML(orderNumber){
-  const g = guideForOrder(orderNumber);
-  if(g && g.status==="done" && g.guide_url) return `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="small primary">Print Install Guide</button></a>`;
-  return "";
-}
-function refreshForOrder(orderNumber){
-  const core = digitRuns(orderNumber||"")[0] || "";
-  if(!core) return null;
-  const rows = refreshRequests.filter(g=>digitRuns(g.order_number||"").includes(core));
-  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  return rows[0] || null;
-}
-function refreshActionHTML(orderNumber){
-  const g = refreshForOrder(orderNumber);
-  const q = `'${esc(orderNumber||"")}'`;
-  if(g && g.status==="queued") return `<button class="small" disabled>\u21bb Queued\u2026</button>`;
-  if(g && g.status==="refreshing") return `<button class="small" disabled>\u21bb Refreshing\u2026</button>`;
-  return `<button class="small" onclick="event.stopPropagation();queueRefresh(${q})">\u21bb Refresh</button>`;
-}
-async function queueRefresh(orderNumber){
-  const core = digitRuns(orderNumber||"")[0] || "";
-  if(!core){ toast("No order number on this job to refresh."); return; }
-  if(refreshRequests.some(g=>digitRuns(g.order_number||"").includes(core) && (g.status==="queued"||g.status==="refreshing"))){ toast("A refresh is already queued for this job."); return; }
-  const ord = pmOrders.find(o=>digitRuns(o.order_number).includes(core));
-  const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : pmProjects.find(p=>digitRuns(p.job_number).includes(core));
-  const card = requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived);
-  const row = { id: uid(), order_number: orderNumber, project_id: proj ? proj.id : null, customer: (proj && proj.customer) || (card && card.customer) || "", requested_by: actor, status: "queued", note: "", created_at: new Date().toISOString(), finished_at: null };
-  if(SHARED){
-    const { error } = await sb.from("refresh_requests").insert(row);
-    if(error){ toast("Could not queue the refresh: " + error.message); return; }
-  }
-  refreshRequests.push(row);
-  toast("Refresh queued for " + orderNumber + " \u2014 CompanyCam and the work orders & proofs update within a few minutes.");
-  renderBoard(); renderTracker(); renderPm();
-}
-function guideActionHTML(orderNumber){
-  const g = guideForOrder(orderNumber);
-  const q = `'${esc(orderNumber||"")}'`;
-  if(g && g.status==="done" && g.guide_url) return `<button class="small" onclick="requestGuideForOrder(${q})">Regenerate Guide</button>`;
-  if(g && (g.status==="queued" || g.status==="building")) return `<span class="muted">Guide requested — building…</span>`;
-  if(g && g.status==="failed") return `<span class="muted">Guide failed${g.note?": "+esc(g.note):""}</span> <button class="small" onclick="requestGuideForOrder(${q})">Try again</button>`;
-  return `<button class="small" onclick="requestGuideForOrder(${q})">Generate Install Guide</button>`;
-}
-async function requestGuideForOrder(orderNumber){
-  const core = digitRuns(orderNumber||"")[0] || "";
-  const ord = core ? (pmOrders.find(o=>String(o.order_number||"").trim().toLowerCase()===String(orderNumber||"").trim().toLowerCase()) || pmOrders.find(o=>digitRuns(o.order_number).includes(core))) : null;
-  const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No work order page for this job yet — guides are built from the Project Management work order page."); return; }
-  if(!ord || !ord.jobfiles_url){ toast("No work order on this page yet — add the work order + proofs before building a guide."); return; }
-  if(guideRequests.some(g=>String(g.order_number||"").trim().toLowerCase()===String(ord.order_number||"").trim().toLowerCase() && (g.status==="queued"||g.status==="building"))){ toast("A guide build is already queued for this line."); return; }
-  const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
-  const { error } = await sb.from("guide_requests").insert(row);
-  if(error){ toast("Could not queue the guide: " + error.message); return; }
-  guideRequests.push(row);
-  toast("Install guide requested — it builds from the work order page and the Print button appears here when it's ready.");
-  if(openId) renderDrawer();
-}
-
-
-function stageForProject(projectId){
-  const rows = stageRequests.filter(g=>g.project_id===projectId);
-  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  return rows[0] || null;
-}
-function stageForOrder(orderNumber){
-  const core = digitRuns(orderNumber||"")[0] || "";
-  if(!core) return null;
-  const rows = stageRequests.filter(g=>digitRuns(g.order_number||"").includes(core));
-  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  return rows[0] || null;
-}
-function stageBlockHTML(p){
-  const g = stageForProject(p.id);
-  let inner = "";
-  if(g && g.status==="done" && g.parts_url) inner = `<a href="${esc(g.parts_url)}" target="_blank" rel="noopener"><button class="primary">View Parts List</button></a>${!p.archived ? ` <button onclick="pmRequestStage('${p.id}')">Re-stage</button>` : ""}`;
-  else if(g && (g.status==="queued" || g.status==="building")) inner = `<span class="muted">Parts list requested — building from this page's work order + proofs…</span>`;
-  else if(g && g.status==="failed") inner = `<span class="muted">Last parts list build failed${g.note?": "+esc(g.note):""}.</span>${!p.archived ? ` <button class="primary" onclick="pmRequestStage('${p.id}')">Try again</button>` : ""}`;
-  else inner = !p.archived ? `<button class="primary" onclick="pmRequestStage('${p.id}')">Stage Me</button> <span class="muted">Builds a printable parts list from this page's work order + proofs, for staging.</span>` : `<span class="muted">No parts list yet.</span>`;
-  return `<div style="margin-top:14px"><h4 style="margin:0 0 6px">PARTS LIST — STAGING</h4><div class="row">${inner}</div></div>`;
-}
-async function pmRequestStage(projectId){
-  const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
-  const ords = pmOrders.filter(o=>o.project_id===p.id);
-  const ord = ords.find(o=>!o.location_id && o.jobfiles_url) || ords.find(o=>o.jobfiles_url);
-  if(!ord){ toast("No work order on this page yet — add the work order + proofs before building a parts list."); return; }
-  if(stageRequests.some(g=>g.project_id===p.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
-  const row = { id: uid(), project_id: p.id, order_number: ord.order_number, customer: p.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
-  const { error } = await sb.from("stage_requests").insert(row);
-  if(error){ toast("Could not queue the parts list: " + error.message); return; }
-  stageRequests.push(row);
-  toast("Parts list requested — it builds from the work order on this page.");
-  openProject(p.id);
-}
-function stageActionHTML(orderNumber){
-  const g = stageForOrder(orderNumber);
-  const q = `'${esc(orderNumber||"")}'`;
-  if(g && g.status==="done" && g.parts_url) return `<a href="${esc(g.parts_url)}" target="_blank" rel="noopener"><button class="small">Parts List</button></a> <button class="small" onclick="requestStageForOrder(${q})">Re-stage</button>`;
-  if(g && (g.status==="queued" || g.status==="building")) return `<span class="muted">Parts list — building…</span>`;
-  if(g && g.status==="failed") return `<span class="muted">Parts list failed${g.note?": "+esc(g.note):""}</span> <button class="small" onclick="requestStageForOrder(${q})">Try again</button>`;
-  return `<button class="small" onclick="requestStageForOrder(${q})">Stage Me</button>`;
-}
-async function requestStageForOrder(orderNumber){
-  const core = digitRuns(orderNumber||"")[0] || "";
-  const ord = core ? pmOrders.find(o=>digitRuns(o.order_number).includes(core)) : null;
-  const proj = ord ? pmProjects.find(p=>p.id===ord.project_id) : (core ? pmProjects.find(p=>digitRuns(p.job_number).includes(core)) : null);
-  if(!proj){ toast("No work order page for this job yet — parts lists are built from the Project Management work order page."); return; }
-  if(!ord || !ord.jobfiles_url){ toast("No work order on this page yet — add the work order + proofs before building a parts list."); return; }
-  if(stageRequests.some(g=>g.project_id===proj.id && (g.status==="queued"||g.status==="building"))){ toast("A parts list build is already queued for this job."); return; }
-  const row = { id: uid(), project_id: proj.id, order_number: ord.order_number, customer: proj.customer || "", requested_by: actor, status: "queued", parts_url: null, note: null, created_at: new Date().toISOString(), finished_at: null };
-  const { error } = await sb.from("stage_requests").insert(row);
-  if(error){ toast("Could not queue the parts list: " + error.message); return; }
-  stageRequests.push(row);
-  toast("Parts list requested — it builds from this work order's page.");
-  if(openId) renderDrawer();
-}
-
-function guideBlockHTML(p, ed){
-  const g = latestGuideReq(p.id);
-  let inner = "";
-  if(g && (g.status==="queued" || g.status==="building")){
-    inner = `<span class="muted">Install guide requested ${g.requested_by ? "by " + esc(g.requested_by) : ""} — building from this page's files. You'll get a message here when it's ready.</span>`;
-  } else if(g && g.status==="done" && g.guide_url){
-    inner = `<a href="${esc(g.guide_url)}" target="_blank" rel="noopener"><button class="primary">View Install Guide</button></a>${!p.archived ? ` <button onclick="pmRequestGuide('${p.id}')">Regenerate</button>` : ""}`;
-  } else {
-    if(g && g.status==="failed") inner = `<span class="muted">The last guide build didn't finish${g.note ? " — " + esc(g.note) : ""}.</span> `;
-    inner += !p.archived ? `<button class="primary" onclick="pmRequestGuide('${p.id}')">Generate Install Guide</button> <span class="muted">Built from this page's work order + files.</span>` : `<span class="muted">No install guide yet.</span>`;
-  }
-  return `<h3 style="margin-top:16px">INSTALL GUIDE</h3><div class="row">${inner}</div>`;
-}
-async function pmRequestGuide(projectId){
-  const p = pmProjects.find(x=>x.id===projectId); if(!p) return;
-  const hasWO = pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url);
-  if(!hasWO){ toast("No work order on this page yet — add the work order + proofs before building a guide."); return; }
-  const ord = pmOrders.find(o=>o.project_id===p.id && !o.location_id) || pmOrders.find(o=>o.project_id===p.id);
-  const row = { id: uid(), project_id: p.id, order_number: (ord && ord.order_number) || p.job_number || "", customer: p.customer || p.title || "", requested_by: actor, status: "queued", guide_url: null, note: null, created_at: nowISO(), finished_at: null };
-  if(!SHARED){ guideRequests.push(row); renderProject(); toast("Install guide requested"); return; }
-  const { error } = await sb.from("guide_requests").insert(row);
-  if(error){ toast("Request failed: " + error.message); return; }
-  guideRequests.push(row);
-  renderProject();
-  toast("Install guide requested — building from this page's files");
-}
-function pmCcAddToggle(){
-  const r = document.getElementById("pmCcAddRow"); if(!r) return;
-  const show = r.style.display === "none" || !r.style.display;
-  r.style.display = show ? "flex" : "none";
-  if(show){ const i = document.getElementById("pmCcAddUrl"); if(i) i.focus(); }
-}
-async function pmSaveCcLink(pid){
-  if(!isEditor()) return;
-  const inp = document.getElementById("pmCcAddUrl");
-  const url = (inp && inp.value || "").trim();
-  if(!/^https?:\/\//i.test(url)){ toast("Paste the full CompanyCam link (it starts with https://)"); return; }
-  await pmPatch(pid, {companycam_url: url});
-  toast("CompanyCam link added ✓");
-}
-function pmSchedInfo(p){
-  const digits = digitRuns(p.job_number||"");
-  const cards = requests.filter(r=>!r.archived && (r.pm_project_id===p.id || digitRuns(r.job_number||"").some(d=>digits.includes(d))));
-  const card = cards.find(r=>r.agreed_date) || cards[0] || null;
-  let date = "", crew = "", source = "";
-  if(card && card.agreed_date){ date = card.agreed_date; crew = card.agreed_crew || ""; source = "board"; }
-  else { const ti = schedLineFor(digits[0]||""); if(ti){ date = ti.install_date; crew = ti.crew || ""; source = "tracker"; } }
-  const dues = pmOrders.filter(o=>o.project_id===p.id && o.due_date).map(o=>String(o.due_date).slice(0,10)).sort();
-  return { card, date, crew, source, productDue: dues.length ? dues[dues.length-1] : "",
-    cName: p.contact_name || (card ? card.contact_name : "") || "",
-    cPhone: p.contact_phone || (card ? card.contact_phone : "") || "",
-    cEmail: p.contact_email || (card ? card.contact_email : "") || "" };
-}
-async function pmSaveSchedContact(pid){
-  if(!isEditor()) return;
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  const cName = document.getElementById("pmCtName").value.trim();
-  const cPhone = document.getElementById("pmCtPhone").value.trim();
-  const cEmail = document.getElementById("pmCtEmail").value.trim();
-  await pmPatch(pid, { contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
-    salesperson: document.getElementById("pmSalesperson").value.trim() });
-  const date = document.getElementById("pmSchedDate").value || null;
-  const crew = crewValue("pmSchedCrew");
-  const info = pmSchedInfo(p);
-  if(info.card){
-    const patch = { agreed_date: date, agreed_crew: crew };
-    const st = normStatus(info.card.status);
-    if(date && st !== "install-scheduled" && st !== "completed" && st !== "closed") patch.status = "install-scheduled";
-    await updateRequest(info.card.id, patch);
-  } else if(date){
-    const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
-      address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
-      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-      corebridge_url: null, contact_name: cName, contact_phone: cPhone, contact_email: cEmail,
-      status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
-      pm_project_id: p.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
-    await addRequest(r, ev);
-  }
-  toast("Schedule & contacts saved");
-  renderProject();
-}
-function sowSection(text, name){
-  if(!text) return "";
-  const heads = ["WHAT IT IS","WHERE IT'S GOING","INSTALL ESTIMATE","LATEST PRODUCT DUE","SITE CONTACT","ACCESS","WORTH KNOWING"];
-  const out = []; let on = false;
-  String(text).split(/\r?\n/).forEach(ln=>{
-    const m = ln.match(/^\s*([A-Z][A-Z ']+):\s*(.*)$/);
-    if(m && heads.indexOf(m[1].trim().toUpperCase()) >= 0){ on = (m[1].trim().toUpperCase() === name); if(on && m[2]) out.push(m[2]); return; }
-    if(on) out.push(ln);
-  });
-  return out.join("\n").trim();
-}
-
-function pmAddInstallToggle(){ const r = document.getElementById("pmAddInstallRow"); if(r) r.style.display = r.style.display === "none" ? "" : "none"; }
-async function pmAddInstallOrder(pid){
-  if(!isEditor()) return;
-  const num = document.getElementById("pmNewOrdNum").value.trim();
-  const title = document.getElementById("pmNewOrdTitle").value.trim();
-  const due = document.getElementById("pmNewOrdDue").value || null;
-  if(!num){ toast("Enter the order number first."); return; }
-  if(pmOrders.some(o=>o.project_id===pid && (o.order_number||"").toLowerCase()===num.toLowerCase())){ toast("That order is already on this project."); return; }
-  const row = { id: uid(), location_id: null, project_id: pid, order_number: num, title: title || "",
-    cb_status: "", tracker_status: "", due_date: due, total: null, balance: null,
-    companycam_url: "", jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
-    created_at: nowISO(), updated_at: nowISO() };
-  if(SHARED){ const { error } = await sb.from("pm_orders").insert(row); if(error){ toast("Add failed: " + error.message); return; } }
-  pmOrders.push(row);
-  toast("Work order added: " + num);
-  renderProject();
-}
-
-function renderProject(){
-  const wrap = document.getElementById("projectProfile"); if(!wrap) return;
-  const p = pmProjects.find(x=>x.id===openProjectId);
-  if(!p){ wrap.innerHTML = `<div class="empty">Work order not found.</div>`; return; }
-  document.getElementById("projBannerSub").textContent = (p.customer||"") + (p.job_number ? " • " + p.job_number : "");
-  const ed = isEditor();
-  if(ed) ensureProjectOrder(p);
-  const todos = pmTodos.filter(x=>x.project_id===p.id && !x.location_id);
-  const notes = pmNotes.filter(x=>x.project_id===p.id && !x.location_id);
-  const imgs = pmImages.filter(x=>x.project_id===p.id);
-  const locs = pmLocations.filter(x=>x.project_id===p.id);
-  const pOrders = pmOrders.filter(o=>o.project_id===p.id && !o.location_id);
-  const pJobFiles = (pmOrders.find(o=>o.project_id===p.id && o.jobfiles_url)||{}).jobfiles_url || "";
-  const sched = pmSchedInfo(p);
-  const sowWhat = sowSection(p.sow_text, "WHAT IT IS");
-  const sowWhere = sowSection(p.sow_text, "WHERE IT'S GOING");
-  const prodRows = [];
-  pmOrders.filter(o=>o.project_id===p.id).forEach(o=>{ (o.products||[]).forEach(pr=>prodRows.push({ name: pr.name||"", due: pr.due||"", status: pr.status||"" })); });
-  const productsHTML = prodRows.length ? `<h3 style="margin-top:16px">PRODUCTS ON THIS INSTALL</h3>` + prodRows.map(pr=>`<div class="calprod"><span>${esc(scrubMoney(pr.name))}</span><span class="muted">${esc(pr.due)}${pr.status ? " • " + esc(pr.status) : ""}</span></div>`).join("") : "";
-  const pCcUrl = p.companycam_url || (pmOrders.find(o=>o.project_id===p.id && o.companycam_url)||{}).companycam_url || "";
-  const jnToks = (p.job_number||"").split("·").map(x=>x.trim()).filter(Boolean);
-  const childInstalls = pmProjects.filter(q=>!q.archived && q.id!==p.id && jnToks.some(t=>new RegExp("^" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-\\d{2}$").test((q.job_number||"").trim())));
-  const lineM = /^(.*)-\d{2}$/.exec((p.job_number||"").trim());
-  const parentInstall = lineM ? pmProjects.find(q=>!q.archived && q.id!==p.id && (q.job_number||"").split("·").map(x=>x.trim()).includes(lineM[1])) : null;
-  wrap.innerHTML = `
-  <div class="psec">
-    ${pmCoverHTML(p, "projcover")}
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-      <div>
-        ${(ed && pmEditOpen && !p.archived) ? `<input type="text" id="peTitle" value="${esc(p.title||"")}" style="font-size:20px;font-weight:700;width:100%;padding:6px 8px">` : `<h2 style="margin:0;color:var(--ink);font-size:22px">${esc(p.title||"Untitled project")}</h2>`}
-        ${(ed && pmEditOpen && !p.archived) ? `<div style="margin-top:6px;display:grid;gap:6px;max-width:520px"><input type="text" id="peCustomer" placeholder="Customer" value="${esc(p.customer||"")}"><input type="text" id="peJob" placeholder="Job #" value="${esc(p.job_number||"")}"><input type="text" id="peAddress" placeholder="Address" value="${esc(p.address||"")}"></div>` : `<div class="muted" style="margin-top:4px">${esc(p.customer||"")}${p.job_number ? " • " + esc(p.job_number) : ""}${p.address ? "<br>" + esc(p.address) : ""}</div>`}
-        <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(p.status))}</span>${p.archived ? ` <span class="pill due-soon">ARCHIVED</span>` : ""}</div>
-        ${pmNormStatus(p.status)==="install-scheduled" && !p.archived ? `<div style="margin-top:8px">${pmCalBtnHTML(p)}</div>` : ""}
-        ${labelChipsHTML(p)}
-        <div class="calkv" style="margin-top:12px;${(ed && pmEditOpen && !p.archived) ? "display:none" : ""}">
-          ${p.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(p.address)}</div></div>` : ""}
-          ${p.job_number ? `<div><div class="k">JOB #</div><div class="v">${esc(p.job_number)}</div></div>` : ""}
-          ${groupById(p.group_id||"") ? `<div><div class="k">PROJECT</div><div class="v"><a href="#" onclick="openGroupPage('${p.group_id}');return false">${esc(groupById(p.group_id).name)}</a></div></div>` : ""}
-          <div><div class="k">OPEN TO-DOS</div><div class="v">${pmTodos.filter(x=>x.project_id===p.id && x.status!=="done").length}</div></div>
-          <div><div class="k">INSTALL DATE</div><div class="v">${sched.date ? fmtDate(sched.date) + (sched.crew ? " \u2014 " + esc(sched.crew) : "") + (sched.source==="tracker" ? " (from tracker)" : "") : "Not scheduled yet"}</div></div>
-          ${sched.productDue ? `<div><div class="k">PRODUCT DUE</div><div class="v">${fmtDate(sched.productDue)}</div></div>` : ""}
-          ${sched.cName ? `<div><div class="k">SITE CONTACT</div><div class="v">${esc(sched.cName)}${sched.cPhone ? " \u2022 " + esc(sched.cPhone) : ""}</div></div>` : ""}
-          ${p.salesperson ? `<div><div class="k">SALESPERSON</div><div class="v">${esc(p.salesperson)}</div></div>` : ""}
-        </div>
-        ${(ed && pmEditOpen && !p.archived) ? pmInlineEditHTML(p, sched) : ""}
-        ${!p.sow_text && sowRequests.some(r=>r.project_id===p.id && r.status==="queued") ? `<div style="margin-top:12px;background:#F6E8F7;border:1.5px dashed #C99BD6;border-radius:12px;padding:10px 12px">&#10024; Vexus is writing this SOW from your description - it will appear here in a few minutes.</div>` : ""}
-        ${sowWhat ? `<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHAT IT IS</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhat)}</div></div>` : ""}
-        ${sowWhere ? `<div style="margin-top:10px"><div style="font-size:11px;font-weight:700;color:var(--grey);letter-spacing:.04em">WHERE IT'S GOING</div><div style="white-space:pre-wrap;margin-top:2px">${esc(sowWhere)}</div></div>` : ""}
-      </div>
-      ${ed ? `<span style="display:flex;gap:8px">${!p.archived ? `<button class="editicon" onclick="togglePmEdit()" title="Edit work order">✎</button>` : ""}<button class="editicon del" onclick="pmDeleteProject()" title="Remove — delete this work order">✕</button></span>` : ""}
-    </div>
-    ${p.archived ? `<div class="row" style="margin-top:12px">${ed ? `<button onclick="pmUnarchive('${p.id}')">Back to board</button>` : ""}</div>` : ""}
-    ${ed && !p.archived ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
-      <select onchange="pmSetStatus('${p.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(p.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}<option value="closed">Closed &amp; Archived</option></select></div>` : ""}
-    ${ed && !p.archived ? projectPanelHTML(p) : ""}
-    
-    ${ed && pmEditOpen && !p.archived ? `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">LABELS</h4>${labelEditorHTML(p)}</div>` : ""}
-  </div>
-  ${pOrders.length ? `<div class="psec"><h3>WORK ORDERS</h3>${pOrders.map(pmOrderRowHTML).join("")}<div class="muted" style="margin-top:6px">Each work order on this project. Click one to open it.</div></div>` : ""}
-  ${parentInstall ? `<div class="psec" style="padding:10px 14px"><span class="muted">This is a line item on order ${esc(lineM[1])}.</span> <button class="small" onclick="openProject('${parentInstall.id}')">Open the order file →</button></div>` : ""}
-  ${childInstalls.length ? `<div class="psec"><h3>WORK ORDERS IN THIS ORDER</h3><div class="flatlist">${childInstalls.map(pmRowHTML).join("")}</div><div class="muted" style="margin-top:6px">Each line item on this order is its own work order. Click one to open it.</div></div>` : ""}
-  <div class="psec sowsec">
-    <h3>WORK ORDER SOW</h3>
-    ${ed && !p.archived && pmSowEditOpen ? `<textarea id="pmSowText" placeholder="Work order scope of work, site notes, access details \u2014 anything the crew or the office needs to know about this job\u2026">${esc(p.sow_text||"")}</textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="pmSaveSow()">Save SOW</button><button onclick="toggleSowEdit()">Cancel</button></div>` : (p.sow_text ? `<div class="sowtext">${esc(p.sow_text)}</div>` : `<div class="muted">No work order SOW entered yet.</div>`) + (ed && !p.archived ? `<div class="row" style="margin-top:8px"><button class="small" onclick="toggleSowEdit()">Edit SOW</button></div>` : "")}
-  </div>
-  <div class="psec">
-    <h3>LINKS</h3>
-    <div class="row">
-      ${pCcUrl ? `<a href="${esc(pCcUrl)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${pJobFiles ? `<a href="${esc(pJobFiles)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
-      ${!pCcUrl && !pJobFiles ? `<span class="muted">No CompanyCam or Work Orders and Proofs link yet${ed ? " — links can be added with the edit (pencil) button above" : ""}.</span>` : ""}
-    </div>
-    ${ed && !p.archived && !pCcUrl ? `<div class="row" style="margin-top:10px"><button onclick="pmCcAddToggle()">＋ Add CompanyCam link</button><span class="muted">No CompanyCam page linked to this work order yet.</span></div>
-    <div id="pmCcAddRow" class="row" style="display:none;margin-top:10px"><input type="text" id="pmCcAddUrl" placeholder="Paste the CompanyCam project link — https://app.companycam.com/…" style="flex:1;min-width:280px"><button class="primary" onclick="pmSaveCcLink('${p.id}')">Save link</button><button onclick="pmCcAddToggle()">Cancel</button></div>` : ""}
-    ${guideBlockHTML(p, ed)}
-    ${stageBlockHTML(p)}
-    ${productsHTML}
-  </div>
-  <div class="psec collapsec closed" id="pmSecPhotos">
-    <h3 class="collaphead" onclick="toggleCollap('pmSecPhotos')">FILES &amp; PHOTOS ${imgs.length ? `<span class="muted" style="font-size:12px">(${imgs.length})</span>` : ""}<span class="chev">▾</span></h3>
-    <div class="collapbody">
-    ${imgs.length ? `<div class="imggrid">${imgs.map(im=>pmFileHTML(im, !p.archived)).join("")}</div>` : `<div class="muted">No files yet.</div>`}
-    ${!p.archived ? `<div class="row" style="margin-top:12px"><label class="uploadbtn">+ Upload files<input type="file" multiple style="display:none" onchange="pmAddImageFiles(this)"></label></div>
-    <div class="row" style="margin-top:8px"><input type="text" id="pmImgUrl" placeholder="…or paste a file link"><input type="text" id="pmImgName" placeholder="Caption (optional)" style="max-width:180px"><button onclick="pmAddImageUrl()">Add link</button></div>` : ""}
-    </div>
-  </div>
-  <div class="psec">
-    <h3>TO-DO LIST</h3>
-    ${todos.length ? todos.map(t=>`<div class="todorow">
-      ${!p.archived ? `<select class="todoselect" onchange="pmSetTodoStatus('${t.id}', this.value)"><option value="todo" ${t.status==="todo"?"selected":""}>To Do</option><option value="doing" ${t.status==="doing"?"selected":""}>Doing</option><option value="done" ${t.status==="done"?"selected":""}>Done</option></select>` : `<span class="pill ${t.status}">${TODO_LABELS[t.status]||"To Do"}</span>`}
-      <span class="todotext ${t.status==="done"?"done":""}">${esc(t.text)}</span>
-      ${!p.archived ? `<button class="small" style="color:#B3261E" onclick="pmDeleteTodo('${t.id}')">✕</button>` : ""}
-    </div>`).join("") : `<div class="muted">Nothing on the list yet.</div>`}
-    ${!p.archived ? `<div class="row" style="margin-top:10px"><input type="text" id="pmTodoText" placeholder="Add a to-do…"><button class="primary" onclick="pmAddTodo()">Add</button></div>` : ""}
-  </div>
-  <div class="psec collapsec closed" id="pmSecNotes">
-    <h3 class="collaphead" onclick="toggleCollap('pmSecNotes')">NOTES ${notes.length ? `<span class="muted" style="font-size:12px">(${notes.length})</span>` : ""}<span class="chev">▾</span></h3>
-    <div class="collapbody">
-    <div class="thread">${notes.length ? notes.map(n=>`<div class="event comment">
-      <span class="who ${n.actor==="Hannah"?"hannah":(n.actor==="Jordan"||n.actor==="Hannah (personal)")?"jordan":"system"}">${esc(n.actor)}</span>
-      <span class="when">${fmtDT(n.created_at)}</span>
-      <div class="body">${esc(n.body)}</div>
-    </div>`).join("") : `<div class="muted">No notes yet.</div>`}</div>
-    ${!p.archived ? `<label>Note for the record</label>
-    <textarea id="pmNoteText" placeholder="Add a note to this project file"></textarea>
-    <div class="row" style="margin-top:8px"><button onclick="pmAddNote()">Add note</button></div>` : ""}
-    </div>
-  </div>`;
-}
-function toggleCollap(id){ var e=document.getElementById(id); if(e) e.classList.toggle("closed"); }
-function togglePmEdit(){ pmEditOpen = !pmEditOpen; renderProject(); }
-function pmEditForm(p){
-  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <div class="formgrid">
-      <div><label>Title</label><input type="text" id="peTitle" value="${esc(p.title||"")}"></div>
-      <div><label>Customer</label><input type="text" id="peCustomer" value="${esc(p.customer||"")}"></div>
-      <div><label>Job #</label><input type="text" id="peJob" value="${esc(p.job_number||"")}"></div>
-      <div><label>Address</label><input type="text" id="peAddress" value="${esc(p.address||"")}"></div>
-      <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
-      <div><label>Project</label><select id="peGroup"><option value="">— None —</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
-    </div>
-    <div style="margin-top:12px"><label>Cover photo or file</label>
-      ${p.cover_url ? (fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image" ? `<img class="coverprev" src="${esc(p.cover_url)}" alt="">` : `<div style="max-width:340px"><a class="filebox" href="${esc(p.cover_url)}" target="_blank" rel="noopener"><span class="ext">${fileExt((p.cover_path||"").split("/").pop()||"", p.cover_url)}</span><span class="fn">${esc((p.cover_path||"").split("/").pop()||"Cover file")}</span></a></div>`) : `<div class="muted">No cover yet — it shows at the top of this project file and on its board card. PDFs and other files work too.</div>`}
-      <div class="row" style="margin-top:6px">
-        <label class="uploadbtn">${p.cover_url ? "Replace cover" : "+ Upload cover"}<input type="file" style="display:none" onchange="pmCoverUpload(this)"></label>
-        ${p.cover_url ? `<button type="button" style="color:#B3261E" onclick="pmCoverRemove()">Remove cover</button>` : ""}
-      </div>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveEdit()">Save changes</button><button onclick="togglePmEdit()">Cancel</button></div>
-  </div>`;
-}
-
-function pmInlineEditHTML(p, sched){
-  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <div class="formgrid">
-      <div><label>Install date</label><input type="date" id="ieDate" value="${sched.date||""}"></div>
-      <div><label>Crew</label>${crewSelectHTML("ieCrew", sched.crew||"")}</div>
-      <div><label>Product due date</label><input type="date" id="ieProdDue" value="${sched.productDue||""}"></div>
-      <div><label>Site contact name</label><input type="text" id="ieCtName" value="${esc(sched.cName||"")}"></div>
-      <div><label>Site contact phone</label><input type="text" id="ieCtPhone" value="${esc(sched.cPhone||"")}"></div>
-      <div><label>Site contact email</label><input type="text" id="ieCtEmail" value="${esc(sched.cEmail||"")}"></div>
-      <div><label>Salesperson</label><input type="text" id="ieSalesperson" value="${esc(p.salesperson||"")}"></div>
-      <div><label>CompanyCam link</label><input type="text" id="peCcam" value="${esc(p.companycam_url||"")}"></div>
-      <div><label>Project</label><select id="peGroup"><option value="">\u2014 None \u2014</option>${pmGroups.map(g=>`<option value="${g.id}" ${p.group_id===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
-    </div>
-    <div style="margin-top:12px"><label>Cover photo or file</label>
-      ${p.cover_url ? (fileKind((p.cover_path||"").split("/").pop()||"", p.cover_url)==="image" ? `<img class="coverprev" src="${esc(p.cover_url)}" alt="">` : `<div style="max-width:340px"><a class="filebox" href="${esc(p.cover_url)}" target="_blank" rel="noopener"><span class="ext">${fileExt((p.cover_path||"").split("/").pop()||"", p.cover_url)}</span><span class="fn">${esc((p.cover_path||"").split("/").pop()||"Cover file")}</span></a></div>`) : `<div class="muted">No cover yet \u2014 it shows at the top of this project file and on its board card. PDFs and other files work too.</div>`}
-      <div class="row" style="margin-top:6px">
-        <label class="uploadbtn">${p.cover_url ? "Replace cover" : "+ Upload cover"}<input type="file" style="display:none" onchange="pmCoverUpload(this)"></label>
-        ${p.cover_url ? `<button type="button" style="color:#B3261E" onclick="pmCoverRemove()">Remove cover</button>` : ""}
-      </div>
-    </div>
-    <div class="row" style="margin-top:12px"><button class="primary" onclick="pmSaveEdit()">Save changes</button><button onclick="togglePmEdit()">Cancel</button><span class="muted">Every line above saves together \u2014 install date and crew save to this job's scheduling card, product due date to its work order.</span></div>
-  </div>`;
-}
-function toggleSowEdit(){ pmSowEditOpen = !pmSowEditOpen; renderProject(); }
-function pmCalBtnHTML(p){
-  const info = pmSchedInfo(p);
-  const onCal = !!(info.card && info.date);
-  return `<span class="caladd"><button class="small" ${onCal ? `style="color:#B3261E"` : ""} onclick="event.stopPropagation();pmCalAddStart(this,'${p.id}')">${onCal ? "Remove from Calendar" : "Add to Install Calendar"}</button></span>`;
-}
-async function pmCalAddStart(btn, pid){
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  const info = pmSchedInfo(p);
-  if(info.card && info.date){
-    if(!confirm("Remove " + (p.job_number || p.title || "this install") + " from the Install Calendar?")) return;
-    await updateRequest(info.card.id, { agreed_date: null, agreed_crew: "", status: "ready-for-install" });
-    if(pmNormStatus(p.status)==="install-scheduled") await pmPatch(pid, { status: "ready-for-install" });
-    toast("Removed from the Install Calendar");
-    if(openProjectId===pid) renderProject(); else renderPm();
-    return;
-  }
-  const date = info.date || info.productDue;
-  if(date){
-    if(info.card){
-      await updateRequest(info.card.id, { agreed_date: date, status: "install-scheduled" });
-    } else {
-      const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
-        address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
-        crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-        corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
-        status: "install-scheduled", agreed_date: date, agreed_crew: info.crew || "", archived: false,
-        pm_project_id: p.id, created_at: nowISO() };
-      const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Added to the Install Calendar.", date: null, crew: null, created_at: nowISO() };
-      await addRequest(r, ev);
-    }
-    toast("Added to the Install Calendar \u2014 " + fmtDate(date));
-    if(openProjectId===pid) renderProject(); else renderPm();
-    return;
-  }
-  const span = btn.closest(".caladd"); if(!span) return;
-  span.dataset.orig = span.innerHTML;
-  span.innerHTML = `<input type="date" value="" style="width:155px"> <button class="small primary" onclick="event.stopPropagation();pmCalAddSave(this,'${pid}')">Add</button> <button class="small" onclick="event.stopPropagation();pmCalAddCancel(this)">Cancel</button>`;
-}
-function pmCalAddCancel(btn){ const span = btn.closest(".caladd"); if(span && span.dataset.orig) span.innerHTML = span.dataset.orig; }
-async function pmCalAddSave(btn, pid){
-  const span = btn.closest(".caladd"); const inp = span ? span.querySelector("input[type=date]") : null;
-  const date = inp ? inp.value : "";
-  if(!date){ toast("Pick a date first."); return; }
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  const info = pmSchedInfo(p);
-  if(info.card){
-    await updateRequest(info.card.id, { agreed_date: date, status: "install-scheduled" });
-  } else {
-    const r = { id: uid(), job_number: p.job_number||"", type: "Install", customer: p.customer||"",
-      address: p.address||"", scope: p.title||"", hours: null, due_date: info.productDue || null,
-      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-      corebridge_url: null, contact_name: p.contact_name||"", contact_phone: p.contact_phone||"", contact_email: p.contact_email||"",
-      status: "install-scheduled", agreed_date: date, agreed_crew: info.crew || "", archived: false,
-      pm_project_id: p.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Added to the Install Calendar.", date: null, crew: null, created_at: nowISO() };
-    await addRequest(r, ev);
-  }
-  toast("Added to the Install Calendar \u2014 " + fmtDate(date));
-  if(span && p) span.outerHTML = pmCalBtnHTML(p);
-  if(openProjectId===pid) renderProject(); else renderPm();
-}
-
-async function pmSaveEdit(){
-  if(!isEditor()) return;
-  const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  const gv = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
-  const patch = { title: gv("peTitle"), customer: gv("peCustomer"), job_number: gv("peJob"),
-    address: gv("peAddress"), companycam_url: gv("peCcam"),
-    contact_name: gv("ieCtName"), contact_phone: gv("ieCtPhone"), contact_email: gv("ieCtEmail"),
-    salesperson: gv("ieSalesperson"),
-    group_id: (document.getElementById("peGroup")||{}).value || null };
-  await pmPatch(p.id, patch);
-  const p2 = pmProjects.find(x=>x.id===openProjectId) || p;
-  const date = (document.getElementById("ieDate")||{}).value || null;
-  const crew = crewValue("ieCrew");
-  const info = pmSchedInfo(p2);
-  if(info.card){
-    const cp = { agreed_date: date, agreed_crew: crew };
-    const st = normStatus(info.card.status);
-    if(date && st !== "install-scheduled" && st !== "completed" && st !== "closed") cp.status = "install-scheduled";
-    await updateRequest(info.card.id, cp);
-  } else if(date){
-    const r = { id: uid(), job_number: patch.job_number || p2.job_number || "", type: "Install", customer: patch.customer || "",
-      address: patch.address || "", scope: patch.title || "", hours: null, due_date: (document.getElementById("ieProdDue")||{}).value || null,
-      crew_needed: "", requested_by: actor, notes: "", heavy: false, site_env: null, digging: false,
-      corebridge_url: null, contact_name: patch.contact_name, contact_phone: patch.contact_phone, contact_email: patch.contact_email,
-      status: "install-scheduled", agreed_date: date, agreed_crew: crew, archived: false,
-      pm_project_id: p2.id, created_at: nowISO() };
-    const ev = { id: uid(), request_id: r.id, actor: actor, type: "created", body: "Schedule set from the work order page.", date: null, crew: null, created_at: nowISO() };
-    await addRequest(r, ev);
-  }
-  const pd = (document.getElementById("ieProdDue")||{}).value || null;
-  const ords = pmOrders.filter(o=>o.project_id===p2.id);
-  if(ords.length){
-    const tgt = ords.slice().sort((a,b)=>String(b.due_date||"").localeCompare(String(a.due_date||"")))[0];
-    if(String(tgt.due_date||"") !== String(pd||"")) await pmOrdPatch(tgt.id, { due_date: pd });
-  } else if(pd){
-    const row = { id: uid(), project_id: p2.id, location_id: null, order_number: "", title: "", cb_status: "", tracker_status: "", due_date: pd, total: null, balance: null, companycam_url: "", jobfiles_url: "", corebridge_url: "", products: [], sources: {}, last_synced_at: null, created_at: nowISO(), updated_at: nowISO() };
-    if(SHARED){ const { error } = await sb.from("pm_orders").insert(row); if(error) toast("Product due date failed: " + error.message); else pmOrders.push(row); }
-    else pmOrders.push(row);
-  }
-  pmEditOpen = false;
-  toast("Work order saved \u2713");
-  renderProject();
-}async function pmDeleteProject(){
-  if(!isEditor()) return;
-  const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  if(!confirm("Delete " + (p.title||"this project") + " permanently?\n\nThis removes the work order file with its images, to-dos and notes. This cannot be undone.")) return;
-  if(!SHARED){
-    pmProjects = pmProjects.filter(x=>x.id!==p.id);
-    pmTodos = pmTodos.filter(x=>x.project_id!==p.id);
-    pmNotes = pmNotes.filter(x=>x.project_id!==p.id);
-    pmImages = pmImages.filter(x=>x.project_id!==p.id);
-    pmLocations = pmLocations.filter(x=>x.project_id!==p.id);
-    pmOrders = pmOrders.filter(x=>x.project_id!==p.id);
-    openProjectId = null; openLocationId = null; openOrderId = null; saveLocal(); backToPm(); toast("Work order deleted"); return;
-  }
-  const imgs = pmImages.filter(x=>x.project_id===p.id && x.path);
-  if(imgs.length){ try{ await sb.storage.from("pm-images").remove(imgs.map(x=>x.path)); }catch(e){} }
-  if(p.cover_path){ try{ await sb.storage.from("pm-images").remove([p.cover_path]); }catch(e){} }
-  const { error } = await sb.from("pm_projects").delete().eq("id", p.id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  openProjectId = null; await loadData(); backToPm(); toast("Project deleted");
-}
-async function pmAddTodo(){
-  const inp = document.getElementById("pmTodoText");
-  const text = inp.value.trim(); if(!text) return;
-  const row = { id: uid(), project_id: openProjectId, text, status: "todo", created_by: actor, created_at: nowISO() };
-  if(!SHARED){ pmTodos.push(row); await pmAfter(); return; }
-  const { error } = await sb.from("pm_todos").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmSetTodoStatus(id, status){
-  if(!SHARED){ const t = pmTodos.find(x=>x.id===id); if(t) t.status = status; await pmAfter(); return; }
-  const { error } = await sb.from("pm_todos").update({status}).eq("id", id);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmDeleteTodo(id){
-  if(!SHARED){ pmTodos = pmTodos.filter(x=>x.id!==id); await pmAfter(); return; }
-  const { error } = await sb.from("pm_todos").delete().eq("id", id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmAddNote(){
-  const inp = document.getElementById("pmNoteText");
-  const body = inp.value.trim(); if(!body) return;
-  const row = { id: uid(), project_id: openProjectId, actor, body, created_at: nowISO() };
-  if(!SHARED){ pmNotes.push(row); await pmAfter(); return; }
-  const { error } = await sb.from("pm_notes").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmAddImageFiles(inp){
-  const files = Array.from(inp.files||[]); if(!files.length) return;
-  if(!SHARED){
-    for(const f of files){
-      const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
-      pmImages.push({ id: uid(), project_id: openProjectId, url, path: "", name: f.name, created_by: actor, created_at: nowISO() });
-    }
-    inp.value = ""; await pmAfter(); return;
-  }
-  for(const f of files){
-    const path = openProjectId + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-    const { error } = await sb.storage.from("pm-images").upload(path, f);
-    if(error){ toast("Upload failed: " + error.message); continue; }
-    const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
-    const { error: e2 } = await sb.from("pm_images").insert({ id: uid(), project_id: openProjectId, url, path, name: f.name, created_by: actor, created_at: nowISO() });
-    if(e2) toast("Save failed: " + e2.message);
-  }
-  inp.value = ""; await pmAfter();
-}
-async function pmAddImageUrl(){
-  const url = document.getElementById("pmImgUrl").value.trim(); if(!url) return;
-  const name = document.getElementById("pmImgName").value.trim();
-  const row = { id: uid(), project_id: openProjectId, url, path: "", name, created_by: actor, created_at: nowISO() };
-  if(!SHARED){ pmImages.push(row); await pmAfter(); return; }
-  const { error } = await sb.from("pm_images").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmAfter();
-}
-async function pmDeleteImage(id){
-  const im = pmImages.find(x=>x.id===id); if(!im) return;
-  if(!SHARED){ pmImages = pmImages.filter(x=>x.id!==id); await pmAfter(); return; }
-  if(im.path){ try{ await sb.storage.from("pm-images").remove([im.path]); }catch(e){} }
-  const { error } = await sb.from("pm_images").delete().eq("id", id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  await pmAfter();
-}
-
-/* ---------------- PM cover photos, locations & orders ---------------- */
-async function pmRefresh(){
-  if(SHARED){ await loadData(); return; }
-  saveLocal(); renderPm();
-  if(openProjectId) renderProject();
-  if(openLocationId) renderLocation();
-  if(openOrderId) renderOrder();
-}
-async function pmCoverUpload(inp){
-  if(!isEditor()) return;
-  const f = (inp.files||[])[0]; if(!f) return;
-  const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  if(!SHARED){
-    const url = await new Promise(res=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f); });
-    await pmPatch(p.id, {cover_url: url, cover_path: ""});
-    toast("Cover set"); return;
-  }
-  const path = "covers/" + p.id + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-  const { error } = await sb.storage.from("pm-images").upload(path, f);
-  if(error){ toast("Upload failed: " + error.message); return; }
-  if(p.cover_path){ try{ await sb.storage.from("pm-images").remove([p.cover_path]); }catch(e){} }
-  const url = sb.storage.from("pm-images").getPublicUrl(path).data.publicUrl;
-  await pmPatch(p.id, {cover_url: url, cover_path: path});
-  toast("Cover set");
-}
-async function pmCoverRemove(){
-  if(!isEditor()) return;
-  const p = pmProjects.find(x=>x.id===openProjectId); if(!p) return;
-  if(SHARED && p.cover_path){ try{ await sb.storage.from("pm-images").remove([p.cover_path]); }catch(e){} }
-  await pmPatch(p.id, {cover_url: "", cover_path: ""});
-  toast("Cover removed");
-}
-
-async function pmSaveSow(){
-  const ta = document.getElementById("pmSowText"); if(!ta) return;
-  const v = ta.value;
-  const p0 = pmProjects.find(x=>x.id===openProjectId); if(!p0) return;
-  p0.sow_text = v;
-  if(!SHARED){ toast("Work order SOW saved \u2713"); pmSowEditOpen = false; renderProject(); return; }
-  await pmPatch(p0.id, {sow_text: v});
-  const p1 = pmProjects.find(x=>x.id===openProjectId);
-  pmSowEditOpen = false; renderProject();
-  if(p1 && (p1.sow_text||"") === v) toast("Work order SOW saved \u2713");
-}
-
-async function pmDeleteOrderById(id){ openOrderId = id; await pmDeleteOrder(); }
-async function pmDeleteLocationById(id){ openLocationId = id; await pmDeleteLocation(); }
-
-function pmLocCounts(lid){
-  const t = pmTodos.filter(x=>x.location_id===lid);
-  return { open: t.filter(x=>x.status!=="done").length, total: t.length,
-           notes: pmNotes.filter(x=>x.location_id===lid).length };
-}
-async function pmLocPatch(id, patch){
-  patch.updated_at = nowISO();
-  if(!SHARED){ const l = pmLocations.find(x=>x.id===id); if(l) Object.assign(l, patch); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_locations").update(patch).eq("id", id);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-}
-async function pmAddLocation(){
-  if(!isEditor()) return;
-  const name = document.getElementById("pmLocName").value.trim();
-  if(!name){ toast("Give the location a name"); return; }
-  const row = { id: uid(), project_id: openProjectId, name,
-    address: document.getElementById("pmLocAddr").value.trim(),
-    status: "planning", sort: pmLocations.filter(x=>x.project_id===openProjectId).length,
-    created_at: nowISO(), updated_at: nowISO() };
-  if(!SHARED){ pmLocations.push(row); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_locations").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-  toast("Location added");
-}
-function openLocation(id){
-  const l = pmLocations.find(x=>x.id===id); if(!l) return;
-  navPush();
-  openProjectId = l.project_id; openLocationId = id; openOrderId = null; pmLocEditOpen = false;
-  showScreen("location"); renderLocation();
-}
-function backToProject(){ openLocationId = null; openOrderId = null; showScreen("project"); renderProject(); }
-async function pmSetLocStatus(id, value){ if(!isEditor()) return; await pmLocPatch(id, {status:value}); toast("Status: " + pmStatusLabel(value)); }
-function toggleLocEdit(){ pmLocEditOpen = !pmLocEditOpen; renderLocation(); }
-function pmLocEditForm(l){
-  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <div class="formgrid">
-      <div><label>Location name</label><input type="text" id="leName" value="${esc(l.name||"")}"></div>
-      <div><label>Address</label><input type="text" id="leAddr" value="${esc(l.address||"")}"></div>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveLocEdit()">Save changes</button><button onclick="toggleLocEdit()">Cancel</button></div>
-  </div>`;
-}
-async function pmSaveLocEdit(){
-  if(!isEditor()) return;
-  pmLocEditOpen = false;
-  await pmLocPatch(openLocationId, { name: document.getElementById("leName").value.trim(), address: document.getElementById("leAddr").value.trim() });
-  toast("Location saved");
-}
-async function pmDeleteLocation(){
-  if(!isEditor()) return;
-  const l = pmLocations.find(x=>x.id===openLocationId); if(!l) return;
-  if(!confirm("Delete the location \"" + (l.name||"") + "\" permanently?\n\nIts order pages, to-dos and notes go with it. This cannot be undone.")) return;
-  if(!SHARED){
-    pmLocations = pmLocations.filter(x=>x.id!==l.id);
-    pmOrders = pmOrders.filter(x=>x.location_id!==l.id);
-    pmTodos = pmTodos.filter(x=>x.location_id!==l.id);
-    pmNotes = pmNotes.filter(x=>x.location_id!==l.id);
-    openLocationId = null; await pmRefresh(); backToProject(); toast("Location deleted"); return;
-  }
-  await sb.from("pm_todos").delete().eq("location_id", l.id);
-  await sb.from("pm_notes").delete().eq("location_id", l.id);
-  const { error } = await sb.from("pm_locations").delete().eq("id", l.id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  openLocationId = null; await loadData(); backToProject(); toast("Location deleted");
-}
-function renderLocation(){
-  const wrap = document.getElementById("locationProfile"); if(!wrap) return;
-  const l = pmLocations.find(x=>x.id===openLocationId);
-  if(!l){ wrap.innerHTML = `<div class="empty">Location not found.</div>`; return; }
-  const p = pmProjects.find(x=>x.id===l.project_id);
-  document.getElementById("locBannerTitle").textContent = (l.name||"LOCATION").toUpperCase();
-  document.getElementById("locBannerSub").textContent = (p ? (p.title||"") : "") + (l.address ? " • " + l.address : "");
-  const ed = isEditor() && !(p && p.archived);
-  const orders = pmOrders.filter(o=>o.location_id===l.id);
-  const todos = pmTodos.filter(x=>x.location_id===l.id);
-  const notes = pmNotes.filter(x=>x.location_id===l.id);
-  wrap.innerHTML = `
-  <div class="psec">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-      <div>
-        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(l.name||"Location")}</h2>
-        <div class="muted" style="margin-top:4px">${p ? esc(p.title||"") + (p.customer ? " • " + esc(p.customer) : "") : ""}${l.address ? "<br>" + esc(l.address) : ""}</div>
-        <div style="margin-top:8px"><span class="pill">${pmStatusLabel(pmNormStatus(l.status))}</span></div>
-        <div class="calkv" style="margin-top:12px">
-          ${p ? `<div><div class="k">PROJECT</div><div class="v">${esc(p.title||"")}</div></div>` : ""}
-          ${l.address ? `<div><div class="k">ADDRESS</div><div class="v">${esc(l.address)}</div></div>` : ""}
-          <div><div class="k">ORDERS</div><div class="v">${orders.length}</div></div>
-          <div><div class="k">OPEN TO-DOS</div><div class="v">${todos.filter(x=>x.status!=="done").length}</div></div>
-        </div>
-      </div>
-      ${ed ? `<span style="display:flex;gap:8px"><button class="editicon" onclick="toggleLocEdit()" title="Edit location">✎</button><button class="editicon del" onclick="pmDeleteLocation()" title="Delete this location">✕</button></span>` : ""}
-    </div>
-    ${ed ? `<div class="row" style="margin-top:12px;align-items:center"><label style="margin:0">Status</label>
-      <select onchange="pmSetLocStatus('${l.id}', this.value)" style="max-width:240px">${PM_STATUSES.map(s=>`<option value="${s.id}" ${pmNormStatus(l.status)===s.id?"selected":""}>${pmStatusLabel(s.id)}</option>`).join("")}</select></div>` : ""}
-    ${ed && pmLocEditOpen ? pmLocEditForm(l) : ""}
-  </div>
-  <div class="psec">
-    <h3>COREBRIDGE ORDERS</h3>
-    ${orders.length ? `<div class="locgrid">${orders.map(o=>`<div class="loccard" onclick="openOrder('${o.id}')">
-      <div class="lname">${esc(o.order_number||"Order")}</div>
-      ${o.title ? `<div class="muted">${esc(o.title)}</div>` : ""}
-      <div class="meta" style="margin-top:6px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span> ` : ""}${o.due_date ? `<span class="pill">Due ${fmtDate(o.due_date)}</span> ` : ""}</div>
-    </div>`).join("")}</div>` : `<div class="muted">No orders yet — add the order numbers for this location.</div>`}
-    ${ed ? `<div class="row" style="margin-top:12px"><input type="text" id="pmOrdNum" placeholder="Order # (e.g. I-CH-95448)" style="max-width:220px"><input type="text" id="pmOrdTitle" placeholder="Title (optional)"><button class="primary" onclick="pmAddOrder()">+ Add order</button></div>` : ""}
-  </div>
-  <div class="psec">
-    <h3>TO-DO LIST</h3>
-    ${todos.length ? todos.map(t=>`<div class="todorow">
-      ${ed ? `<select class="todoselect" onchange="pmLocSetTodoStatus('${t.id}', this.value)"><option value="todo" ${t.status==="todo"?"selected":""}>To Do</option><option value="doing" ${t.status==="doing"?"selected":""}>Doing</option><option value="done" ${t.status==="done"?"selected":""}>Done</option></select>` : `<span class="pill ${t.status}">${TODO_LABELS[t.status]||"To Do"}</span>`}
-      <span class="todotext ${t.status==="done"?"done":""}">${esc(t.text)}</span>
-      ${ed ? `<button class="small" style="color:#B3261E" onclick="pmLocDeleteTodo('${t.id}')">✕</button>` : ""}
-    </div>`).join("") : `<div class="muted">Nothing on the list yet.</div>`}
-    ${ed ? `<div class="row" style="margin-top:10px"><input type="text" id="pmLocTodoText" placeholder="Add a to-do for this location…"><button class="primary" onclick="pmLocAddTodo()">Add</button></div>` : ""}
-  </div>
-  <div class="psec collapsec closed" id="pmSecNotes">
-    <h3 class="collaphead" onclick="toggleCollap('pmSecNotes')">NOTES ${notes.length ? `<span class="muted" style="font-size:12px">(${notes.length})</span>` : ""}<span class="chev">▾</span></h3>
-    <div class="collapbody">
-    <div class="thread">${notes.length ? notes.map(n=>`<div class="event comment">
-      <span class="who ${n.actor==="Hannah"?"hannah":(n.actor==="Jordan"||n.actor==="Hannah (personal)")?"jordan":"system"}">${esc(n.actor)}</span>
-      <span class="when">${fmtDT(n.created_at)}</span>
-      <div class="body">${esc(n.body)}</div>
-    </div>`).join("") : `<div class="muted">No notes yet.</div>`}</div>
-    <label>Note for the record</label>
-    <textarea id="pmLocNoteText" placeholder="Add a note to this location"></textarea>
-    <div class="row" style="margin-top:8px"><button onclick="pmLocAddNote()">Add note</button></div>
-  </div>`;
-}
-async function pmLocAddTodo(){
-  if(!isEditor()) return;
-  const inp = document.getElementById("pmLocTodoText");
-  const text = inp.value.trim(); if(!text) return;
-  const row = { id: uid(), project_id: openProjectId, location_id: openLocationId, text, status: "todo", created_by: actor, created_at: nowISO() };
-  if(!SHARED){ pmTodos.push(row); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_todos").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-}
-async function pmLocSetTodoStatus(id, status){
-  if(!isEditor()) return;
-  if(!SHARED){ const t = pmTodos.find(x=>x.id===id); if(t) t.status = status; await pmRefresh(); return; }
-  const { error } = await sb.from("pm_todos").update({status}).eq("id", id);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-}
-async function pmLocDeleteTodo(id){
-  if(!isEditor()) return;
-  if(!SHARED){ pmTodos = pmTodos.filter(x=>x.id!==id); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_todos").delete().eq("id", id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  await pmRefresh();
-}
-async function pmLocAddNote(){
-  const inp = document.getElementById("pmLocNoteText");
-  const body = inp.value.trim(); if(!body) return;
-  const row = { id: uid(), project_id: openProjectId, location_id: openLocationId, actor, body, created_at: nowISO() };
-  if(!SHARED){ pmNotes.push(row); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_notes").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-}
-
-/* ---------------- PM orders ---------------- */
-function fmtMoney(n){
-  if(n===null || n===undefined || n==="") return "—";
-  const v = Number(n); if(isNaN(v)) return "—";
-  return "$" + v.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
-}
-function fmtDate(d){
-  if(!d) return "—";
-  const dt = new Date(String(d).slice(0,10) + "T12:00:00");
-  return isNaN(dt) ? String(d) : dt.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"});
-}
-function fmtSync(iso){
-  if(!iso) return "never";
-  const d = new Date(iso);
-  return isNaN(d) ? "never" : d.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " " + d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
-}
-async function pmOrdPatch(id, patch){
-  patch.updated_at = nowISO();
-  if(!SHARED){ const o = pmOrders.find(x=>x.id===id); if(o) Object.assign(o, patch); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_orders").update(patch).eq("id", id);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-}
-async function pmAddOrder(){
-  if(!isEditor()) return;
-  const num = document.getElementById("pmOrdNum").value.trim();
-  if(!num){ toast("Enter the order number"); return; }
-  const row = { id: uid(), location_id: openLocationId, project_id: openProjectId,
-    order_number: num, title: document.getElementById("pmOrdTitle").value.trim(),
-    cb_status: "", tracker_status: "", due_date: null, total: null, balance: null,
-    companycam_url: "", jobfiles_url: "", products: [], sources: {}, last_synced_at: null,
-    created_at: nowISO(), updated_at: nowISO() };
-  if(!SHARED){ pmOrders.push(row); await pmRefresh(); return; }
-  const { error } = await sb.from("pm_orders").insert(row);
-  if(error){ toast("Save failed: " + error.message); return; }
-  await pmRefresh();
-  toast("Order added — add its files to fill in its page");
-}
-function openOrder(id){
-  const o = pmOrders.find(x=>x.id===id); if(!o) return;
-  navPush();
-  openLocationId = o.location_id; openProjectId = o.project_id; openOrderId = id; pmOrdEditOpen = false; ordEditProds = null;
-  showScreen("order"); renderOrder();
-}
-function backToLocation(){ openOrderId = null; showScreen("location"); renderLocation(); }
-let ordEditProds = null;
-function pmOrdProdRowsHTML(o){
-  const prods = ordEditProds || (Array.isArray(o.products) ? o.products : []);
-  if(!prods.length) return `<div class="muted">No products yet \u2014 add the first line below.</div>`;
-  return prods.map((pr,i)=>`<div class="row" style="gap:6px;margin-top:6px;align-items:center">
-    <input type="text" id="oePrName${i}" value="${esc(pr.name||"")}" placeholder="Product name" style="flex:2;min-width:140px">
-    <input type="text" id="oePrDesc${i}" value="${esc(pr.desc||"")}" placeholder="Details \u2014 material, size, qty" style="flex:3;min-width:160px">
-    <input type="date" id="oePrDue${i}" value="${esc(pr.due||"")}" style="max-width:150px">
-    <input type="text" id="oePrStatus${i}" value="${esc(pr.status||"")}" placeholder="Status" style="flex:1;min-width:110px">
-    <button type="button" class="small" style="color:#B3261E" onclick="pmOrdProdDel(${i})" title="Remove this product">\u2715</button>
-  </div>`).join("");
-}
-function pmOrdProdCollect(){
-  const out = [];
-  for(let i=0; document.getElementById("oePrName"+i); i++){
-    out.push({ name: document.getElementById("oePrName"+i).value.trim(),
-      desc: document.getElementById("oePrDesc"+i).value.trim(),
-      due: document.getElementById("oePrDue"+i).value || "",
-      status: document.getElementById("oePrStatus"+i).value.trim() });
-  }
-  return out;
-}
-function pmOrdProdAdd(){ ordEditProds = pmOrdProdCollect(); ordEditProds.push({name:"",desc:"",due:"",status:""}); renderOrder(); }
-function pmOrdProdDel(i){ ordEditProds = pmOrdProdCollect(); ordEditProds.splice(i,1); renderOrder(); }
-function toggleOrdEdit(){ pmOrdEditOpen = !pmOrdEditOpen; if(pmOrdEditOpen){ const o = pmOrders.find(x=>x.id===openOrderId); ordEditProds = o ? JSON.parse(JSON.stringify(Array.isArray(o.products) ? o.products : [])) : []; } else ordEditProds = null; renderOrder(); }
-function pmOrdEditForm(o){
-  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <div class="formgrid">
-      <div><label>Order #</label><input type="text" id="oeNum" value="${esc(o.order_number||"")}"></div>
-      <div><label>Title</label><input type="text" id="oeTitle" value="${esc(o.title||"")}"></div>
-      <div><label>CompanyCam link</label><input type="text" id="oeCcam" value="${esc(o.companycam_url||"")}"></div>
-      <div><label>Work Orders and Proofs link</label><input type="text" id="oeFiles" value="${esc(o.jobfiles_url||"")}"></div>
-      <div><label>Product due date</label><input type="date" id="oeDue" value="${esc(o.due_date||"")}"></div>
-      <div><label>Order status</label><input type="text" id="oeStatus" value="${esc(o.cb_status||"")}"></div>
-    </div>
-    <div style="margin-top:12px"><label>Products \u2014 name / details / due / status</label>
-      <div id="oeProds">${pmOrdProdRowsHTML(o)}</div>
-      <div class="row" style="margin-top:6px"><button type="button" class="small" onclick="pmOrdProdAdd()">+ Add product</button><span class="muted">These lines come from the uploaded work order \u2014 edit them here.</span></div>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="pmSaveOrdEdit()">Save changes</button><button onclick="toggleOrdEdit()">Cancel</button></div>
-  </div>`;
-}
-async function pmSaveOrdEdit(){
-  if(!isEditor()) return;
-  pmOrdEditOpen = false;
-  await pmOrdPatch(openOrderId, { order_number: document.getElementById("oeNum").value.trim(),
-    title: document.getElementById("oeTitle").value.trim(),
-    companycam_url: document.getElementById("oeCcam").value.trim(),
-    jobfiles_url: document.getElementById("oeFiles").value.trim(),
-    due_date: document.getElementById("oeDue").value || null,
-    products: pmOrdProdCollect(),
-    cb_status: document.getElementById("oeStatus").value.trim() });
-  ordEditProds = null;
-  toast("Order saved");
-}
-async function pmDeleteOrder(){
-  if(!isEditor()) return;
-  const o = pmOrders.find(x=>x.id===openOrderId); if(!o) return;
-  if(!confirm("Delete the order page for " + (o.order_number||"this order") + "?\n\nThis cannot be undone.")) return;
-  if(!SHARED){ const destLoc = !!o.location_id; pmOrders = pmOrders.filter(x=>x.id!==o.id); openOrderId = null; await pmRefresh(); if(destLoc){ showScreen("location"); renderLocation(); } else { showScreen("project"); renderProject(); } toast("Order deleted"); return; }
-  const { error } = await sb.from("pm_orders").delete().eq("id", o.id);
-  if(error){ toast("Delete failed: " + error.message); return; }
-  openOrderId = null; await loadData(); if(o.location_id){ showScreen("location"); renderLocation(); } else { showScreen("project"); renderProject(); } toast("Order deleted");
-}
-function renderOrder(){
-  const wrap = document.getElementById("orderProfile"); if(!wrap) return;
-  const o = pmOrders.find(x=>x.id===openOrderId);
-  if(!o){ wrap.innerHTML = `<div class="empty">Order not found.</div>`; return; }
-  const l = pmLocations.find(x=>x.id===o.location_id);
-  const p = pmProjects.find(x=>x.id===o.project_id);
-  document.getElementById("ordBannerTitle").textContent = o.order_number || "ORDER";
-  document.getElementById("ordBannerSub").textContent = (p ? (p.title||"") : "") + (l ? " • " + (l.name||"") : "");
-  document.getElementById("ordBackBtn").textContent = o.location_id ? "← Location" : "← Project file";
-  const ed = isEditor() && !(p && p.archived);
-  const prods = Array.isArray(o.products) ? o.products : [];
-  const src = (o.sources && typeof o.sources==="object") ? o.sources : {};
-  const srcBits = [["Tracker", src.tracker], ["CompanyCam", src.companycam], ["Work Orders and Proofs", src.drive]].filter(x=>x[1]).map(x=>x[0] + " " + fmtSync(x[1])).join(" · ");
-  wrap.innerHTML = `
-  <div class="psec">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-      <div>
-        <h2 style="margin:0;color:var(--ink);font-size:19px">${esc(o.order_number||"Order")}</h2>
-        <div class="muted" style="margin-top:4px">${esc(o.title||"")}${p ? "<br>" + esc(p.title||"") : ""}${l ? " • " + esc(l.name||"") : ""}</div>
-        <div style="margin-top:8px">${o.cb_status ? `<span class="pill">${esc(o.cb_status)}</span> ` : ""}${o.tracker_status ? `<span class="pill">Tracker: ${esc(o.tracker_status)}</span>` : ""}</div>
-      </div>
-      ${ed ? `<span style="display:flex;gap:8px"><button class="editicon" onclick="toggleOrdEdit()" title="Edit order">✎</button><button class="editicon del" onclick="pmDeleteOrder()" title="Delete this order page">✕</button></span>` : ""}
-    </div>
-    ${ed && pmOrdEditOpen ? pmOrdEditForm(o) : ""}
-    <div class="calkv" style="margin-top:14px">
-      <div><div class="k">ORDER STATUS</div><div class="v">${esc(o.cb_status||"—")}</div></div>
-      <div><div class="k">TRACKER STATUS</div><div class="v">${esc(o.tracker_status||"—")}</div></div>
-      <div><div class="k">PRODUCT DUE DATE</div><div class="v">${o.due_date ? fmtDate(o.due_date) : "—"}</div></div>
-      <div><div class="k">LAST UPDATED</div><div class="v">${o.last_synced_at ? fmtSync(o.last_synced_at) : "—"}</div></div>
-    </div>
-    <div class="row" style="margin-top:14px">
-      ${o.companycam_url ? `<a href="${esc(o.companycam_url)}" target="_blank" rel="noopener"><button>Open in CompanyCam</button></a>` : ""}
-      ${o.jobfiles_url ? `<a href="${esc(o.jobfiles_url)}" target="_blank" rel="noopener"><button>Work Orders and Proofs</button></a>` : ""}
-      ${guideActionHTML(o.order_number)}${printGuideBtnHTML(o.order_number)}
-    </div>
-    ${srcBits ? `<div class="muted" style="margin-top:10px">Updated: ${esc(srcBits)}</div>` : `<div class="muted" style="margin-top:10px">Nothing here yet — add the work order and proofs to fill this page in.</div>`}
-  </div>
-  <div class="psec">
-    <h3>PRODUCTS</h3>
-    ${prods.length ? `<table class="ordtable"><tr><th style="width:34%">Product</th><th>Details</th><th style="width:110px">Due</th><th style="width:130px">Status</th></tr>
-      ${prods.map(pr=>`<tr><td>${esc(scrubMoney(pr.name||""))}</td><td>${esc(scrubMoney(pr.desc||""))}</td><td>${pr.due ? fmtDate(pr.due) : "—"}</td><td>${esc(pr.status||"")}</td></tr>`).join("")}
-    </table>` : `<div class="muted">No product data yet — add the work order to fill this in.</div>`}
-  </div>`;
-}
 
 /* ---------------- Actor / auth ---------------- */
 
-const ALL_ROOMS = ["scheduling","tracker","pm","catalog","catalog:amking","catalog:greystar","catalog:apex","permit:admin"];
+const ALL_ROOMS = ["scheduling","tracker","catalog","catalog:amking","catalog:greystar","catalog:apex","permit:admin"];
 /* Mission Control rooms vs. individual sign catalogs. "catalog" is the
    master/staff catalog (all catalogs); "catalog:<slug>" is one client's
    catalog only and never implies the master catalog. */
-const MC_ROOMS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["pm","Project Management"], ["catalog","Master Catalog (all catalogs)"], ["permit:admin","Permit Express"] ];
+const MC_ROOMS = [ ["scheduling","Scheduling"], ["tracker","The Tracker"], ["catalog","Master Catalog (all catalogs)"], ["permit:admin","Permit Express"] ];
 const CATALOG_ROOMS = [ ["catalog:amking","A M King"], ["catalog:greystar","Greystar"], ["catalog:apex","Apex"] ];
 const ROOM_DEFS = MC_ROOMS.concat(CATALOG_ROOMS.map(([k,label])=>[k, label + " Sign Catalog"]));
 const ROOM_LABELS = {}; ROOM_DEFS.forEach(([k,label])=>{ ROOM_LABELS[k] = label; });
@@ -4491,7 +2378,7 @@ function myRoomRole(k){
 function canRoom(k){ return myRooms().includes(k); }
 function isAdmin(){ return myRole() === "admin"; }
 function applyAccess(){
-  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", pm:"roomCardPm", catalog:"roomCardCatalog", "permit:admin":"roomCardPermit" };
+  const map = { scheduling:"roomCardScheduling", tracker:"roomCardTracker", catalog:"roomCardCatalog", "permit:admin":"roomCardPermit" };
   for(const k in map){ const el = document.getElementById(map[k]); if(el) el.style.display = canRoom(k) ? "" : "none"; }
   const ac = document.getElementById("roomCardAdmin"); if(ac) ac.style.display = isAdmin() ? "" : "none";
   /* Individual catalog cards: a user with catalog:<slug> (and no master
@@ -4515,32 +2402,6 @@ function applyAccess(){
   if(na) na.classList.toggle("hidden", !(SHARED && session && !isAdmin() && myRooms().length === 0));
 }
 function enterAdmin(){ if(!isAdmin()){ toast("HQ is Super Admin only."); return; } navPush(); showScreen("admin"); renderAdmin(); }
-function projLabelIds(p){ return (p.labels || "").split(",").map(s=>s.trim()).filter(Boolean); }
-function labelById(id){ return appLabels.find(l=>l.id===id); }
-function labelChipsHTML(p){
-  const ls = projLabelIds(p).map(labelById).filter(Boolean);
-  if(!ls.length) return "";
-  return `<div class="lblrow">${ls.map(l=>`<span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}</span>`).join("")}</div>`;
-}
-function labelEditorHTML(p){
-  const ids = projLabelIds(p);
-  const applied = ids.map(labelById).filter(Boolean);
-  const avail = appLabels.filter(l=>!ids.includes(l.id));
-  const chips = applied.length ? applied.map(l=>`<span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}${isEditor() ? `<button class="lblx" onclick="pmRemoveLabel('${p.id}','${l.id}')" title="Remove label">✕</button>` : ""}</span>`).join("") : `<span class="muted">No labels yet.</span>`;
-  let h = `<div class="lblrow" style="margin-top:0">${chips}</div>`;
-  if(isEditor() && avail.length) h += `<div class="row" style="margin-top:10px"><select id="pmLabelPick" style="max-width:240px">${avail.map(l=>`<option value="${l.id}">${esc(l.icon||"")} ${esc(l.name)}</option>`).join("")}</select><button class="small primary" onclick="pmAddLabel('${p.id}', document.getElementById('pmLabelPick').value)">Add label</button></div>`;
-  if(isEditor()) h += `<div class="muted" style="margin-top:6px">The label list itself is managed in HQ.</div>`;
-  return h;
-}
-async function pmAddLabel(pid, lid){
-  const p = pmProjects.find(x=>x.id===pid); if(!p || !lid) return;
-  const ids = projLabelIds(p); if(ids.includes(lid)) return;
-  ids.push(lid); await pmPatch(pid, {labels: ids.join(",")});
-}
-async function pmRemoveLabel(pid, lid){
-  const p = pmProjects.find(x=>x.id===pid); if(!p) return;
-  await pmPatch(pid, {labels: projLabelIds(p).filter(x=>x!==lid).join(",")});
-}
 async function hqAddLabel(){
   if(!isAdmin()) return;
   const name = document.getElementById("hql_name").value.trim();
@@ -4556,16 +2417,13 @@ async function hqAddLabel(){
 async function hqDeleteLabel(id){
   if(!isAdmin()) return;
   const l = labelById(id); if(!l) return;
-  const used = pmProjects.filter(p=>projLabelIds(p).includes(id));
-  if(!confirm(`Delete the "${l.name}" label? It will also be removed from ${used.length} project${used.length===1?"":"s"}.`)) return;
+  if(!confirm(`Delete the "${l.name}" label?`)) return;
   if(SHARED){
     const { error } = await sb.from("app_labels").delete().eq("id", id);
     if(error){ toast("Delete failed: " + error.message); return; }
-    for(const p of used){ await sb.from("pm_projects").update({labels: projLabelIds(p).filter(x=>x!==id).join(","), updated_at: nowISO()}).eq("id", p.id); }
     await loadData();
   } else {
     appLabels = appLabels.filter(x=>x.id!==id);
-    used.forEach(p=>{ p.labels = projLabelIds(p).filter(x=>x!==id).join(","); });
   }
   renderAdmin(); toast("Label deleted.");
 }
@@ -4863,32 +2721,19 @@ function renderAdmin(){
     hqSyncRoomCheckVisibility(el);
     return;
   }
-  const gq = guideRequests.filter(g=>g.status==="queued"||g.status==="building").length;
-  const sq = stageRequests.filter(g=>g.status==="queued"||g.status==="building").length;
-  const failed = guideRequests.filter(g=>g.status==="failed").map(g=>["Install guide", g]).concat(stageRequests.filter(g=>g.status==="failed").map(g=>["Parts list", g]));
-  const labelRows = appLabels.length ? appLabels.map(l=>{
-    const n = pmProjects.filter(p=>projLabelIds(p).includes(l.id)).length;
-    return `<div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><span class="lblchip" style="background:${esc(l.color||"#5B2E86")}">${esc(l.icon||"")} ${esc(l.name)}</span><span class="muted">${n} project${n===1?"":"s"}</span><span style="margin-left:auto"></span><button class="small red" onclick="hqDeleteLabel('${l.id}')">Delete</button></div>`;
-  }).join("") : `<div class="muted">No labels yet — add the first one below.</div>`;
-  const noCC = pmProjects.filter(p=>!p.archived && !p.companycam_url && !pmOrders.some(o=>o.project_id===p.id && o.companycam_url));
-  const noJF = pmProjects.filter(p=>!p.archived && !pmOrders.some(o=>o.project_id===p.id && o.jobfiles_url));
-  const healthList = (arr, why)=> arr.length ? `<div style="margin-top:8px"><b>${why} (${arr.length})</b>${arr.slice(0,8).map(p=>`<div class="muted">• ${esc(p.job_number||"no #")} — ${esc(p.title||"")}</div>`).join("")}${arr.length>8?`<div class="muted">…and ${arr.length-8} more</div>`:""}</div>` : "";
   const stat = (n, t)=>`<div class="hqstat"><div class="n">${n}</div><div class="t">${t}</div></div>`;
   const empCount = appUsers.filter(isEmployeeSectionUser).length;
   const catOnlyCount = appUsers.filter(isCatalogOnlyUser).length;
   el.innerHTML = tabs + `
     <div class="hqstats">
-      ${stat(pmProjects.filter(p=>!p.archived).length, "Active projects")}
       ${stat(requests.filter(r=>!r.archived).length, "Live cards")}
-      ${stat(pmImages.length, "Files & photos")}
-      ${stat(appLabels.length, "Labels")}
+      ${stat(appLabels.filter(l=>l.name!=="__tracker_overrides__").length, "Labels")}
       ${stat(appUsers.length, "Users")}
-      ${stat(gq + sq, "Builds waiting")}
     </div>
     <div class="hqgrid">
       <section class="hqcard">
         <h3>Labels</h3>
-        <p class="sub">Colored chips on work orders — board cards, list rows and the work order page. Deleting a label also removes it from every project using it.</p>
+        <p class="sub">Colored chips managed in HQ.</p>
         ${labelRows}
         <div class="hqadd">
           <input id="hql_name" placeholder="Label name (e.g. Recut)" style="min-width:170px">
@@ -4896,20 +2741,6 @@ function renderAdmin(){
           <input id="hql_color" type="color" value="#5B2E86">
           <button class="small primary" onclick="hqAddLabel()">Add label</button>
         </div>
-      </section>
-      <section class="hqcard">
-        <h3>Data health</h3>
-        <p class="sub">What still needs a link or a file, across every active work order.</p>
-        ${healthList(noJF, "No Work Orders and Proofs PDF yet")}
-        ${healthList(noCC, "No CompanyCam link")}
-        ${(!noJF.length && !noCC.length) ? `<div class="hqok">✓ Every active work order has its Work Orders and Proofs PDF and CompanyCam link.</div>` : ""}
-      </section>
-      <section class="hqcard">
-        <h3>Build queues</h3>
-        <p class="sub">Guides and parts lists the background builder is working on.</p>
-        <div class="hqkv"><span>Install guides waiting</span><b>${gq}</b></div>
-        <div class="hqkv"><span>Parts lists waiting</span><b>${sq}</b></div>
-        ${failed.length ? `<div style="margin-top:10px"><b>Failed builds</b>${failed.map(([t,g])=>`<div class="muted">${t} — ${esc(g.order_number||"")} — ${esc(g.note||"failed")}</div>`).join("")}</div>` : `<div class="hqok">✓ No failed builds.</div>`}
       </section>
       <section class="hqcard">
         <h3>Users &amp; Permissions</h3>
