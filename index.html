@@ -3532,8 +3532,8 @@ async function adminAddUser(){ return adminAddEmployee(); }
 function setActor(a){ actor = "Hannah"; paintActor(); }
 function paintActor(){
   const h = document.getElementById("actorHannah"), j = document.getElementById("actorJordan");
-  h.className = "actorbtn" + (actor==="Hannah" ? " active-h" : "");
-  j.className = "actorbtn" + (actor==="Jordan" ? " active-j" : "");
+  if(h) h.className = "actorbtn" + (actor==="Hannah" ? " active-h" : "");
+  if(j) j.className = "actorbtn" + (actor==="Jordan" ? " active-j" : "");
 }
 function actorFromEmail(email){
   const e = (email||"").toLowerCase();
