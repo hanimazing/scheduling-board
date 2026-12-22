@@ -1892,6 +1892,13 @@ function openCalJob(idx){
   if(!t) return;
   calSelDay = t.install_date;
   const core = digitRuns(t.order_number)[0] || "";
+  // Hannah, 2026-12-22: clicking a calendar job opens the exact same card
+  // pop-out as the queue below (details + checklist + Chat with Vexus).
+  // Match by job number, preferring the same leg part when there are several.
+  const _cands = core ? requests.filter(r=>!r.archived && digitRuns(r.job_number).includes(core)) : [];
+  const _legOf = r => { const m = String(r.scope||"").match(/\[(\d+) of (\d+)\]/); return m ? `${m[1]} of ${m[2]}` : ""; };
+  const _card = _cands.find(r=>t.leg && _legOf(r)===String(t.leg).trim()) || _cands[0] || null;
+  if(_card){ closeCalJob(); openDrawer(_card.id); return; }
   const proj = null;
   const ord = null;
   const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
