@@ -360,6 +360,19 @@
 .calday.dropok{outline:2px dashed var(--red);outline-offset:-4px;background:var(--soft)}
 .calchip[draggable="true"]{cursor:grab}
 .calchip[draggable="true"]:active{cursor:grabbing}
+
+  .qsec{margin-top:22px}.qsec h3{margin:0 0 4px;font-size:17px}
+  .nextline{margin-top:8px;background:#f6f2fa;border-radius:10px;padding:8px 10px;font-size:13.5px}
+  .nextline.bad{background:#fde8e8;color:#8c1d18;font-weight:600}
+  .nextline.warn{background:#fff3d6}
+  .riskline{margin-top:6px;color:#B3261E;font-size:13px;font-weight:600}
+  .procbox{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .procbox h4{margin:0 0 8px}
+  .checkgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:14px}
+  @media(max-width:640px){.checkgrid{grid-template-columns:1fr}}
+  .checkgrid label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+  .checkgrid input[type=checkbox]{width:auto;margin-top:3px}
+  .draftbox{width:100%;min-height:130px;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -378,7 +391,7 @@
     <div class="rooms">
       <div class="roomcard live" id="roomCardScheduling" onclick="enterRoom()">
         <div class="rname">Scheduling</div>
-        <div class="rdesc">Install calendar up top, pending requests below — click a day for its work orders, open a pending request to approve, deny or comment.</div>
+        <div class="rdesc">My queue first — overdue actions, waiting follow-ups, installs at risk — then the install calendar. Hannah only.</div>
         <div class="rgo">Enter →</div>
       </div>
       <div class="roomcard live" id="roomCardTracker" onclick="enterTracker()">
@@ -418,7 +431,7 @@
   <button class="small" onclick="goLobby()">← Lobby</button>
   <div>
     <div class="rtitle">SCHEDULING</div>
-    <div class="rsub">Install calendar &amp; pending requests — Hannah Ewing &amp; Jordan Blake</div>
+    <div class="rsub">My install process — Hannah only. Sales requests, I coordinate with the customer, nothing falls through.</div>
   </div>
 </div>
 
@@ -441,7 +454,7 @@
   <div id="viewSignin" class="hidden">
     <div class="signin">
       <h2>Sign in</h2>
-      <p>Enter your FASTSIGNS email and we'll send you a sign-in link. Use the same email every time — that's how the board knows whether you're Hannah or Jordan.</p>
+      <p>Enter your FASTSIGNS email and we'll send you a sign-in link. Scheduling is Hannah-only — sign in with your account to open it.</p>
       <label class="muted">Email</label>
       <input id="signinEmail" type="email" placeholder="you@fastsigns.com" style="margin:5px 0 12px">
       <button class="primary" style="width:100%" onclick="sendMagicLink()">Email me a sign-in link</button>
@@ -454,6 +467,7 @@
 
 
   <div id="viewHome">
+  <div id="viewPending"></div>
   <div id="viewCalendar">
     <div class="calnav">
       <strong id="calLabel"></strong>
@@ -464,7 +478,6 @@
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
     <div class="calgrid" id="calGrid"></div>
   </div>
-  <div id="viewPending"></div>
   </div><!-- /viewHome -->
 
   <div id="viewArchive" class="hidden">
@@ -653,18 +666,19 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const WORK_ORDERS_FOLDER_URL = "https://drive.google.com/drive/folders/1vYDki7OBo9Jp-hdlBGK9hqgo8eilgk4J";
 const SHARED = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-/* Hannah, 2026-12-16: Scheduling statuses are exactly these eight, in
-   this order. Everything else (old board values, tracker wording) maps
-   into them through STATUS_ALIASES / normStatus — never shown as options. */
+/* Hannah, 2026-12-22: pipeline is New Request -> In Review -> Date
+   Proposed -> Scheduled -> On-Hold -> In-Progress -> Completed ->
+   Closeout. Revised is NOT a status (logged event instead). Legacy
+   values map in through STATUS_ALIASES / normStatus. */
 const STATUSES = [
   {id:"new-request", label:"New Request"},
-  {id:"date-proposed", label:"Date Proposed"},
   {id:"in-review", label:"In Review"},
+  {id:"date-proposed", label:"Date Proposed"},
   {id:"scheduled", label:"Scheduled"},
-  {id:"revised", label:"Revised"},
+  {id:"on-hold", label:"On-Hold"},
   {id:"in-progress", label:"In-Progress"},
-  {id:"on-hold", label:"On Hold"},
   {id:"completed", label:"Completed"},
+  {id:"closeout", label:"Closeout"},
 ];
 const STATUS_LABELS = Object.fromEntries(STATUSES.map(x=>[x.id, x.label]));
 function statusLabel(id){ return STATUS_LABELS[normStatus(id)] || "New Request"; }
@@ -683,11 +697,11 @@ const STATUS_ALIASES = {
   "proposed":"date-proposed","countered":"date-proposed","ready":"date-proposed",
   "ready-for-install":"date-proposed","date proposed":"date-proposed",
   "install-scheduled":"scheduled","agreed":"scheduled","tracker":"scheduled",
-  "recut-active":"revised","recut":"revised",
+  "recut-active":"on-hold","recut":"on-hold","revised":"on-hold",
   "install-in-progress":"in-progress","installation in progress":"in-progress",
   "on-hold":"on-hold","on hold":"on-hold","hold":"on-hold","waiting":"on-hold",
   "closed":"completed","complete":"completed","done":"completed",
-  "in review":"in-review","scheduled":"scheduled","revised":"revised",
+  "in review":"in-review","scheduled":"scheduled","closeout":"closeout",
   "in-progress":"in-progress","completed":"completed"
 };
 function normStatus(s){
@@ -700,12 +714,12 @@ function normStatus(s){
    the card's workflow status (Revised/In-Progress/etc.) — calendar
    visibility is tied to the tracker, per Hannah 2026-12-16. These helpers
    only drive card date lines / reschedule / remove affordances. */
-function isScheduledish(st){ return st==="scheduled" || st==="revised" || st==="in-progress"; }
-function canPropose(st){ return st==="new-request" || st==="in-review" || st==="date-proposed" || st==="revised"; }
+function isScheduledish(st){ return st==="scheduled" || st==="in-progress"; }
+function canPropose(st){ return st==="new-request" || st==="in-review" || st==="date-proposed" || st==="on-hold"; }
 const INSTALLERS = ["Eli","George","MZ"];
 
 /* ---------------- State ---------------- */
-let actor = localStorage.getItem("sched_actor") || "Hannah";
+let actor = "Hannah";
 let requests = [], events = [];
 let sb = null, session = null;
 let currentView = "home", openId = null;
@@ -782,11 +796,7 @@ async function fetchAll(table, orderCol, asc){
   return out;
 }
 async function loadData(){
-  if(!SHARED){ loadLocal(); loadCalPrefs();
-    const ts = todayStr();
-    requests.filter(r=>!r.archived && isScheduledish(normStatus(r.status)) && r.agreed_date && r.agreed_date < ts)
-      .forEach(r=>{ r.archived = true; events.push({id:uid(), request_id:r.id, actor:"System", type:"status", body:"Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date:null, crew:null, created_at:nowISO()}); });
-    render(); return; }
+  if(!SHARED){ loadLocal(); loadCalPrefs(); render(); return; }
   // Membership first: fetch only this account's row, then load only the
   // sections (rooms) that account belongs to. Nothing else is downloaded.
   try {
@@ -807,14 +817,6 @@ async function loadData(){
     if(!reqs || !evs){ toast("Could not load from Supabase — check connection."); return; }
     requests = reqs; events = evs;
     await loadCalPrefs();
-    const tstr = todayStr();
-    for(const r of requests.filter(x=>!x.archived && isScheduledish(normStatus(x.status)) && x.agreed_date && x.agreed_date < tstr)){
-      const ev = { id: uid(), request_id: r.id, actor: "System", type: "status",
-        body: "Auto-archived — the scheduled date (" + fmtDate(r.agreed_date) + ") has passed.", date: null, crew: null, created_at: nowISO() };
-      const { error: ae } = await sb.from("sched_events").insert(ev);
-      const { error: ar } = await sb.from("sched_requests").update({archived:true}).eq("id", r.id);
-      if(!ae && !ar){ r.archived = true; events.push(ev); }
-    }
   }
   if(isAdmin() || canRoom("scheduling") || canRoom("tracker")){
     try { const lbs = await fetchAll("app_labels", "sort"); if(lbs) appLabels = lbs; } catch(e) {}
@@ -844,6 +846,7 @@ async function addRequest(r, ev){
   await loadData();
 }
 async function updateRequest(id, patch){
+  patch = Object.assign({}, patch, {last_touched_at: nowISO()});
   if(!SHARED){
     const r = requests.find(x=>x.id===id); if(r) Object.assign(r, patch);
     saveLocal(); render(); if(openId===id) renderDrawer(); return;
@@ -862,6 +865,7 @@ async function addEvent(ev, reqPatch){
   }
   const { error } = await sb.from("sched_events").insert(ev);
   if(error){ toast("Save failed: " + error.message); return; }
+  reqPatch = Object.assign({}, reqPatch || {}, {last_touched_at: nowISO()});
   if(reqPatch){
     const { error: e2 } = await sb.from("sched_requests").update(reqPatch).eq("id", ev.request_id);
     if(e2){ toast("Update failed: " + e2.message); return; }
@@ -1032,7 +1036,7 @@ function cardHTML(r){
     ${r.address?`<div class="meta">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(r.address)}</a></div>`:""}
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px"></div>
-    ${dateLine}${lastTxt}
+    ${dateLine}${nextLineHTML(r)}${riskLineHTML(r)}${lastTxt}
     ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${s.label}</option>`).join("")}</select>` : ""}
   </div>`;
 }
@@ -1073,11 +1077,336 @@ function ppaStage(r){
   if(st==="completed") return "done";
   return "proposed";
 }
+
+/* ============================================================
+   Hannah-only process tracking (2026-12-22 revamp)
+   Sales request & forget -> Hannah reviews, coordinates with the
+   customer, loops sales in. Every card: next action + date,
+   waiting state with follow-up, checklist, comms log, drafts.
+   Drafts only — nothing here sends email.
+   ============================================================ */
+function addDays(iso, n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function nextBizDay(iso){ let d=addDays(iso,1); while([0,6].includes(new Date(d+"T12:00:00").getDay())) d=addDays(d,1); return d; }
+function bizDaysBetween(aIso, bIso){ // business days from a to b (b>a)
+  let n=0, d=aIso; while(d<bIso){ d=addDays(d,1); if(![0,6].includes(new Date(d+"T12:00:00").getDay())) n++; } return n; }
+function proc(r){ return (r && r.process_state && typeof r.process_state==="object") ? r.process_state : {}; }
+const CHECK_ITEMS = [
+  ["intake_complete","Intake complete — I have everything I need"],
+  ["missing_info_sent","Missing-info list sent to sales"],
+  ["sales_ack","Sales acknowledged — “I've got it from here”"],
+  ["product_ready","Product ready confirmed"],
+  ["staged","Staged / materials pulled"],
+  ["customer_confirmed","Customer confirmed date, time window + access"],
+  ["sales_looped","Sales looped in (scheduled)"],
+  ["packet_printed","CompanyCam checklist + pictures printed"],
+  ["reconfirmed_48h","Site contact reconfirmed (48h)"],
+];
+function closeoutDone(r){ const q=proc(r);
+  return !!(q.close_actual_hours && q.close_return_trip && q.close_issues && q.close_sales_notified); }
+function closeoutMissing(r){ const q=proc(r), m=[];
+  if(!q.close_actual_hours) m.push("actual hours");
+  if(!q.close_return_trip) m.push("return trip yes/no");
+  if(!q.close_issues) m.push("issues (or “none”)");
+  if(!q.close_sales_notified) m.push("sales notified");
+  return m; }
+function installDateOf(r){ return r.agreed_date || ((schedLineFor(digitRuns(r.job_number)[0]||"")||{}).install_date) || null; }
+function installAtRisk(r){
+  const out=[], st=normStatus(r.status), d=installDateOf(r), today=todayStr(), q=proc(r);
+  if(!d || r.archived || st==="completed" || st==="closeout" || st==="on-hold") return out;
+  if(d < today && (st==="scheduled"||st==="in-progress")) out.push("install date passed — complete it or reschedule");
+  if(d >= today && d <= addDays(today,7)){
+    if(r.due_date && r.due_date > d) out.push("product due "+fmtDate(r.due_date)+" is AFTER install "+fmtDate(d));
+    if(!q.product_ready) out.push("product readiness not confirmed");
+    if(!q.customer_confirmed) out.push("customer hasn't confirmed date/window/access");
+    if(d <= addDays(today,2) && !q.reconfirmed_48h) out.push("48h site-contact reconfirmation owed");
+    if(d <= addDays(today,2) && !q.packet_printed) out.push("CompanyCam packet not printed");
+    const crew=(r.agreed_crew||r.crew_needed||"").toLowerCase();
+    if(!crew.includes("eli") && !crew.includes("george")) out.push("no Eli/George crew assigned");
+    if(q.loc811==="clear" && q.loc811_expires && q.loc811_expires < d) out.push("811 expires "+fmtDate(q.loc811_expires)+" before install");
+  }
+  return out;
+}
+function isStale(r){
+  const st=normStatus(r.status);
+  if(r.archived || st==="on-hold" || st==="completed") return false;
+  const touched=(r.last_touched_at||r.created_at||"").slice(0,10);
+  if(!touched) return false;
+  return bizDaysBetween(touched, todayStr()) >= 2;
+}
+function trackerMismatches(){
+  const cards=requests.filter(r=>!r.archived);
+  const cardDigits=new Set(cards.flatMap(r=>digitRuns(r.job_number)));
+  const noCard=(trackerInstalls||[]).filter(t=>String(t.status||"").trim().toLowerCase()==="scheduled"
+    && t.install_date && !digitRuns(t.order_number).some(d=>cardDigits.has(d)));
+  const trkDigits=new Set((trackerInstalls||[]).filter(t=>String(t.status||"").trim().toLowerCase()==="scheduled")
+    .flatMap(t=>digitRuns(t.order_number)));
+  const noTracker=cards.filter(r=>["scheduled","in-progress"].includes(normStatus(r.status)) && r.agreed_date
+    && !digitRuns(r.job_number).some(d=>trkDigits.has(d)));
+  return {noCard, noTracker};
+}
+function eliHeavyWarnings(){
+  const byDay={};
+  requests.filter(r=>!r.archived && ["scheduled","in-progress"].includes(normStatus(r.status)) && r.agreed_date)
+    .forEach(r=>{ const crew=(r.agreed_crew||"").toLowerCase();
+      if(!crew.includes("eli")) return;
+      const d=byDay[r.agreed_date]=byDay[r.agreed_date]||{heavy:0,hours:0,jobs:[]};
+      if(r.heavy) d.heavy++; d.hours+=Number(r.hours)||0; d.jobs.push(r.job_number||r.customer||"job"); });
+  const out=[];
+  Object.keys(byDay).sort().forEach(day=>{ const d=byDay[day];
+    if(d.heavy>=2) out.push(fmtDate(day)+": Eli has "+d.heavy+" heavy-labor jobs ("+d.jobs.join(", ")+") — consider moving one to George or another day.");
+    else if(d.heavy===1 && d.hours>8) out.push(fmtDate(day)+": Eli heavy job plus "+d.hours+" total hours ("+d.jobs.join(", ")+") — heavy day, check the load.");
+  });
+  return out;
+}
+function nextLineHTML(r){
+  if(r.archived || normStatus(r.status)==="completed") return "";
+  const today=todayStr(), st=normStatus(r.status);
+  if(st==="on-hold") return `<div class="nextline warn">⏸️ On-Hold${r.hold_reason?": "+esc(r.hold_reason):""}${r.hold_until?" — wakes "+fmtDate(r.hold_until):" — ⚠ no wake date set"}</div>`;
+  if(!r.next_action || !r.next_action_due)
+    return `<div class="nextline bad">🔴 No next action${r.next_action?" date":""} set — open the card and set the next step.</div>`;
+  const cls=r.next_action_due<today?"bad":(r.next_action_due===today?"warn":"");
+  const when=r.next_action_due<today?"OVERDUE — was due "+fmtDate(r.next_action_due)
+    :(r.next_action_due===today?"due today":"due "+fmtDate(r.next_action_due));
+  return `<div class="nextline ${cls}">➡️ <b>Next:</b> ${esc(r.next_action)} <span class="muted">(${when}${r.waiting_on?" • waiting on "+esc(r.waiting_on):""})</span></div>`;
+}
+function riskLineHTML(r){
+  const risks=installAtRisk(r);
+  let h=risks.length?`<div class="riskline">⚠️ ${risks.map(esc).join(" • ")}</div>`:"";
+  if(isStale(r)) h+=`<div class="riskline">🕸️ Stale — untouched 2+ business days</div>`;
+  return h;
+}
+function missingIntake(r){
+  const m=[];
+  if(!r.job_number) m.push("job #");
+  if(!r.customer) m.push("customer / site name");
+  if(!r.address) m.push("install address");
+  if(!r.scope) m.push("scope — what is being installed");
+  if(r.hours==null||r.hours==="") m.push("install hours estimate");
+  if(!r.due_date) m.push("product due date");
+  if(!r.contact_name) m.push("site contact name");
+  if(!r.contact_phone && !r.contact_email) m.push("site contact phone or email");
+  if(!r.companycam_url) m.push("CompanyCam link");
+  if(!r.sales_rep && !r.requested_by) m.push("sales rep");
+  return m;
+}
+async function saveProcess(id, patch, evBody){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  if(evBody){ const ev={id:uid(),request_id:id,actor:actor,type:"comment",body:evBody,date:null,crew:null,created_at:nowISO()};
+    await addEvent(ev, patch); }
+  else await updateRequest(id, patch);
+}
+async function saveNextAction(id){
+  const na=document.getElementById("pNext").value.trim();
+  const due=document.getElementById("pNextDue").value||null;
+  const wait=document.getElementById("pWaiting").value||null;
+  if(!na || !due){ toast("Next action needs both a step and a date — that's the whole point."); return; }
+  await saveProcess(id,{next_action:na,next_action_due:due,waiting_on:wait},null);
+  toast("Next action saved");
+}
+async function saveHold(id){
+  const reason=document.getElementById("pHoldReason").value.trim();
+  const until=document.getElementById("pHoldUntil").value||null;
+  if(!reason || !until){ toast("On-Hold needs a reason and a wake-up date."); return; }
+  await saveProcess(id,{status:"on-hold",hold_reason:reason,hold_until:until,waiting_on:null,
+    next_action:"Hold wakes — decide: schedule it or re-hold",next_action_due:until},
+    "Put On-Hold: "+reason+" (wakes "+fmtDate(until)+").");
+  toast("On-Hold until "+fmtDate(until));
+}
+async function toggleCheck(id, key, el){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const q=Object.assign({}, proc(r)); q[key]=el.checked?true:false;
+  await saveProcess(id,{process_state:q},null);
+}
+async function setCheckSelect(id, key, el){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const q=Object.assign({}, proc(r)); q[key]=el.value;
+  await saveProcess(id,{process_state:q},null);
+}
+async function saveCloseout(id){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const q=Object.assign({}, proc(r));
+  q.close_actual_hours=document.getElementById("pCloseHours").value.trim();
+  q.close_return_trip=document.getElementById("pCloseReturn").value;
+  q.close_issues=document.getElementById("pCloseIssues").value.trim();
+  q.close_sales_notified=document.getElementById("pCloseSales").checked;
+  await saveProcess(id,{process_state:q},null);
+  toast(closeoutDone(Object.assign({},r,{process_state:q}))
+    ? "Closeout complete — card can be archived" : "Closeout saved — still missing: "+closeoutMissing(Object.assign({},r,{process_state:q})).join(", "));
+}
+async function addComms(id){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const who=document.getElementById("pCommsWho").value.trim();
+  const channel=document.getElementById("pCommsChannel").value;
+  const what=document.getElementById("pCommsWhat").value.trim();
+  const follow=document.getElementById("pCommsFollow").value||null;
+  if(!who || !what){ toast("Comms entry needs who + what was said/promised."); return; }
+  const log=(Array.isArray(r.comms_log)?r.comms_log.slice():[]);
+  log.push({at:nowISO(),who:who,channel:channel,what:what,follow_up:follow});
+  const patch={comms_log:log};
+  if(follow){ patch.next_action="Follow up with "+who; patch.next_action_due=follow; }
+  await saveProcess(id,patch,null);
+  toast("Logged");
+}
+function draftText(kind, r){
+  const job=r.job_number||"[job #]", cust=r.customer||"[customer]";
+  const contact=(r.contact_name||"").split(" ")[0]||"there";
+  const rep=(r.sales_rep||r.requested_by||"").split(" ")[0]||"there";
+  const date=r.agreed_date?fmtDate(r.agreed_date):"[date]";
+  const crew=r.agreed_crew||r.crew_needed||"our installer";
+  if(kind==="missing") return "Hi "+rep+",\n\nI reviewed the install request for "+job+" ("+cust+"). Before I can take over scheduling, I still need:\n"
+    + missingIntake(r).map(m=>"• "+m).join("\n")
+    + "\n\nSend those over and I'll coordinate the rest directly with the customer and keep you in the loop.\n\nThanks,\nHannah";
+  if(kind==="ack") return "Hi "+rep+",\n\nI've got it from here on "+job+" ("+cust+"). I'll coordinate scheduling and final details directly with the customer and keep you in the loop as it moves.\n\nThanks,\nHannah";
+  if(kind==="propose") return "Hi "+contact+",\n\nI'm Hannah, coordinating your sign installation for "+cust+" ("+job+"). I'd like to propose "+date+" for the install"
+    + (r.hours?" (about "+r.hours+" hours on site)":"")
+    + ". Does that work on your end? If so, I'll confirm the arrival window and anything we need for access. If not, send me a couple of dates that do and I'll make one work.\n\nThanks,\nHannah";
+  if(kind==="confirm") return "Hi "+contact+",\n\nConfirming your installation for "+cust+" ("+job+") on "+date+" with "+crew+". Please let me know if anything changes with site access, parking, or who will meet our installer on site.\n\nThanks,\nHannah";
+  if(kind==="reconfirm") return "Hi "+contact+",\n\nQuick reconfirmation ahead of your installation on "+date+" for "+cust+" ("+job+"). Still good on your end? Anything we should know about access or who will be on site?\n\nThanks,\nHannah";
+  if(kind==="sales-scheduled") return "Hi "+rep+",\n\nLooping you in: "+job+" ("+cust+") is scheduled for "+date+" with "+crew+", confirmed with the customer. I'll update you when it's complete or if anything changes.\n\nHannah";
+  if(kind==="sales-done") return "Hi "+rep+",\n\nLooping you in: "+job+" ("+cust+") is complete. Photos and details are in CompanyCam"
+    + (proc(r).close_return_trip==="yes" ? ". A return trip is needed — I'm coordinating that and will keep you posted." : ".")
+    + "\n\nHannah";
+  return "";
+}
+function showDraft(id, kind){
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const box=document.getElementById("pDraft");
+  box.value=draftText(kind,r); box.dataset.kind=kind;
+  box.focus(); box.select();
+}
+async function copyDraft(id){
+  const box=document.getElementById("pDraft");
+  if(!box.value.trim()){ toast("Pick a draft first."); return; }
+  try{ await navigator.clipboard.writeText(box.value); }catch(e){ box.select(); document.execCommand("copy"); }
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const kind=box.dataset.kind||"draft";
+  const who=kind.startsWith("sales")||kind==="missing"||kind==="ack" ? (r.sales_rep||r.requested_by||"sales") : (r.contact_name||"customer");
+  const log=(Array.isArray(r.comms_log)?r.comms_log.slice():[]);
+  log.push({at:nowISO(),who:who,channel:"draft copied",what:"Draft prepared ("+kind+") — Hannah to review + send",follow_up:null});
+  await saveProcess(id,{comms_log:log},null);
+  toast("Draft copied — review it, then send it yourself. Logged on the card.");
+}
+async function logRevision(id){
+  const what=prompt("What changed? (date, scope, access, contact…) This logs a revision event — status stays in the pipeline.");
+  if(!what) return;
+  const r=requests.find(x=>x.id===id); if(!r) return;
+  const st=normStatus(r.status);
+  const patch={next_action:"Reconfirm revision with customer + loop in sales",next_action_due:todayStr(),waiting_on:"customer"};
+  if(st==="scheduled"||st==="in-progress") patch.status="date-proposed";
+  await saveProcess(id,patch,"Revision: "+what);
+  toast("Revision logged — reconfirmation is now the next action");
+}
+function processSectionHTML(r){
+  const q=proc(r), st=normStatus(r.status);
+  const waitOpts=[["","— not waiting —"],["customer","Customer"],["sales","Sales"],["product","Product"],["permit","Permit"],["811","811"]];
+  const checks=CHECK_ITEMS.map(([k,label])=>
+    `<label><input type="checkbox" ${q[k]?"checked":""} onchange="toggleCheck('${r.id}','${k}',this)"> ${label}</label>`).join("");
+  const log=(Array.isArray(r.comms_log)?r.comms_log:[]).slice().reverse();
+  return `<div class="procbox">
+    <h4>➡️ MY PROCESS — NEXT ACTION</h4>
+    ${nextLineHTML(r)}
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="muted">Next action</label><input id="pNext" value="${esc(r.next_action||"")}" placeholder="The one next step I owe"></div>
+      <div><label class="muted">Due date</label><input id="pNextDue" type="date" value="${esc(r.next_action_due||"")}"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="muted">Waiting on</label><select id="pWaiting">${waitOpts.map(([v,l])=>`<option value="${v}" ${(r.waiting_on||"")===v?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div style="padding-top:22px"><button class="primary" onclick="saveNextAction('${r.id}')">Save next action</button>
+      <button onclick="logRevision('${r.id}')">Log revision</button></div>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <div><label class="muted">On-Hold reason</label><input id="pHoldReason" value="${esc(r.hold_reason||"")}" placeholder="Why it's held"></div>
+      <div><label class="muted">Wake date</label><input id="pHoldUntil" type="date" value="${esc(r.hold_until||"")}"></div>
+    </div>
+    <div class="row" style="margin-top:6px"><button onclick="saveHold('${r.id}')">⏸️ Put On-Hold</button>
+    ${st==="on-hold"?`<span class="muted">Currently On-Hold — change status on the card when it wakes.</span>`:""}</div>
+    <h4 style="margin-top:16px">📋 PROCESS CHECKLIST</h4>
+    <div class="checkgrid">${checks}
+      <label>Permit <select onchange="setCheckSelect('${r.id}','permit',this)" style="width:auto">
+        <option value="" ${!q.permit?"selected":""}>— not set —</option>
+        <option value="done" ${q.permit==="done"?"selected":""}>Issued</option>
+        <option value="na" ${q.permit==="na"?"selected":""}>N/A</option></select></label>
+      <label>811 <select onchange="setCheckSelect('${r.id}','loc811',this)" style="width:auto">
+        <option value="" ${!q.loc811?"selected":""}>— not set —</option>
+        <option value="clear" ${q.loc811==="clear"?"selected":""}>Clear</option>
+        <option value="na" ${q.loc811==="na"?"selected":""}>N/A</option></select>
+        expires <input type="date" value="${esc(q.loc811_expires||"")}" onchange="setCheckSelect('${r.id}','loc811_expires',this)" style="width:auto"></label>
+    </div>
+    ${missingIntake(r).length?`<div class="riskline">Intake missing: ${missingIntake(r).map(esc).join(", ")}</div>`:`<div class="muted" style="margin-top:6px">Intake fields all present.</div>`}
+    <h4 style="margin-top:16px">🏁 CLOSEOUT ${closeoutDone(r)?"— complete ✓":"— missing: "+closeoutMissing(r).join(", ")}</h4>
+    <div class="grid2">
+      <div><label class="muted">Actual hours</label><input id="pCloseHours" value="${esc(q.close_actual_hours||"")}" placeholder="e.g. 3.5"></div>
+      <div><label class="muted">Return trip?</label><select id="pCloseReturn">
+        <option value="" ${!q.close_return_trip?"selected":""}>— not set —</option>
+        <option value="no" ${q.close_return_trip==="no"?"selected":""}>No</option>
+        <option value="yes" ${q.close_return_trip==="yes"?"selected":""}>Yes</option></select></div>
+    </div>
+    <label class="muted">Issues (or “none”)</label><input id="pCloseIssues" value="${esc(q.close_issues||"")}">
+    <label class="checkline"><input type="checkbox" id="pCloseSales" ${q.close_sales_notified?"checked":""}> Sales notified of completion</label>
+    <div class="row" style="margin-top:6px"><button onclick="saveCloseout('${r.id}')">Save closeout</button>
+    <span class="muted">Card can't archive until closeout is complete.</span></div>
+    <h4 style="margin-top:16px">✉️ DRAFTS — copy, review, send yourself (nothing auto-sends)</h4>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="small" onclick="showDraft('${r.id}','missing')">Missing-info → sales</button>
+      <button class="small" onclick="showDraft('${r.id}','ack')">“I've got it” → sales</button>
+      <button class="small" onclick="showDraft('${r.id}','propose')">Propose date → customer</button>
+      <button class="small" onclick="showDraft('${r.id}','confirm')">Confirmation → customer</button>
+      <button class="small" onclick="showDraft('${r.id}','reconfirm')">48h reconfirm → customer</button>
+      <button class="small" onclick="showDraft('${r.id}','sales-scheduled')">Loop-in scheduled → sales</button>
+      <button class="small" onclick="showDraft('${r.id}','sales-done')">Loop-in complete → sales</button>
+    </div>
+    <textarea id="pDraft" class="draftbox" placeholder="Pick a draft above — edit it here before copying."></textarea>
+    <div class="row" style="margin-top:6px"><button class="primary" onclick="copyDraft('${r.id}')">Copy draft + log it</button></div>
+    <h4 style="margin-top:16px">📞 COMMS LOG</h4>
+    <div class="grid2">
+      <div><label class="muted">Who</label><input id="pCommsWho" placeholder="Customer / sales rep name"></div>
+      <div><label class="muted">Channel</label><select id="pCommsChannel">
+        <option>email</option><option>phone</option><option>text</option><option>CompanyCam</option><option>in person</option></select></div>
+    </div>
+    <label class="muted">What was said / promised</label><textarea id="pCommsWhat" style="min-height:60px"></textarea>
+    <div class="grid2">
+      <div><label class="muted">Follow up on</label><input id="pCommsFollow" type="date"></div>
+      <div style="padding-top:22px"><button onclick="addComms('${r.id}')">Add to log</button></div>
+    </div>
+    ${log.length?`<div class="thread" style="margin-top:10px">${log.map(e=>`<div class="event"><span class="who hannah">${esc(e.who||"")}</span> <span style="font-weight:600">• ${esc(e.channel||"")}</span> <span class="when">${e.at?fmtDT(e.at):""}</span><div class="body">${esc(e.what||"")}${e.follow_up?" (follow up "+fmtDate(e.follow_up)+")":""}</div></div>`).join("")}</div>`:`<div class="muted" style="margin-top:8px">No comms logged yet.</div>`}
+  </div>`;
+}
+
 function renderHome(){
   const el = document.getElementById("viewPending"); if(!el) return;
-  const pend = requests.filter(r=>!r.archived && ppaStage(r)==="pending");
+  const active = requests.filter(r=>!r.archived && normStatus(r.status)!=="completed");
+  const today = todayStr();
+  const byDue = (a,b)=>String(a.next_action_due||"9999").localeCompare(String(b.next_action_due||"9999"));
+  const missing = active.filter(r=>normStatus(r.status)!=="on-hold" && (!r.next_action || !r.next_action_due));
+  const overdue = active.filter(r=>r.next_action_due && r.next_action_due < today && normStatus(r.status)!=="on-hold").sort(byDue);
+  const dueToday = active.filter(r=>r.next_action_due === today && normStatus(r.status)!=="on-hold");
+  const waitCust = active.filter(r=>(r.waiting_on||"")==="customer");
+  const waitOther = active.filter(r=>["sales","product","permit","811"].includes(r.waiting_on||""));
+  const atRisk = active.filter(r=>installAtRisk(r).length);
+  const waking = active.filter(r=>normStatus(r.status)==="on-hold" && r.hold_until && r.hold_until <= addDays(today,3)).sort((a,b)=>String(a.hold_until).localeCompare(String(b.hold_until)));
+  const stale = active.filter(r=>isStale(r));
+  const mism = trackerMismatches();
+  const eliWarn = eliHeavyWarnings();
   const cnt = n => `<span style="background:var(--navy);color:#fff;border-radius:12px;padding:0 8px;font-size:11.5px;vertical-align:2px">${n}</span>`;
-  el.innerHTML = `<div style="margin-top:26px"><h3 style="margin:0 0 4px;font-size:17px">Pending Requests ${cnt(pend.length)}</h3><div class="muted" style="margin-bottom:10px">Waiting on a decision \u2014 open one to approve, deny or comment.</div><div class="flatgrid">${pend.length?pend.map(cardHTML).join(""):`<div class="empty">Nothing waiting on a decision</div>`}</div></div>`;
+  const sec = (title, sub, items, empty) => `<div class="qsec"><h3>${title} ${cnt(items.length)}</h3><div class="muted" style="margin-bottom:10px">${sub}</div><div class="flatgrid">${items.length?items.map(cardHTML).join(""):`<div class="empty">${empty}</div>`}</div></div>`;
+  let h = `<div class="qsec"><h3 style="font-size:20px">⚡ My Queue</h3><div class="muted">Every active install, sorted by what I owe next. A card with no next action or no date sits at the top in red — nothing waits silently.</div></div>`;
+  if(missing.length) h += sec("🔴 No next action set","These cards can fall through the cracks. Open one and set the next step + date.",missing,"");
+  h += sec("⏰ Overdue next actions","Past their follow-up date.",overdue,"Nothing overdue 🎉");
+  h += sec("📌 Due today","Today's follow-ups and confirmations.",dueToday,"Nothing due today");
+  h += sec("📨 Waiting on customer","Date proposed or confirmation owed — follow-up timer is on the card.",waitCust,"Not waiting on any customer");
+  h += sec("🧩 Waiting on sales / product / permit / 811","Blocked on someone or something else — still on my radar with a follow-up date.",waitOther,"Nothing blocked");
+  h += sec("⚠️ Upcoming installs at risk","Install within 7 days with product, confirmation, packet or date problems.",atRisk,"No installs at risk this week");
+  if(waking.length) h += sec("⏸️ On-Hold waking soon","Hold ends within 3 days (or already ended) — decide: schedule it or re-hold with a new wake date.",waking,"");
+  if(stale.length) h += sec("🕸️ Stale — untouched 2+ business days","No status, checklist or note activity. Touch it or hold it on purpose.",stale,"");
+  if(mism.noCard.length || mism.noTracker.length || eliWarn.length){
+    h += `<div class="qsec"><h3>🛡️ Failsafes</h3><div class="muted" style="margin-bottom:8px">Cross-checks against the tracker (read-only) and crew load.</div>`;
+    mism.noCard.forEach(t=>{ h += `<div class="riskline">Tracker says Scheduled but no card here: ${esc(t.order_number||"")} ${esc(t.customer||"")} — ${fmtDate(t.install_date)}${t.crew?" — "+esc(t.crew):""}. Add a request card so it gets tracked.</div>`; });
+    mism.noTracker.forEach(r=>{ h += `<div class="riskline">Card Scheduled but tracker doesn't show it: ${esc(r.job_number||"")} ${esc(r.customer||"")} — ${fmtDate(r.agreed_date)}. Update the tracker or fix the card.</div>`; });
+    eliWarn.forEach(w=>{ h += `<div class="riskline">Eli heavy-labor stacking: ${esc(w)}</div>`; });
+    h += `</div>`;
+  }
+  el.innerHTML = h;
 }
 function mondayOf(offset){
   const d = new Date(); d.setHours(0,0,0,0);
@@ -1898,22 +2227,9 @@ function approvalEmailHTML(r, pp){
   if(a && a.status==="queued") return `<div style="margin-top:12px"><div class="muted">Approval email queued for <b>${fmtDate(pp.date)}</b> — it sends to ${esc(a.recipient)} within a few minutes. Waiting on their answer.</div></div>`;
   if(a && a.status==="sent") return `<div style="margin-top:12px"><div class="muted">Approval email sent to ${esc(a.recipient)} for <b>${fmtDate(pp.date)}</b>. Waiting on their answer.</div></div>`;
   if(a && (a.status==="acted" || a.status==="applied")) return `<div style="margin-top:12px"><div class="muted">The approval email was answered: <b>${esc(a.action||"")}</b>.</div></div>`;
-  return `<div style="margin-top:12px"><div class="muted" style="margin-bottom:6px">Send this proposal by email for an approve / counter answer${APPROVAL_TEST_MODE ? " — TEST MODE: it goes to hanimazing@gmail.com only" : ""}:</div><div class="row"><button class="primary" onclick="sendApprovalEmail()">\u2709 Send Email</button></div></div>`;
+  return `<div style="display:none"><div class="muted" style="margin-bottom:6px">Send this proposal by email for an approve / counter answer${APPROVAL_TEST_MODE ? " — TEST MODE: it goes to hanimazing@gmail.com only" : ""}:</div><div class="row"><button class="primary" onclick="sendApprovalEmail()">\u2709 Send Email</button></div></div>`;
 }
-async function sendApprovalEmail(){
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  const pp = pendingProposal(r.id); if(!pp){ toast("Propose a date first."); return; }
-  if(emailApprovals.some(a=>a.request_id===r.id && (a.status==="queued"||a.status==="sent"))){ toast("An approval email is already out for this job."); return; }
-  const contact = [r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" \u2022 ");
-  const row = { id: uid(), request_id: r.id, job_number: r.job_number||"", customer: r.customer||"", address: r.address||"", scope: r.scope||"", contact, due_date: r.due_date||null, proposed_date: pp.date, proposed_crew: pp.crew||"", proposer: actor, recipient: APPROVAL_RECIPIENT, status: "queued", action: "", counter_crew: "", comment: "", created_at: nowISO() };
-  if(SHARED){
-    const { error } = await sb.from("email_approvals").insert(row);
-    if(error){ toast("Could not queue the email: " + error.message); return; }
-  }
-  emailApprovals.push(row);
-  toast("Approval email queued — it sends to " + APPROVAL_RECIPIENT + " within a few minutes.");
-  renderDrawer();
-}
+async function sendApprovalEmail(){ toast("Retired — drafts only. Use the draft buttons on the card; nothing auto-sends."); }
 function renderDrawer(){
   const r = requests.find(x=>x.id===openId); if(!r) return;
   const evs = reqEvents(r.id);
@@ -1927,36 +2243,22 @@ function renderDrawer(){
       <div class="row" style="margin-top:10px"><button onclick="unarchive('${r.id}')">Back to board</button></div></div>`;
   } else {
     let inner = "";
-    if(pp && sideOf(pp.actor) !== (isH ? "H" : "J")){
-      if(isH){
-        inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Accept it, or propose a different date.</div>
-          <div class="row"><button class="primary" onclick="acceptCounter()">✓ Accept ${fmtDate(pp.date)}</button></div>` + (canPropose(st) ? proposeForm("Propose a different date", "Propose date") : "");
-      } else {
-        inner += `<div class="muted" style="margin-bottom:8px">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""}. Approve it, or counter with an alternate date.</div>
-          <div class="row"><button class="primary" onclick="approve()">✓ Approve ${fmtDate(pp.date)}</button><button class="red" onclick="denyProposal()">✕ Deny</button></div><div class="muted" style="margin:6px 0 2px">Denying sends this back to In Review. To put a reason on the record, write it in the note box below before denying.</div>` + (canPropose(st) ? proposeForm("Counter with an alternate date", "Send counter-proposal") : "");
-      }
+    if(canPropose(st)) inner += proposeForm("Propose an install date to the customer", "Log proposed date");
+    if(st==="date-proposed" && lp){
+      inner += `<div class="muted" style="margin:10px 0 6px">Proposed <b>${fmtDate(lp.date)}</b>${lp.crew?" with "+esc(lp.crew):""}. When the customer confirms date, window + access:</div>
+        <div class="row"><button class="primary" onclick="confirmScheduled()">✓ Customer confirmed → Scheduled</button></div>`;
     }
-    if(pp && sideOf(pp.actor) === (isH ? "H" : "J")){
-      if(pp.actor === actor){
-        inner += isH
-          ? `<div class="muted">Waiting on Jordan — he can approve ${fmtDate(pp.date)} or counter with another date.</div>` + (canPropose(st) ? proposeForm("Change my proposal", "Re-propose date") : "") + approvalEmailHTML(r, pp)
-          : `<div class="muted">Waiting on Hannah — she can accept ${fmtDate(pp.date)} or propose a different date.</div>` + (canPropose(st) ? proposeForm("Change my proposal", "Re-propose date") : "");
-      } else {
-        inner += `<div class="muted">${esc(pp.actor)} proposed <b>${fmtDate(pp.date)}</b>${pp.crew?" with "+esc(pp.crew):""} — waiting on ${isH ? "Jordan" : "Hannah"}.</div>` + (canPropose(st) ? proposeForm("Change proposal", "Re-propose date") : "");
-      }
-    }
-    if(!pp && isH && canPropose(st)) inner += proposeForm("Propose an install date", "Propose date");
-    if(!pp && isH && !canPropose(st) && !isScheduledish(st)) inner += `<div class="muted">This job is ${statusLabel(st)} — move it to New Request, In Review, Date Proposed or Revised to propose a date (the status dropdown on its card, or Edit).</div>`;
-    if(!pp && isJ && !canPropose(st) && !isScheduledish(st)) inner += `<div class="muted">Waiting on Hannah — this job is ${statusLabel(st)}.</div>`;
-    if(!pp && isJ && canPropose(st)) inner += proposeForm("Propose an install date", "Propose date");
     if(isScheduledish(st)){
-      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. This card archives itself the day after the scheduled date — or archive it now if the work finished early.</div>`;
-      if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Done → Archive</button></div>`;
-
+      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. This card does not auto-archive — it stays until closeout is complete.</div>`;
+      if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Install done → Closeout</button></div>`;
+    }
+    if(st==="closeout" || st==="completed"){
+      inner += `<div class="muted" style="margin-bottom:8px">Closeout ${closeoutDone(r)?"complete ✓ — ready to archive.":"still missing: "+closeoutMissing(r).join(", ")+". Finish it in the checklist above."}</div>`;
+      if(isH) inner += `<div class="row"><button class="primary" onclick="archiveCard()">Archive card</button></div>`;
     }
     inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addNote()">Add note</button></div>`;
-    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS — ${esc(actor.split(" ")[0].toUpperCase())}</h4>${inner}</div>`;
+    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS</h4>${inner}</div>`;
   }
   const core = digitRuns(r.job_number)[0] || "";
   const ord = null;
@@ -2020,6 +2322,7 @@ function renderDrawer(){
         
       </div>
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
+      ${!r.archived ? processSectionHTML(r) : ""}
       ${actions}
       <h4 style="margin:16px 0 4px">History — on the record</h4>
       <div class="thread">${evs.map(e=>`
@@ -2052,38 +2355,29 @@ async function submitProposal(){
   const crew = crewValue("aCrew");
   const body = document.getElementById("aBody").value.trim();
   if(!date){ toast("Pick a date first"); return; }
-  const r = requests.find(x=>x.id===openId);
-  const pp = pendingProposal(openId);
-  const isCounter = !!pp && pp.actor !== actor;
-  const ev = evBase(isCounter ? "countered" : "proposed");
-  ev.date = date; ev.crew = crew || null; ev.body = body;
-  const cur = normStatus(r.status);
-  const patch = {status: isCounter ? "revised" : "date-proposed"};
-  await addEvent(ev, patch);
-  toast(isCounter ? "Counter-proposal sent" : "Date proposed");
+  const ev = evBase("proposed");
+  ev.date = date; ev.crew = crew || null; ev.body = body || "Date proposed to customer.";
+  await addEvent(ev, {status:"date-proposed", waiting_on:"customer",
+    next_action:"Follow up with customer on proposed date "+fmtDate(date),
+    next_action_due:nextBizDay(todayStr())});
+  toast("Date proposed — follow-up set for next business day");
 }
-async function approve(){
-  const lp = lastProposal(openId); if(!lp) return;
-  const ev = evBase("approved"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Approved as proposed.";
-  await addEvent(ev, {status:"scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
-  toast("Approved — date agreed");
-  
+async function confirmScheduled(){
+  const r = requests.find(x=>x.id===openId); if(!r) return;
+  const lp = lastProposal(openId);
+  const date = (lp && lp.date) || r.agreed_date;
+  const crew = (lp && lp.crew) || r.agreed_crew || r.crew_needed || "";
+  if(!date){ toast("Propose a date first."); return; }
+  const q = Object.assign({}, proc(r)); q.customer_confirmed = true;
+  const ev = evBase("approved"); ev.date = date; ev.crew = crew || null;
+  ev.body = "Customer confirmed date, window + access.";
+  await addEvent(ev, {status:"scheduled", agreed_date:date, agreed_crew:crew, waiting_on:null,
+    process_state:q, next_action:"Loop in sales + confirm product readiness", next_action_due:todayStr()});
+  toast("Scheduled — customer confirmed");
 }
-async function denyProposal(){
-  const lp = lastProposal(openId); if(!lp) return;
-  const noteEl = document.getElementById("aNote");
-  const reason = noteEl ? noteEl.value.trim() : "";
-  const ev = evBase("denied"); ev.date = lp.date; ev.crew = lp.crew; ev.body = reason || "Denied.";
-  await addEvent(ev, {status:"in-review"});
-  toast("Denied — back to In Review");
-}
-async function acceptCounter(){
-  const lp = lastProposal(openId); if(!lp) return;
-  const ev = evBase("accepted"); ev.date = lp.date; ev.crew = lp.crew; ev.body = "Counter accepted.";
-  await addEvent(ev, {status:"scheduled", agreed_date:lp.date, agreed_crew:lp.crew});
-  toast("Counter accepted — date agreed");
-  
-}
+async function approve(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
+async function denyProposal(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
+async function acceptCounter(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
 async function addNote(){
   const body = document.getElementById("aNote").value.trim();
   if(!body){ toast("Write a note first"); return; }
@@ -2196,7 +2490,7 @@ function corebridgeSection(r){
       <input type="text" id="cbUrl" placeholder="Paste the work order link">
       <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCorebridge()">Link order</button></div>`;
   }
-  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COREBRIDGE</h4>${inner}</div>`;
+  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">WORK ORDER</h4>${inner}</div>`;
 }
 function toggleCbEdit(){ cbEditOpen = !cbEditOpen; renderDrawer(); }
 async function attachCorebridge(){
@@ -2222,8 +2516,17 @@ async function markTracker(){
   toast("Marked tracker updated");
 }
 async function completeInstall(){
-  const ev = evBase("completed"); ev.body = "Work order completed — moved to the Archive.";
-  await addEvent(ev, {archived:true, status:"completed"});
+  const r = requests.find(x=>x.id===openId); if(!r) return;
+  const ev = evBase("completed"); ev.body = "Install done — moved to Closeout.";
+  await addEvent(ev, {status:"closeout", waiting_on:null,
+    next_action:"Finish closeout: "+closeoutMissing(r).join(", "), next_action_due:todayStr()});
+  toast("In Closeout — finish the closeout checklist to archive");
+}
+async function archiveCard(){
+  const r = requests.find(x=>x.id===openId); if(!r) return;
+  if(!closeoutDone(r)){ toast("Can't archive yet — closeout missing: "+closeoutMissing(r).join(", ")); return; }
+  const ev = evBase("archived"); ev.body = "Closeout complete — archived.";
+  await addEvent(ev, {archived:true, status:"completed", waiting_on:null, next_action:null, next_action_due:null});
   closeDrawer(); showView("archive");
   toast("Archived — on record in the Archive");
 }
@@ -2240,14 +2543,37 @@ async function setStatus(id, value){
   if(!isEditor()) return;
   const r = requests.find(x=>x.id===id); if(!r) return;
   if(normStatus(r.status)===value) return;
+  const patch = {status:value};
+  if(value==="on-hold"){
+    const reason = prompt("On-Hold reason?"); if(!reason) { render(); return; }
+    const until = prompt("Wake-up date (YYYY-MM-DD)?", addDays(todayStr(),7));
+    if(!until || !/^\d{4}-\d{2}-\d{2}$/.test(until)) { toast("On-Hold needs a wake date (YYYY-MM-DD)."); render(); return; }
+    patch.hold_reason = reason; patch.hold_until = until; patch.waiting_on = null;
+    patch.next_action = "Hold wakes — decide: schedule it or re-hold"; patch.next_action_due = until;
+  }
+  if(value==="completed" && !closeoutDone(r)){
+    patch.status = "closeout";
+    patch.next_action = "Finish closeout: " + closeoutMissing(r).join(", ");
+    patch.next_action_due = todayStr();
+    toast("Closeout isn't complete — card goes to Closeout, not Completed. Missing: " + closeoutMissing(r).join(", "));
+  }
+  if(value==="date-proposed" && !r.next_action){
+    patch.waiting_on = "customer";
+    patch.next_action = "Follow up with customer on proposed date";
+    patch.next_action_due = nextBizDay(todayStr());
+  }
+  if(value==="new-request" && !r.next_action){
+    patch.next_action = "Review intake — complete or send missing-info list to sales";
+    patch.next_action_due = todayStr();
+  }
   const drawerOpen = openId===id && !!document.getElementById("calModal").innerHTML;
   const prevOpen = openId; openId = id;
   const ev = evBase("status"); ev.request_id = id;
-  ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(value) + ".";
-  await addEvent(ev, {status:value});
-  await ensurePmProject(requests.find(x=>x.id===id));
+  ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(patch.status) + "."
+    + (patch.hold_reason ? " Hold: " + patch.hold_reason + " (wakes " + fmtDate(patch.hold_until) + ")." : "");
+  await addEvent(ev, patch);
   if(!drawerOpen) openId = prevOpen;
-  toast("Status set to " + statusLabel(value));
+  toast("Status set to " + statusLabel(patch.status));
 }
 function quickStatus(id, value){ setStatus(id, value); }
 function editFieldsHTML(r){
@@ -2315,6 +2641,13 @@ async function saveEdit(){
     notes: document.getElementById("eNotes").value.trim(),
     status: newStatus
   };
+  const dupDigits = digitRuns(patch.job_number);
+  const dup = dupDigits.length && requests.find(x=>x.id!==r.id && !x.archived && digitRuns(x.job_number).some(d=>dupDigits.includes(d)));
+  if(dup && !confirm("⚠ Duplicate job #? Another card exists: " + (dup.job_number||"") + " — " + (dup.customer||"") + ". Save anyway?")) return;
+  if(newStatus==="completed" && !closeoutDone(r)){
+    patch.status = "closeout";
+    toast("Closeout isn't complete — saved as Closeout instead of Completed. Missing: " + closeoutMissing(r).join(", "));
+  }
   const ev = evBase("edited");
   ev.body = normStatus(r.status)!==newStatus
     ? "Details edited. Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(newStatus) + "."
@@ -2631,6 +2964,9 @@ async function createRequest(){
   const customer = document.getElementById("nCustomer").value.trim();
   const job = document.getElementById("nJob").value.trim();
   if(!customer && !job){ toast("Give it at least a customer or a job #"); return; }
+  const dupDigits = digitRuns(job);
+  const dup = dupDigits.length && requests.find(x=>!x.archived && digitRuns(x.job_number).some(d=>dupDigits.includes(d)));
+  if(dup && !confirm("⚠ Duplicate job #? A card already exists: " + (dup.job_number||"") + " — " + (dup.customer||"") + " (" + statusLabel(normStatus(dup.status)) + "). Create another card anyway?")) return;
   const h = document.getElementById("nHours").value;
   const id = uid();
   const ccLink = document.getElementById("nCcLink").value.trim();
@@ -2669,7 +3005,9 @@ async function createRequest(){
     companycam_url: ccLink || null, companycam_name: nrState.ccName || (ccLink ? "CompanyCam project" : null),
     cover_url: coverUrl || "", cover_path: coverPath || "",
     corebridge_url:null,
-    status:"new-request", agreed_date:null, agreed_crew:null, archived:false, created_at:nowISO() };
+    status:"new-request", agreed_date:null, agreed_crew:null, archived:false, created_at:nowISO(),
+    next_action:"Review intake — complete or send missing-info list to sales", next_action_due:todayStr(),
+    waiting_on:null, hold_reason:null, hold_until:null, process_state:{}, comms_log:[], last_touched_at:nowISO() };
   // New columns (present after SQL; stripped + retried if not yet run).
   const extras = { attachments:attachments, gallery:gallery,
     scheduling_notes:schedNotes, sales_rep:document.getElementById("nSalesRep").value.trim(),
@@ -3336,10 +3674,7 @@ async function adminDeleteUser(idk){
 /* Back-compat name from the old flat user list. */
 async function adminAddUser(){ return adminAddEmployee(); }
 
-function setActor(a){
-  actor = a; localStorage.setItem("sched_actor", a);
-  paintActor(); if(openId) renderDrawer();
-}
+function setActor(a){ actor = "Hannah"; paintActor(); }
 function paintActor(){
   const h = document.getElementById("actorHannah"), j = document.getElementById("actorJordan");
   h.className = "actorbtn" + (actor==="Hannah" ? " active-h" : "");
@@ -3370,7 +3705,7 @@ async function init(){
     document.getElementById("modeBadge").textContent = "DEMO MODE — saved on this device only";
     loadData(); landDefault(); return;
   }
-  document.getElementById("modeBadge").textContent = "SHARED MODE — live data";
+  document.getElementById("modeBadge").textContent = "HANNAH ONLY — live data";
   document.getElementById("modeBadge").classList.add("shared");
   document.getElementById("actorWrap").style.display = "none";
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
