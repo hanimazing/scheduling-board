@@ -246,6 +246,51 @@
   .signin{background:#fff;border:1px solid var(--line);border-radius:12px;max-width:460px;margin:60px auto;padding:24px}
   .signin h2{margin:0 0 6px;color:var(--navy);font-size:18px}
   .signin p{font-size:13.5px;color:var(--grey);line-height:1.55}
+  /* Chat with Vexus (per-card, 2026-12-22) */
+  .vexchat{border:1.5px solid #CBB3E6;background:linear-gradient(180deg,#FBF8FF,#F4FBF6);border-radius:14px;padding:13px 14px;margin:12px 0}
+  .vexchat h4{margin:0 0 2px;color:#5B2E86;font-size:14px}
+  .vexchat .vexsub{font-size:12px;color:var(--grey);margin-bottom:10px}
+  .vexthread{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding:2px}
+  .vexmsg{max-width:88%;border-radius:14px;padding:8px 11px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .vexmsg.hannah{align-self:flex-end;background:#EFE7FA;border:1px solid #D9C7F2;border-bottom-right-radius:4px}
+  .vexmsg.vexus{align-self:flex-start;background:#E7F5EC;border:1px solid #BFE3CC;border-bottom-left-radius:4px}
+  .vexmsg.system{align-self:center;background:#EEF1F6;color:var(--grey);font-size:12px}
+  .vexmeta{font-size:11px;color:var(--grey);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .vexchip{display:inline-block;border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:700;background:#FFF3D6;color:#8A5A00}
+  .vexchip.working{background:#E3ECFB;color:#2456A6}
+  .vexchip.done{background:#E2F4EA;color:#1E7A5A}
+  .vexchip.question{background:#FDE8E8;color:#B3261E}
+  .vexchip.error{background:#FDE8E8;color:#B3261E}
+  .vexchanges{margin:6px 0 0;padding-left:16px;font-size:12.5px;color:#33523F}
+  .vexchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+  .vexchips button{font-size:12px;border-radius:999px;padding:4px 10px;background:#fff}
+  .vexrow{display:flex;gap:8px;align-items:flex-end}
+  .vexrow textarea{flex:1;min-height:44px;box-sizing:border-box}
+  .vexempty{font-size:12.5px;color:var(--grey);text-align:center;padding:10px 6px}
+  /* Prompt bar (Hannah 2026-12-22: type / upload / voice — the only card edit path) */
+  .calmodal.drawer-modal{display:flex;flex-direction:column;max-height:calc(100vh - 44px);padding-bottom:14px}
+  .drawer-scroll{overflow-y:auto;padding-right:4px;min-height:0}
+  .vexprompt{flex:0 0 auto;border:2px solid #B18FE0;background:linear-gradient(180deg,#FBF8FF,#F1FAF3);border-radius:16px;padding:10px 12px;margin-top:12px;box-shadow:0 -4px 18px rgba(91,46,134,.12)}
+  .vexprompt .vexchips{margin:0 0 8px}
+  .vexprompt textarea{border-radius:12px;padding:10px 12px;font-size:14.5px;max-height:140px;resize:vertical}
+  .vexiconbtn{flex:0 0 auto;width:42px;height:42px;border-radius:50%;font-size:18px;line-height:1;padding:0;background:#fff;border:1.5px solid #CBB3E6;cursor:pointer}
+  .vexiconbtn:hover{background:#F3EBFC}
+  .vexiconbtn.recording{background:#FDE8E8;border-color:#B3261E;color:#B3261E;animation:vexpulse 1.1s infinite}
+  .vexiconbtn:disabled{opacity:.45;cursor:default}
+  @keyframes vexpulse{0%,100%{box-shadow:0 0 0 0 rgba(179,38,30,.35)}50%{box-shadow:0 0 0 7px rgba(179,38,30,0)}}
+  #cardChatSend{flex:0 0 auto;height:42px;border-radius:999px;padding:0 20px;font-weight:700}
+  .vexpending{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .vexpending:empty{display:none}
+  .vexfilechip{display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid #CBB3E6;border-radius:999px;padding:3px 6px 3px 11px;font-size:12.5px;max-width:100%}
+  .vexfilechip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .vexfilechip button{border:none;background:#EFE7FA;border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;padding:0}
+  .vexattach{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .vexattach button{font-size:12px;border-radius:999px;padding:3px 10px;background:#fff;border:1px solid #CBB3E6;cursor:pointer;max-width:100%}
+  .vexvoicestat{font-size:12.5px;color:#5B2E86;margin-top:6px;min-height:0}
+  .vexvoicestat:empty{display:none}
+  .vexerr{font-size:12.5px;color:#B3261E;font-weight:600;margin-top:6px}
+  .vexerr:empty{display:none}
+  .chatonlyhint{font-size:12.5px;color:#5B2E86;background:#F6F0FD;border:1px dashed #CBB3E6;border-radius:10px;padding:8px 11px;margin-top:10px}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:9px;font-size:13.5px;z-index:99;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .archrow{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 14px;margin-bottom:9px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .archrow .grow{flex:1;min-width:200px}
@@ -432,6 +477,7 @@
   <div>
     <div class="rtitle">SCHEDULING</div>
     <div class="rsub">My install process — Hannah only. Sales requests, I coordinate with the customer, nothing falls through.</div>
+    <div class="rsub" id="vexusPresence" style="color:#5B2E86;font-weight:600;margin-top:2px">🐉 Vexus is in this room — open any card and tell me what changed.</div>
   </div>
 </div>
 
@@ -442,9 +488,7 @@
   <span class="modebadge" id="modeBadge">DEMO MODE — saved on this device only</span>
   <div class="spacer"></div>
   <div class="actorwrap" id="actorWrap">
-    <span>Acting as:</span>
-    <button class="actorbtn" id="actorHannah" onclick="setActor('Hannah')">Hannah</button>
-    <button class="actorbtn" id="actorJordan" onclick="setActor('Jordan')">Jordan</button>
+    <span>Hannah only 🐉</span>
   </div>
   <button onclick="refreshData()">↻ Refresh</button>
   <button class="primary" onclick="openNew()">+ New request</button>
@@ -481,7 +525,7 @@
   </div><!-- /viewHome -->
 
   <div id="viewArchive" class="hidden">
-    <p class="muted" style="margin-top:0">Completed work orders live here — nothing is ever deleted. Open one to see the full scheduling history, or send it back to the board.</p>
+    <p class="muted" style="margin-top:0">Completed work orders live here — nothing is ever deleted. Open one to see the full scheduling history — tell Vexus in its card chat to send it back to the board.</p>
     <div id="archiveList"></div>
   </div>
 </main>
@@ -738,6 +782,11 @@ let typeFilter = "all";
 let boardStyle = "list";
 let boardSearch = "";
 let statusFilter = "all";
+/* Chat with Vexus state (per-card thread) */
+let cardChat = {requestId:null, messages:[], missing:false, error:"", loading:false, sending:false, initializedFor:null};
+let chatDrafts = {}, chatPollTimer = null, chatChannel = null, chatSeenVexus = new Set(), chatRefreshing = false;
+let chatPendingFiles = {}; /* requestId -> [File] waiting to send with the next chat message */
+let chatVoice = {requestId:null, recorder:null, stream:null, chunks:[], recording:false, recognition:null, listening:false, startedAt:0, timer:null};
 const TYPE_META = {
   install:{label:"FIELD INSTALL", pill:"field", card:"t-install"},
   survey:{label:"SURVEY", pill:"survey2", card:"t-survey"},
@@ -834,6 +883,7 @@ async function loadData(){
   }
   trkOvLoad(); trkOvApply();
   render();
+  updateVexusPresence();
   const tsc = document.getElementById("screenTracker"); if(tsc && !tsc.classList.contains("hidden")) renderTracker();
   applyAccess();
   openFromHash();
@@ -845,7 +895,17 @@ async function addRequest(r, ev){
   if(ev) await sb.from("sched_events").insert(ev);
   await loadData();
 }
+/* Hannah, 2026-12-22: chat is the ONLY way to edit a job card. The one
+   manual exception is the task checklist (process_state). Every other
+   UI write to a card is refused here, centrally, so no forgotten button
+   can still change a card — Vexus applies chat updates server-side. */
+const CHAT_ONLY_HINT = "Tell Vexus in the chat below to change anything on this card.";
+function blockCardEdit(){ toast("Chat-only editing — " + CHAT_ONLY_HINT); return false; }
+function isChecklistPatch(patch){
+  return !!patch && Object.keys(patch).every(k=>k==="process_state" || k==="last_touched_at");
+}
 async function updateRequest(id, patch){
+  if(!isChecklistPatch(patch)) return blockCardEdit();
   patch = Object.assign({}, patch, {last_touched_at: nowISO()});
   if(!SHARED){
     const r = requests.find(x=>x.id===id); if(r) Object.assign(r, patch);
@@ -858,19 +918,8 @@ async function updateRequest(id, patch){
 async function patchRequest(id, patch){ await updateRequest(id, patch); }
 
 async function addEvent(ev, reqPatch){
-  if(!SHARED){
-    events.push(ev);
-    if(reqPatch){ const r = requests.find(x=>x.id===ev.request_id); if(r) Object.assign(r, reqPatch); }
-    saveLocal(); render(); if(openId===ev.request_id) renderDrawer(); return;
-  }
-  const { error } = await sb.from("sched_events").insert(ev);
-  if(error){ toast("Save failed: " + error.message); return; }
-  reqPatch = Object.assign({}, reqPatch || {}, {last_touched_at: nowISO()});
-  if(reqPatch){
-    const { error: e2 } = await sb.from("sched_requests").update(reqPatch).eq("id", ev.request_id);
-    if(e2){ toast("Update failed: " + e2.message); return; }
-  }
-  await loadData(); if(openId===ev.request_id) renderDrawer();
+  /* History/notes/status edits all go through card chat now. */
+  return blockCardEdit();
 }
 function reqEvents(id){ return events.filter(e=>e.request_id===id).sort((a,b)=>a.created_at<b.created_at?-1:1); }
 function lastProposal(id){
@@ -988,7 +1037,7 @@ function showScreen(name){
 }
 function enterTracker(){ if(!canRoom("tracker")){ toast("That room isn't available on your account."); return; } navPush(); showScreen("tracker"); renderTracker(); loadWeather(); }
 function enterCatalog(){ if(!canRoom("catalog")){ toast("The Master Catalog is staff-only. Your own catalog is on its card in the Lobby."); return; } navPush(); showScreen("catalog"); const f = document.getElementById("catalogFrame"); if(f) f.src = "https://hanimazing.github.io/client-sign-catalog/?v=" + Date.now(); }
-function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); }
+function enterRoom(){ if(!canRoom("scheduling")){ toast("That room isn't available on your account."); return; } navPush(); navSuppressOnce = true; showScreen("room"); showView("home"); updateVexusPresence(); }
 function goLobby(){ closeDrawer(); navPush(); showScreen("lobby"); }
 
 /* ---------------- Views ---------------- */
@@ -1037,7 +1086,7 @@ function cardHTML(r){
     <div class="meta"><span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span> ${r.heavy?`<span class="pill heavy">HEAVY LABOR</span> `:""}${r.guide_url?`<span class="pill guide">INSTALL FILES</span> `:""}${r.companycam_url?`<span class="pill ccam">COMPANYCAM</span> `:""}${r.site_env?`<span class="pill env">${esc(r.site_env.toUpperCase())}</span> `:""}${r.digging?`<span class="pill dig">DIGGING</span> `:""}${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}${r.crew_needed?" • crew: "+esc(r.crew_needed):""}${duePill(r)}</div>
     <div style="margin-top:6px"></div>
     ${dateLine}${nextLineHTML(r)}${riskLineHTML(r)}${lastTxt}
-    ${isEditor() && !r.archived ? `<select class="statusbar" onclick="event.stopPropagation()" onchange="quickStatus('${r.id}', this.value)">${STATUSES.map(s=>`<option value="${s.id}" ${normStatus(r.status)===s.id?"selected":""}>${s.label}</option>`).join("")}</select>` : ""}
+    <div style="margin-top:6px"><span class="pill">${esc(statusLabel(r.status))}${r.archived?" — ARCHIVED":""}</span></div>
   </div>`;
 }
 function setTypeFilter(f){ typeFilter = f; renderBoard(); }
@@ -1164,7 +1213,7 @@ function nextLineHTML(r){
   const today=todayStr(), st=normStatus(r.status);
   if(st==="on-hold") return `<div class="nextline warn">⏸️ On-Hold${r.hold_reason?": "+esc(r.hold_reason):""}${r.hold_until?" — wakes "+fmtDate(r.hold_until):" — ⚠ no wake date set"}</div>`;
   if(!r.next_action || !r.next_action_due)
-    return `<div class="nextline bad">🔴 No next action${r.next_action?" date":""} set — open the card and set the next step.</div>`;
+    return `<div class="nextline bad">🔴 No next action${r.next_action?" date":""} set — open the card and tell Vexus the next step.</div>`;
   const cls=r.next_action_due<today?"bad":(r.next_action_due===today?"warn":"");
   const when=r.next_action_due<today?"OVERDUE — was due "+fmtDate(r.next_action_due)
     :(r.next_action_due===today?"due today":"due "+fmtDate(r.next_action_due));
@@ -1196,23 +1245,8 @@ async function saveProcess(id, patch, evBody){
     await addEvent(ev, patch); }
   else await updateRequest(id, patch);
 }
-async function saveNextAction(id){
-  const na=document.getElementById("pNext").value.trim();
-  const due=document.getElementById("pNextDue").value||null;
-  const wait=document.getElementById("pWaiting").value||null;
-  if(!na || !due){ toast("Next action needs both a step and a date — that's the whole point."); return; }
-  await saveProcess(id,{next_action:na,next_action_due:due,waiting_on:wait},null);
-  toast("Next action saved");
-}
-async function saveHold(id){
-  const reason=document.getElementById("pHoldReason").value.trim();
-  const until=document.getElementById("pHoldUntil").value||null;
-  if(!reason || !until){ toast("On-Hold needs a reason and a wake-up date."); return; }
-  await saveProcess(id,{status:"on-hold",hold_reason:reason,hold_until:until,waiting_on:null,
-    next_action:"Hold wakes — decide: schedule it or re-hold",next_action_due:until},
-    "Put On-Hold: "+reason+" (wakes "+fmtDate(until)+").");
-  toast("On-Hold until "+fmtDate(until));
-}
+async function saveNextAction(){ return blockCardEdit(); }
+async function saveHold(){ return blockCardEdit(); }
 async function toggleCheck(id, key, el){
   const r=requests.find(x=>x.id===id); if(!r) return;
   const q=Object.assign({}, proc(r)); q[key]=el.checked?true:false;
@@ -1223,105 +1257,30 @@ async function setCheckSelect(id, key, el){
   const q=Object.assign({}, proc(r)); q[key]=el.value;
   await saveProcess(id,{process_state:q},null);
 }
-async function saveCloseout(id){
-  const r=requests.find(x=>x.id===id); if(!r) return;
-  const q=Object.assign({}, proc(r));
-  q.close_actual_hours=document.getElementById("pCloseHours").value.trim();
-  q.close_return_trip=document.getElementById("pCloseReturn").value;
-  q.close_issues=document.getElementById("pCloseIssues").value.trim();
-  q.close_sales_notified=document.getElementById("pCloseSales").checked;
-  await saveProcess(id,{process_state:q},null);
-  toast(closeoutDone(Object.assign({},r,{process_state:q}))
-    ? "Closeout complete — card can be archived" : "Closeout saved — still missing: "+closeoutMissing(Object.assign({},r,{process_state:q})).join(", "));
-}
-async function addComms(id){
-  const r=requests.find(x=>x.id===id); if(!r) return;
-  const who=document.getElementById("pCommsWho").value.trim();
-  const channel=document.getElementById("pCommsChannel").value;
-  const what=document.getElementById("pCommsWhat").value.trim();
-  const follow=document.getElementById("pCommsFollow").value||null;
-  if(!who || !what){ toast("Comms entry needs who + what was said/promised."); return; }
-  const log=(Array.isArray(r.comms_log)?r.comms_log.slice():[]);
-  log.push({at:nowISO(),who:who,channel:channel,what:what,follow_up:follow});
-  const patch={comms_log:log};
-  if(follow){ patch.next_action="Follow up with "+who; patch.next_action_due=follow; }
-  await saveProcess(id,patch,null);
-  toast("Logged");
-}
-function draftText(kind, r){
-  const job=r.job_number||"[job #]", cust=r.customer||"[customer]";
-  const contact=(r.contact_name||"").split(" ")[0]||"there";
-  const rep=(r.sales_rep||r.requested_by||"").split(" ")[0]||"there";
-  const date=r.agreed_date?fmtDate(r.agreed_date):"[date]";
-  const crew=r.agreed_crew||r.crew_needed||"our installer";
-  if(kind==="missing") return "Hi "+rep+",\n\nI reviewed the install request for "+job+" ("+cust+"). Before I can take over scheduling, I still need:\n"
-    + missingIntake(r).map(m=>"• "+m).join("\n")
-    + "\n\nSend those over and I'll coordinate the rest directly with the customer and keep you in the loop.\n\nThanks,\nHannah";
-  if(kind==="ack") return "Hi "+rep+",\n\nI've got it from here on "+job+" ("+cust+"). I'll coordinate scheduling and final details directly with the customer and keep you in the loop as it moves.\n\nThanks,\nHannah";
-  if(kind==="propose") return "Hi "+contact+",\n\nI'm Hannah, coordinating your sign installation for "+cust+" ("+job+"). I'd like to propose "+date+" for the install"
-    + (r.hours?" (about "+r.hours+" hours on site)":"")
-    + ". Does that work on your end? If so, I'll confirm the arrival window and anything we need for access. If not, send me a couple of dates that do and I'll make one work.\n\nThanks,\nHannah";
-  if(kind==="confirm") return "Hi "+contact+",\n\nConfirming your installation for "+cust+" ("+job+") on "+date+" with "+crew+". Please let me know if anything changes with site access, parking, or who will meet our installer on site.\n\nThanks,\nHannah";
-  if(kind==="reconfirm") return "Hi "+contact+",\n\nQuick reconfirmation ahead of your installation on "+date+" for "+cust+" ("+job+"). Still good on your end? Anything we should know about access or who will be on site?\n\nThanks,\nHannah";
-  if(kind==="sales-scheduled") return "Hi "+rep+",\n\nLooping you in: "+job+" ("+cust+") is scheduled for "+date+" with "+crew+", confirmed with the customer. I'll update you when it's complete or if anything changes.\n\nHannah";
-  if(kind==="sales-done") return "Hi "+rep+",\n\nLooping you in: "+job+" ("+cust+") is complete. Photos and details are in CompanyCam"
-    + (proc(r).close_return_trip==="yes" ? ". A return trip is needed — I'm coordinating that and will keep you posted." : ".")
-    + "\n\nHannah";
-  return "";
-}
-function showDraft(id, kind){
-  const r=requests.find(x=>x.id===id); if(!r) return;
-  const box=document.getElementById("pDraft");
-  box.value=draftText(kind,r); box.dataset.kind=kind;
-  box.focus(); box.select();
-}
-async function copyDraft(id){
-  const box=document.getElementById("pDraft");
-  if(!box.value.trim()){ toast("Pick a draft first."); return; }
-  try{ await navigator.clipboard.writeText(box.value); }catch(e){ box.select(); document.execCommand("copy"); }
-  const r=requests.find(x=>x.id===id); if(!r) return;
-  const kind=box.dataset.kind||"draft";
-  const who=kind.startsWith("sales")||kind==="missing"||kind==="ack" ? (r.sales_rep||r.requested_by||"sales") : (r.contact_name||"customer");
-  const log=(Array.isArray(r.comms_log)?r.comms_log.slice():[]);
-  log.push({at:nowISO(),who:who,channel:"draft copied",what:"Draft prepared ("+kind+") — Hannah to review + send",follow_up:null});
-  await saveProcess(id,{comms_log:log},null);
-  toast("Draft copied — review it, then send it yourself. Logged on the card.");
-}
-async function logRevision(id){
-  const what=prompt("What changed? (date, scope, access, contact…) This logs a revision event — status stays in the pipeline.");
-  if(!what) return;
-  const r=requests.find(x=>x.id===id); if(!r) return;
-  const st=normStatus(r.status);
-  const patch={next_action:"Reconfirm revision with customer + loop in sales",next_action_due:todayStr(),waiting_on:"customer"};
-  if(st==="scheduled"||st==="in-progress") patch.status="date-proposed";
-  await saveProcess(id,patch,"Revision: "+what);
-  toast("Revision logged — reconfirmation is now the next action");
-}
+async function saveCloseout(){ return blockCardEdit(); }
+async function addComms(){ return blockCardEdit(); }
+/* draftText removed 2026-12-22: chat-only card editing (drafts come from Vexus in card chat). */
+function showDraft(){ return blockCardEdit(); } /* drafts come from card chat now */
+async function copyDraft(){ return blockCardEdit(); }
+async function logRevision(){ return blockCardEdit(); }
 function processSectionHTML(r){
+  /* Read-only process view. The ONLY manual controls left on a card are
+     the task-checklist checkboxes (and permit/811 checklist selects),
+     which persist process_state immediately. Everything else — next
+     action, hold, closeout facts, drafts, comms log — is changed by
+     telling Vexus in the card chat. */
   const q=proc(r), st=normStatus(r.status);
-  const waitOpts=[["","— not waiting —"],["customer","Customer"],["sales","Sales"],["product","Product"],["permit","Permit"],["811","811"]];
   const checks=CHECK_ITEMS.map(([k,label])=>
     `<label><input type="checkbox" ${q[k]?"checked":""} onchange="toggleCheck('${r.id}','${k}',this)"> ${label}</label>`).join("");
   const log=(Array.isArray(r.comms_log)?r.comms_log:[]).slice().reverse();
+  const permitTxt = q.permit==="done" ? "Issued" : (q.permit==="na" ? "N/A" : "— not set —");
+  const locTxt = q.loc811==="clear" ? "Clear" : (q.loc811==="na" ? "N/A" : "— not set —");
   return `<div class="procbox">
     <h4>➡️ MY PROCESS — NEXT ACTION</h4>
     ${nextLineHTML(r)}
-    <div class="grid2" style="margin-top:10px">
-      <div><label class="muted">Next action</label><input id="pNext" value="${esc(r.next_action||"")}" placeholder="The one next step I owe"></div>
-      <div><label class="muted">Due date</label><input id="pNextDue" type="date" value="${esc(r.next_action_due||"")}"></div>
-    </div>
-    <div class="grid2">
-      <div><label class="muted">Waiting on</label><select id="pWaiting">${waitOpts.map(([v,l])=>`<option value="${v}" ${(r.waiting_on||"")===v?"selected":""}>${l}</option>`).join("")}</select></div>
-      <div style="padding-top:22px"><button class="primary" onclick="saveNextAction('${r.id}')">Save next action</button>
-      <button onclick="logRevision('${r.id}')">Log revision</button></div>
-    </div>
-    <div class="grid2" style="margin-top:6px">
-      <div><label class="muted">On-Hold reason</label><input id="pHoldReason" value="${esc(r.hold_reason||"")}" placeholder="Why it's held"></div>
-      <div><label class="muted">Wake date</label><input id="pHoldUntil" type="date" value="${esc(r.hold_until||"")}"></div>
-    </div>
-    <div class="row" style="margin-top:6px"><button onclick="saveHold('${r.id}')">⏸️ Put On-Hold</button>
-    ${st==="on-hold"?`<span class="muted">Currently On-Hold — change status on the card when it wakes.</span>`:""}</div>
-    <h4 style="margin-top:16px">📋 PROCESS CHECKLIST</h4>
+    ${st==="on-hold" ? `<div class="muted" style="margin-top:6px">⏸️ On-Hold${r.hold_reason?": "+esc(r.hold_reason):""}${r.hold_until?" — wakes "+fmtDate(r.hold_until):" — ⚠ no wake date set"}</div>` : ""}
+    <div class="chatonlyhint">🐉 ${CHAT_ONLY_HINT} Next action, waiting-on, hold, dates, crew, status, notes, drafts and comms all change through the chat — the checklist below is yours to tick by hand.</div>
+    <h4 style="margin-top:16px">📋 TASK CHECKLIST — click to check off</h4>
     <div class="checkgrid">${checks}
       <label>Permit <select onchange="setCheckSelect('${r.id}','permit',this)" style="width:auto">
         <option value="" ${!q.permit?"selected":""}>— not set —</option>
@@ -1335,41 +1294,10 @@ function processSectionHTML(r){
     </div>
     ${missingIntake(r).length?`<div class="riskline">Intake missing: ${missingIntake(r).map(esc).join(", ")}</div>`:`<div class="muted" style="margin-top:6px">Intake fields all present.</div>`}
     <h4 style="margin-top:16px">🏁 CLOSEOUT ${closeoutDone(r)?"— complete ✓":"— missing: "+closeoutMissing(r).join(", ")}</h4>
-    <div class="grid2">
-      <div><label class="muted">Actual hours</label><input id="pCloseHours" value="${esc(q.close_actual_hours||"")}" placeholder="e.g. 3.5"></div>
-      <div><label class="muted">Return trip?</label><select id="pCloseReturn">
-        <option value="" ${!q.close_return_trip?"selected":""}>— not set —</option>
-        <option value="no" ${q.close_return_trip==="no"?"selected":""}>No</option>
-        <option value="yes" ${q.close_return_trip==="yes"?"selected":""}>Yes</option></select></div>
-    </div>
-    <label class="muted">Issues (or “none”)</label><input id="pCloseIssues" value="${esc(q.close_issues||"")}">
-    <label class="checkline"><input type="checkbox" id="pCloseSales" ${q.close_sales_notified?"checked":""}> Sales notified of completion</label>
-    <div class="row" style="margin-top:6px"><button onclick="saveCloseout('${r.id}')">Save closeout</button>
-    <span class="muted">Card can't archive until closeout is complete.</span></div>
-    <h4 style="margin-top:16px">✉️ DRAFTS — copy, review, send yourself (nothing auto-sends)</h4>
-    <div class="row" style="flex-wrap:wrap">
-      <button class="small" onclick="showDraft('${r.id}','missing')">Missing-info → sales</button>
-      <button class="small" onclick="showDraft('${r.id}','ack')">“I've got it” → sales</button>
-      <button class="small" onclick="showDraft('${r.id}','propose')">Propose date → customer</button>
-      <button class="small" onclick="showDraft('${r.id}','confirm')">Confirmation → customer</button>
-      <button class="small" onclick="showDraft('${r.id}','reconfirm')">48h reconfirm → customer</button>
-      <button class="small" onclick="showDraft('${r.id}','sales-scheduled')">Loop-in scheduled → sales</button>
-      <button class="small" onclick="showDraft('${r.id}','sales-done')">Loop-in complete → sales</button>
-    </div>
-    <textarea id="pDraft" class="draftbox" placeholder="Pick a draft above — edit it here before copying."></textarea>
-    <div class="row" style="margin-top:6px"><button class="primary" onclick="copyDraft('${r.id}')">Copy draft + log it</button></div>
+    <div class="muted">Actual hours: ${esc(q.close_actual_hours||"—")} • Return trip: ${esc(q.close_return_trip||"—")} • Issues: ${esc(q.close_issues||"—")} • Sales notified: ${q.close_sales_notified?"yes":"no"}</div>
+    <div class="muted" style="margin-top:4px">Tell Vexus the closeout facts in the chat (e.g. “Install done: 3.5 hrs, no return trip, no issues, sales knows”) and the card moves to Closeout / Archive from there.</div>
     <h4 style="margin-top:16px">📞 COMMS LOG</h4>
-    <div class="grid2">
-      <div><label class="muted">Who</label><input id="pCommsWho" placeholder="Customer / sales rep name"></div>
-      <div><label class="muted">Channel</label><select id="pCommsChannel">
-        <option>email</option><option>phone</option><option>text</option><option>CompanyCam</option><option>in person</option></select></div>
-    </div>
-    <label class="muted">What was said / promised</label><textarea id="pCommsWhat" style="min-height:60px"></textarea>
-    <div class="grid2">
-      <div><label class="muted">Follow up on</label><input id="pCommsFollow" type="date"></div>
-      <div style="padding-top:22px"><button onclick="addComms('${r.id}')">Add to log</button></div>
-    </div>
-    ${log.length?`<div class="thread" style="margin-top:10px">${log.map(e=>`<div class="event"><span class="who hannah">${esc(e.who||"")}</span> <span style="font-weight:600">• ${esc(e.channel||"")}</span> <span class="when">${e.at?fmtDT(e.at):""}</span><div class="body">${esc(e.what||"")}${e.follow_up?" (follow up "+fmtDate(e.follow_up)+")":""}</div></div>`).join("")}</div>`:`<div class="muted" style="margin-top:8px">No comms logged yet.</div>`}
+    ${log.length?`<div class="thread">${log.map(e=>`<div class="event"><span class="who hannah">${esc(e.who||"")}</span> <span style="font-weight:600">• ${esc(e.channel||"")}</span> <span class="when">${e.at?fmtDT(e.at):""}</span><div class="body">${esc(e.what||"")}${e.follow_up?" (follow up "+fmtDate(e.follow_up)+")":""}</div></div>`).join("")}</div>`:`<div class="muted">No comms logged yet — tell Vexus about a customer/sales touch in the chat and it lands here.</div>`}
   </div>`;
 }
 
@@ -1391,7 +1319,7 @@ function renderHome(){
   const cnt = n => `<span style="background:var(--navy);color:#fff;border-radius:12px;padding:0 8px;font-size:11.5px;vertical-align:2px">${n}</span>`;
   const sec = (title, sub, items, empty) => `<div class="qsec"><h3>${title} ${cnt(items.length)}</h3><div class="muted" style="margin-bottom:10px">${sub}</div><div class="flatgrid">${items.length?items.map(cardHTML).join(""):`<div class="empty">${empty}</div>`}</div></div>`;
   let h = `<div class="qsec"><h3 style="font-size:20px">⚡ My Queue</h3><div class="muted">Every active install, sorted by what I owe next. A card with no next action or no date sits at the top in red — nothing waits silently.</div></div>`;
-  if(missing.length) h += sec("🔴 No next action set","These cards can fall through the cracks. Open one and set the next step + date.",missing,"");
+  if(missing.length) h += sec("🔴 No next action set","These cards can fall through the cracks. Open one and tell Vexus the next step + date in the card chat.",missing,"");
   h += sec("⏰ Overdue next actions","Past their follow-up date.",overdue,"Nothing overdue 🎉");
   h += sec("📌 Due today","Today's follow-ups and confirmations.",dueToday,"Nothing due today");
   h += sec("📨 Waiting on customer","Date proposed or confirmation owed — follow-up timer is on the card.",waitCust,"Not waiting on any customer");
@@ -1489,88 +1417,20 @@ function calDayMap(){
 }
 function calChipHTML(e){
   if(e.kind==="trk"){ const t = e.t; const cls = crewClass(t); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openCalJob(${trackerInstalls.indexOf(t)})">${cls==="cc-other"?"\u26A0 ":""}${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
-  if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" draggable="true" ondragstart="calDragStart(event,'${r.id}')" title="Drag to another day to reschedule" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
+  if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" title="Open the card and tell Vexus to reschedule" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
   const r = e.r; const cls = crewClass({crew:e.pp.crew||r.crew_needed}); return `<div class="calchip prop ${cls}" title="Proposed — awaiting approval" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))} · proposed</div>`;
 }
 
-function calDragStart(ev, rid){ try{ ev.dataTransfer.setData("text/plain", rid); ev.dataTransfer.effectAllowed = "move"; }catch(e){} }
-function calDragOver(ev){ ev.preventDefault(); try{ ev.dataTransfer.dropEffect = "move"; }catch(e){} ev.currentTarget.classList.add("dropok"); }
-function calDragLeave(ev){ ev.currentTarget.classList.remove("dropok"); }
-async function calDrop(ev, date){
-  ev.preventDefault(); ev.currentTarget.classList.remove("dropok");
-  let rid = ""; try{ rid = ev.dataTransfer.getData("text/plain"); }catch(e){}
-  const r = requests.find(x=>x.id===rid); if(!r || r.agreed_date===date) return;
-  await updateRequest(rid, { agreed_date: date });
-  toast("Rescheduled to " + fmtDate(date));
-  renderCalendar();
-}
-async function calRemove(rid){
-  const r = requests.find(x=>x.id===rid); if(!r) return;
-  await updateRequest(rid, { agreed_date: null, agreed_crew: "", status: "in-review" });
-  toast("Removed from the calendar");
-  try{ closeCalJob(); }catch(e){}
-  if(openId===rid) closeDrawer();
-  if(document.getElementById("calGrid")) renderCalendar();
-}
+function calDragStart(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function calDragOver(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function calDragLeave(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function calDrop(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function calRemove(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
 /* ---------------- Reschedule (calendar pop-outs) ---------------- */
-function calJobReschedStart(idx){
-  const t = trackerInstalls[idx]; if(!t) return;
-  const z = document.getElementById("calReschedZone"); if(!z) return;
-  z.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>New install date</b><input type="date" id="calReschedDate" value="${t.install_date||""}"> <button class="small primary" onclick="calJobReschedSave(${idx})">Save new date</button> <button class="small" onclick="document.getElementById('calReschedZone').innerHTML=''">Cancel</button></div>`;
-  const inp = document.getElementById("calReschedDate"); if(inp) inp.focus();
-}
-async function calJobReschedSave(idx){
-  const t = trackerInstalls[idx]; if(!t) return;
-  const inp = document.getElementById("calReschedDate");
-  const date = inp ? inp.value : "";
-  if(!date){ toast("Pick a date first."); return; }
-  if(date===t.install_date){ closeCalJob(); return; }
-  const key = t.tracker_key;
-  if(key){
-    trkOverrides[key] = Object.assign({}, trkOverrides[key]||{}, { install_date: date });
-    const ok = await trkOvSave();
-    if(!ok){ const o = trkOverrides[key]; if(o){ delete o.install_date; if(!Object.keys(o).length) delete trkOverrides[key]; } return; }
-  }
-  const core = digitRuns(t.order_number)[0] || "";
-  const card = core ? requests.find(r=>digitRuns(r.job_number).includes(core) && !r.archived) : null;
-  if(card && isScheduledish(normStatus(card.status)) && card.agreed_date && card.agreed_date!==date){
-    await updateRequest(card.id, { agreed_date: date });
-  }
-  t.install_date = date;
-  trkOvApply();
-  calSelDay = date;
-  toast("Rescheduled to " + fmtDate(date));
-  closeCalJob();
-  if(document.getElementById("calGrid")) renderCalendar();
-  try{ renderTracker(); }catch(e){}
-}
-function drawerReschedStart(rid){
-  const r = requests.find(x=>x.id===rid); if(!r) return;
-  const z = document.getElementById("drawerReschedZone"); if(!z) return;
-  z.innerHTML = `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="drawerReschedDate" value="${r.agreed_date||""}"> <button class="small primary" onclick="drawerReschedSave('${rid}')">Save new date</button> <button class="small" onclick="renderDrawer()">Cancel</button></span>`;
-  const inp = document.getElementById("drawerReschedDate"); if(inp) inp.focus();
-}
-async function drawerReschedSave(rid){
-  const r = requests.find(x=>x.id===rid); if(!r) return;
-  const inp = document.getElementById("drawerReschedDate");
-  const date = inp ? inp.value : "";
-  if(!date){ toast("Pick a date first."); return; }
-  if(date===r.agreed_date){ renderDrawer(); return; }
-  const old = r.agreed_date;
-  const core = digitRuns(r.job_number)[0] || "";
-  const t = core ? trackerInstalls.find(x=>digitRuns(x.order_number).includes(core) && x.install_date===old) : null;
-  if(t && t.tracker_key){
-    trkOverrides[t.tracker_key] = Object.assign({}, trkOverrides[t.tracker_key]||{}, { install_date: date });
-    if(await trkOvSave()){ t.install_date = date; trkOvApply(); }
-  }
-  const ev = { id: uid(), request_id: rid, actor: actor, type: "comment", body: "Rescheduled from " + fmtDate(old) + " to " + fmtDate(date) + ".", date: null, crew: null, created_at: nowISO() };
-  await addEvent(ev, { agreed_date: date });
-  calSelDay = date;
-  toast("Rescheduled to " + fmtDate(date));
-  if(document.getElementById("calGrid")) renderCalendar();
-  try{ renderTracker(); }catch(e){}
-}
-
+function calJobReschedStart(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function calJobReschedSave(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function drawerReschedStart(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
+function drawerReschedSave(){ return blockCardEdit(); } /* chat-only: reschedule/remove via card chat */
 function renderCalendar(){
   loadWeather();
   const mon = mondayOf(0);
@@ -1592,7 +1452,7 @@ function renderCalendar(){
     const evtChips = evts.map(ev=>`<div class="calevt ${esc(ev.kind||"other")}">${esc(ev.title)}</div>`).join("");
     const blockedCls = evts.some(ev=>ev.kind==="blocked") ? " blocked" : "";
     const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
-    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')" ondragover="calDragOver(event)" ondragleave="calDragLeave(event)" ondrop="calDrop(event,'${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
+    return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
   }).join("");
 }
 function selectCalDay(di){
@@ -1687,8 +1547,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button>${card.agreed_date && isScheduledish(normStatus(card.status)) ? ` <button class="small" style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}</div>`:""}
-      ${trkCardEditHTML(t)}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
@@ -1696,7 +1555,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button> <button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -1836,7 +1695,7 @@ function trkOvApply(){
     TRK_OV_FIELDS.forEach(k=>{ if(k in o) t[k] = o[k]; });
   });
 }
-async function trkOvSave(){
+async function trkOvSave(){ return blockCardEdit(); /* chat-only */
   const body = JSON.stringify(trkOverrides);
   const r = trkOvRow();
   if(r){
@@ -1850,31 +1709,9 @@ async function trkOvSave(){
   return true;
 }
 function trkCardEditHTML(t){
-  const idx = trackerInstalls.indexOf(t);
-  const edited = !!trkOverrides[t.tracker_key];
-  if(trkEditing !== idx){
-    return `${edited?` <span class="pill">Edited</span>`:""}${isEditor()?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();trkEditStart(${idx},'${t.install_date}')">\u270E Edit details</button></div>`:""}`;
-  }
-  const fs = ++trkFormSeq;
-  const stOpts = STATUSES.map(x=>x.label);
-  if(t.status && !stOpts.includes(t.status)) stOpts.push(t.status);
-  const fld = (label, inner)=>`<label style="display:block;margin:6px 0"><span class="muted" style="display:block;font-size:12px">${label}</span>${inner}</label>`;
-  return `<div style="margin-top:8px;border-top:1px dashed #bbb;padding-top:8px" onclick="event.stopPropagation()">
-    ${fld("Estimated hours", `<input id="teHours-${fs}" type="number" step="0.25" min="0" value="${t.hours==null?"":t.hours}" style="width:110px">`)}
-    ${fld("Crew", `<input id="teCrew-${fs}" type="text" value="${esc(t.crew||"")}" style="width:100%">`)}
-    ${fld("Status", `<select id="teStatus-${fs}">${stOpts.map(s=>`<option value="${esc(s)}" ${s===statusLabel(t.status)?"selected":""}>${s}</option>`).join("")}</select>`)}
-    ${fld("Priority", `<input id="tePriority-${fs}" type="text" value="${esc(t.priority||"")}" style="width:100%">`)}
-    ${fld("Product status", `<input id="teProd-${fs}" type="text" value="${esc(t.product_status||"")}" style="width:100%">`)}
-    ${fld("Sales rep", `<input id="teRep-${fs}" type="text" value="${esc(t.rep||"")}" style="width:100%">`)}
-    ${fld("Address", `<input id="teAddr-${fs}" type="text" value="${esc(t.address||"")}" style="width:100%">`)}
-    ${fld("Scope / notes", `<textarea id="teScope-${fs}" rows="4" style="width:100%">${esc(t.scope||"")}</textarea>`)}
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="small primary" onclick="trkEditSave(${idx},'${t.install_date}',${fs})">Save</button>
-      <button class="small" onclick="trkEditCancel('${t.install_date}')">Cancel</button>
-      ${edited?`<button class="small" style="color:#B3261E" onclick="trkEditReset(${idx},'${t.install_date}')">Reset to imported</button>`:""}
-    </div>
-    <div class="muted" style="margin-top:6px">Your edits sit on top of the tracker import and stay in place when the tracker refreshes.</div>
-  </div>`;
+  /* Chat-only editing: tracker-detail overrides are no longer edited by
+     hand here — tell Vexus on the card. Existing overrides still show. */
+  return trkOverrides[t.tracker_key] ? ` <span class="pill">Edited</span>` : "";
 }
 function trkRefreshDay(dayIso){
   const m = document.getElementById("calModal");
@@ -1883,42 +1720,13 @@ function trkRefreshDay(dayIso){
   const tsc = document.getElementById("screenTracker");
   if(tsc && !tsc.classList.contains("hidden")) renderTracker();
 }
-function trkEditStart(idx, dayIso){ trkEditing = idx; trkRefreshDay(dayIso); }
+function trkEditStart(){ return blockCardEdit(); }
 function trkEditCancel(dayIso){ trkEditing = -1; trkRefreshDay(dayIso); }
 function trkAfterEdit(dayIso){ trkEditing = -1; trkRefreshDay(dayIso); }
-async function trkEditSave(idx, dayIso, fs){
-  const t = trackerInstalls[idx]; if(!t) return;
-  const gv = id=>document.getElementById(id+"-"+fs).value;
-  const hv = gv("teHours").trim();
-  const o = {
-    hours: hv==="" ? null : Number(hv),
-    crew: gv("teCrew").trim(),
-    status: gv("teStatus"),
-    priority: gv("tePriority").trim(),
-    product_status: gv("teProd").trim(),
-    rep: gv("teRep").trim(),
-    address: gv("teAddr").trim(),
-    scope: gv("teScope")
-  };
-  trkOverrides[t.tracker_key] = o;
-  if(await trkOvSave()){
-    Object.assign(t, o);
-    toast("Saved \u2014 the hourly view now uses your numbers.");
-    trkAfterEdit(dayIso);
-  }
-}
-async function trkEditReset(idx, dayIso){
-  const t = trackerInstalls[idx]; if(!t) return;
-  delete trkOverrides[t.tracker_key];
-  if(await trkOvSave()){
-    const imp = trkImported[t.tracker_key];
-    if(imp) TRK_OV_FIELDS.forEach(k=>{ t[k] = imp[k]; });
-    toast("Reset to the imported values.");
-    trkAfterEdit(dayIso);
-  }
-}
+function trkEditSave(){ return blockCardEdit(); }
+function trkEditReset(){ return blockCardEdit(); }
 function hrsSectionHTML(dayIso){
-  return `<div style="margin-top:18px"><h4 style="margin:0 0 2px;color:var(--navy)">Hourly view</h4><p class="muted" style="margin:0 0 10px">Hours scheduled per installer for this day. Edit a job's hours on its card above and this updates.</p>${hrsBodyHTML(dayIso)}</div>`;
+  return `<div style="margin-top:18px"><h4 style="margin:0 0 2px;color:var(--navy)">Hourly view</h4><p class="muted" style="margin:0 0 10px">Hours scheduled per installer for this day. Tell Vexus on the job card to change hours and this updates.</p>${hrsBodyHTML(dayIso)}</div>`;
 }
 
 function calDayCardsHTML(dayIso){
@@ -1932,8 +1740,7 @@ function calDayCardsHTML(dayIso){
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
-      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button>${card.agreed_date && isScheduledish(normStatus(card.status)) ? ` <button class="small" style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}</div>`:""}
-      ${trkCardEditHTML(t)}
+      ${card?`<div style="margin-top:6px"><button class="small" onclick="event.stopPropagation();openDrawer('${card.id}')">Open in Scheduling \u2192</button></div>`:""}
     </div>`;
   }).join("");
   html += board.map(e=>{
@@ -1941,7 +1748,7 @@ function calDayCardsHTML(dayIso){
     if(e.kind==="sched") return `<div class="caljob">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:r.agreed_crew})}">${esc(crewLabel({crew:r.agreed_crew}))}</span> <span class="pill">Scheduled on the board</span></div>
       ${r.address?`<div class="muted">${esc(r.address)}</div>`:""}
-      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button> <button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button></div></div>`;
+      <div style="margin-top:6px"><button class="small" onclick="openDrawer('${r.id}')">Open in Scheduling \u2192</button></div></div>`;
     return `<div class="caljob" style="opacity:.8;border-style:dashed">
       <div><b>${esc(r.job_number||"\u2014")}</b> \u2014 ${esc(r.customer||"")} <span class="calcrew ${crewClass({crew:e.pp.crew||r.crew_needed})}" style="opacity:.6">${esc(crewLabel({crew:e.pp.crew||r.crew_needed}))}</span> <span class="pill">PROPOSED \u2014 awaiting approval</span></div>
       <div class="muted">Proposed by ${esc(e.pp.actor)}${e.pp.crew?" \u2014 crew: "+esc(e.pp.crew):""}. Once it is approved it turns solid here, scheduled on this date in the installer's color.</div>
@@ -2108,9 +1915,6 @@ function openCalJob(idx){
       ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:`<div class="muted" style="margin-top:12px">No photos on file for this job yet.</div>`}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         ${card?`<button class="primary" onclick="closeCalJob();enterRoom();openDrawer('${card.id}')">Open in Scheduling →</button>`:""}
-        ${card && card.agreed_date && isScheduledish(normStatus(card.status)) ? `<button style="color:#B3261E" onclick="calRemove('${card.id}')">Remove from calendar</button>` : ""}
-        
-        ${isEditor()?`<button onclick="calJobReschedStart(${idx})">Reschedule</button>`:""}
       </div>
       <div id="calReschedZone" style="margin-top:10px"></div>
     </div></div>`;
@@ -2155,7 +1959,7 @@ function openRowJob(r){
         ${kv("SITE", esc(r.site_status||""))}
         ${kv("REP", esc(r.rep||""))}
         ${kv("ADDRESS", esc(r.address||""))}
-        ${kv("CB DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
+        ${kv("ORDER DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
         ${kv("DATE NOTE", esc(r.date_text||""))}
       </div>
       ${r.scope?`<div class="muted" style="white-space:pre-wrap;margin:6px 0">${esc(String(r.scope).slice(0,900))}${String(r.scope).length>900?"…":""}</div>`:""}
@@ -2187,32 +1991,15 @@ function renderArchive(){
       <div class="grow"><span class="job">${esc(r.job_number)}</span> — ${esc(r.customer)}
       <div class="muted">Installed ${fmtDate(r.agreed_date)} • ${esc(r.agreed_crew||"")} • ${r.hours!=null&&r.hours!==""?esc(r.hours)+" hrs":""}</div></div>
       <button class="small" onclick="openDrawer('${r.id}')">View history</button>
-      <button class="small" onclick="unarchive('${r.id}')">Back to board</button>
+      <span class="muted">Tell Vexus in the card chat to send it back to the board.</span>
     </div>`).join("") : `<div class="empty">Nothing archived yet. Completed and closed work orders will live here.</div>`;
 }
 
 /* ---------------- Drawer (the documented record) ---------------- */
 function openDrawer(id){ openId = id; editOpen = false; guideEditOpen = false; ccamEditOpen = false; cbEditOpen = false; renderDrawer(); }
-function closeDrawer(){ openId = null; editOpen = false; cbEditOpen = false; guideEditOpen = false; ccamEditOpen = false; closeCalJob(); }
-function toggleEdit(){ editOpen = !editOpen; renderDrawer(); }
-async function deleteRequest(){
-  if(!isEditor()) return;
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  if(!confirm("Delete " + (r.job_number||"this request") + (r.customer ? " — " + r.customer : "") + " permanently?\n\nThis removes the card and its whole history. This cannot be undone.")) return;
-  if(!SHARED){
-    requests = requests.filter(x=>x.id!==openId);
-    events = events.filter(e=>e.request_id!==openId);
-    saveLocal(); closeDrawer(); render(); toast("Request deleted"); return;
-  }
-  if(r.cover_path){ try{ await sb.storage.from("cover-photos").remove([r.cover_path]); }catch(e){} }
-  try{ const ex = reqExtras(r); const paths = ex.attachments.concat(ex.gallery).map(a=>a&&a.path).filter(Boolean);
-    if(paths.length) await sb.storage.from("cover-photos").remove(paths); }catch(e){}
-  const { error: e1 } = await sb.from("sched_events").delete().eq("request_id", openId);
-  if(e1){ toast("Delete failed: " + e1.message); return; }
-  const { error: e2 } = await sb.from("sched_requests").delete().eq("id", openId);
-  if(e2){ toast("Delete failed: " + e2.message); return; }
-  closeDrawer(); await loadData(); toast("Request deleted");
-}
+function closeDrawer(){ stopCardChat(); openId = null; editOpen = false; cbEditOpen = false; guideEditOpen = false; ccamEditOpen = false; closeCalJob(); }
+function toggleEdit(){ return blockCardEdit(); }
+async function deleteRequest(){ return blockCardEdit(); } /* delete via card chat only */
 function typeLabel(t){ return {created:"Request logged", proposed:"Date proposed", countered:"Counter-proposal", approved:"Approved", denied:"Denied", accepted:"Counter accepted", comment:"Note", tracker:"Tracker updated", completed:"Work order completed", archived:"Archived", unarchived:"Back on the board", guide:"Work orders & proofs", corebridge:"Work order", edited:"Details edited", status:"Status changed", companycam:"CompanyCam project", files:"Files attached"}[t]||t; }
 const APPROVAL_TEST_MODE = false;
 const APPROVAL_RECIPIENT = APPROVAL_TEST_MODE ? "hanimazing@gmail.com" : "jordan.blake@fastsigns.com";
@@ -2229,66 +2016,461 @@ function approvalEmailHTML(r, pp){
   if(a && (a.status==="acted" || a.status==="applied")) return `<div style="margin-top:12px"><div class="muted">The approval email was answered: <b>${esc(a.action||"")}</b>.</div></div>`;
   return `<div style="display:none"><div class="muted" style="margin-bottom:6px">Send this proposal by email for an approve / counter answer${APPROVAL_TEST_MODE ? " — TEST MODE: it goes to hanimazing@gmail.com only" : ""}:</div><div class="row"><button class="primary" onclick="sendApprovalEmail()">\u2709 Send Email</button></div></div>`;
 }
-async function sendApprovalEmail(){ toast("Retired — drafts only. Use the draft buttons on the card; nothing auto-sends."); }
+async function sendApprovalEmail(){ toast("Retired — ask Vexus in the card chat for a draft; nothing auto-sends."); }
+/* ---------------- Chat with Vexus (per-card, Hannah-only) ----------------
+   Hannah types an update on a card; it lands in sched_card_chat as
+   author='hannah', status='queued'. The Muse worker applies the change
+   to the card/schedule and replies author='vexus' in the same thread.
+   Nothing here sends email. If the chat table isn't set up yet, the
+   section says so instead of breaking the room. */
+const CHAT_CHIPS = [
+  ["Customer confirmed…", "Customer confirmed "],
+  ["Product ready / staged", "Product is ready and staged."],
+  ["Waiting on… follow up…", "Waiting on "],
+  ["Put on hold until… because…", "Put on hold until "],
+  ["Install done: actual hours…, return trip…", "Install done: actual hours "]
+];
+function chatMissingTable(err){
+  const m = String((err && (err.message || err.code)) || err || "");
+  return /sched_card_chat|relation|does not exist|schema cache|42P01|PGRST205/i.test(m);
+}
+function chatStatusChip(m){
+  if(m.author !== "hannah") return "";
+  const label = {queued:"⏳ queued", working:"🐉 Vexus is on it…", done:"✓ done", question:"❓ needs your answer", error:"⚠ hit a snag"}[m.status] || m.status;
+  return `<span class="vexchip ${esc(m.status||"")}">${esc(label)}</span>`;
+}
+function fmtBytes(n){
+  n = Number(n)||0;
+  if(n < 1024) return n + " B";
+  if(n < 1024*1024) return (n/1024).toFixed(0) + " KB";
+  return (n/(1024*1024)).toFixed(1) + " MB";
+}
+function chatAttachHTML(m){
+  const atts = Array.isArray(m.attachments) ? m.attachments : [];
+  if(!atts.length) return "";
+  return `<div class="vexattach">${atts.map(a=>{
+    const icon = /^audio\//.test(a.type||"") ? "🎙️" : (/^image\//.test(a.type||"") ? "🖼️" : "📎");
+    return `<button type="button" title="Open attachment" onclick="openChatAttachment(decodeURIComponent('${encodeURIComponent(a.path||"")}'))">${icon} ${esc(a.name||"file")}${a.size?" • "+esc(fmtBytes(a.size)):""}</button>`;
+  }).join("")}</div>`;
+}
+async function openChatAttachment(path){
+  if(!path || !sb){ toast("That attachment isn't available right now."); return; }
+  const w = window.open("", "_blank");
+  try{
+    const { data, error } = await sb.storage.from("sched-card-files").createSignedUrl(path, 3600);
+    if(error) throw error;
+    if(w) w.location = data.signedUrl; else window.location = data.signedUrl;
+  }catch(e){
+    if(w) w.close();
+    toast("Couldn't open that file — " + ((e && e.message) || "try again in a bit"));
+  }
+}
+function chatMsgHTML(m){
+  const who = m.author === "hannah" ? "Hannah" : (m.author === "vexus" ? "🐉 Vexus" : "System");
+  const changes = (m.author === "vexus" && Array.isArray(m.changes) && m.changes.length)
+    ? `<ul class="vexchanges">${m.changes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>` : "";
+  return `<div class="vexmsg ${esc(m.author||"system")}" data-chat-id="${esc(m.id||"")}">${esc(m.body||"")}${chatAttachHTML(m)}${changes}
+    <div class="vexmeta"><span><b>${esc(who)}</b>${m.created_at ? " • " + esc(fmtDT(m.created_at)) : ""}</span>${chatStatusChip(m)}</div></div>`;
+}
+function chatSectionHTML(r){
+  /* Thread only — the prompt bar is the sticky drawer footer, right
+     below the Work Orders and Proofs / Open in CompanyCam buttons in
+     Hannah's layout (details → buttons → files → checklist → thread →
+     prompt). */
+  return `<div class="vexchat" id="cardChatBox">
+    <h4>🐉 Chat with Vexus</h4>
+    <div class="vexsub">This chat is the only way to edit this card — type, attach files, or use your voice below and I'll update the card and schedule, then reply here. Drafts only; nothing sends itself.</div>
+    <div class="vexthread" id="cardChatThread"><div class="vexempty">Loading thread…</div></div>
+  </div>`;
+}
+function promptBarHTML(r){
+  const draft = chatDrafts[r.id] || "";
+  const chips = CHAT_CHIPS.map(([label, pre]) =>
+    `<button type="button" class="small" data-prefill="${esc(pre)}" onclick="chatChip(this.dataset.prefill)">${esc(label)}</button>`).join("");
+  return `<div class="vexprompt" id="cardChatPrompt">
+    <div class="vexchips">${chips}</div>
+    <div class="vexpending" id="cardChatPending"></div>
+    <div class="vexrow">
+      <button type="button" class="vexiconbtn" id="cardChatAttachBtn" title="Attach files for Vexus" aria-label="Attach files" onclick="document.getElementById('cardChatFiles').click()">📎</button>
+      <input type="file" id="cardChatFiles" multiple style="display:none"
+        accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.mp3,.m4a,.wav,.ogg,.webm,audio/*,image/*,application/pdf"
+        onchange="chatFilesChosen(this,'${r.id}')">
+      <button type="button" class="vexiconbtn" id="cardChatVoiceBtn" title="Voice update" aria-label="Voice update" onclick="toggleChatVoice('${r.id}')">🎙️</button>
+      <textarea id="cardChatInput" rows="2" placeholder="Tell Vexus what changed on this install… (type, attach, or tap 🎙️)" oninput="chatDrafts['${r.id}']=this.value" onkeydown="chatKey(event,'${r.id}')">${esc(draft)}</textarea>
+      <button class="primary" id="cardChatSend" onclick="sendCardChat('${r.id}')">Send</button>
+    </div>
+    <div class="vexvoicestat" id="cardChatVoiceStat"></div>
+    <div class="vexerr" id="cardChatErr"></div>
+    <div class="muted" style="margin-top:5px">Enter to send • Shift+Enter for a new line • 📎 files and 🎙️ voice notes go to Vexus with your message</div>
+  </div>`;
+}
+function renderPendingFiles(){
+  const el = document.getElementById("cardChatPending"); if(!el) return;
+  const files = chatPendingFiles[cardChat.requestId] || [];
+  el.innerHTML = files.map((f,i)=>{
+    const icon = /^audio\//.test(f.type||"") ? "🎙️" : (/^image\//.test(f.type||"") ? "🖼️" : "📎");
+    return `<span class="vexfilechip">${icon}<span class="nm">${esc(f.name)}</span><span class="muted">${esc(fmtBytes(f.size))}</span><button type="button" title="Remove" aria-label="Remove ${esc(f.name)}" onclick="removePendingFile(${i})">✕</button></span>`;
+  }).join("");
+}
+function chatFilesChosen(input, id){
+  const picked = Array.from(input.files || []);
+  input.value = "";
+  if(!picked.length) return;
+  const list = chatPendingFiles[id] = chatPendingFiles[id] || [];
+  picked.forEach(f=>list.push(f));
+  renderPendingFiles();
+  const box = document.getElementById("cardChatInput"); if(box) box.focus();
+}
+function removePendingFile(i){
+  const list = chatPendingFiles[cardChat.requestId] || [];
+  list.splice(i,1);
+  renderPendingFiles();
+}
+function setVoiceStat(msg){
+  const el = document.getElementById("cardChatVoiceStat");
+  if(el) el.textContent = msg || "";
+}
+function paintVoiceBtn(){
+  const b = document.getElementById("cardChatVoiceBtn"); if(!b) return;
+  const active = chatVoice.recording || chatVoice.listening;
+  b.classList.toggle("recording", !!active);
+  b.textContent = active ? "⏹️" : "🎙️";
+  b.title = active ? "Stop voice" : "Voice update";
+}
+async function toggleChatVoice(id){
+  if(chatVoice.recording){ stopChatRecording(true); return; }
+  if(chatVoice.listening){ try{ chatVoice.recognition.stop(); }catch(e){} return; }
+  if(cardChat.missing){ toast("Chat is being set up — try again in a bit"); return; }
+  chatVoice.requestId = id;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(SR){
+    try{ startChatDictation(SR, id); return; }catch(e){ /* fall through to recorder */ }
+  }
+  await startChatRecording(id);
+}
+function startChatDictation(SR, id){
+  const rec = new SR();
+  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  chatVoice.recognition = rec; chatVoice.listening = true;
+  rec.onresult = ev=>{
+    let interim = "";
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const res = ev.results[i];
+      if(res.isFinal){
+        const box = document.getElementById("cardChatInput");
+        if(box){
+          box.value = (box.value.trim() ? box.value.replace(/\s+$/,"") + " " : "") + res[0].transcript.trim();
+          chatDrafts[id] = box.value;
+        }
+      } else interim += res[0].transcript;
+    }
+    setVoiceStat("🎙️ Listening… tap ⏹️ when you're done." + (interim ? " “" + interim.trim() + "”" : ""));
+  };
+  rec.onerror = ev=>{
+    chatVoice.listening = false; paintVoiceBtn();
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      setVoiceStat("🎙️ Microphone permission was denied — allow the mic for this site, or type / attach an audio file instead.");
+    } else if(ev.error === "no-speech"){
+      setVoiceStat("🎙️ Didn't catch anything — tap 🎙️ and try again, or type it.");
+    } else {
+      setVoiceStat("🎙️ Dictation hit a snag (" + ev.error + ") — switching to a voice note Vexus will transcribe…");
+      startChatRecording(id);
+    }
+  };
+  rec.onend = ()=>{ chatVoice.listening = false; paintVoiceBtn(); if(!chatVoice.recording) setVoiceStat(""); };
+  rec.start();
+  paintVoiceBtn();
+  setVoiceStat("🎙️ Listening… tap ⏹️ when you're done. Your words land in the box — review, then Send.");
+}
+async function startChatRecording(id){
+  if(!navigator.mediaDevices || !window.MediaRecorder){
+    setVoiceStat("🎙️ Voice isn't available in this browser — type your update or attach an audio file with 📎.");
+    return;
+  }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){
+    setVoiceStat("🎙️ Microphone permission was denied — allow the mic for this site, or type / attach an audio file instead.");
+    return;
+  }
+  const mime = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].find(m=>{
+    try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; }
+  }) || "";
+  const rec = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+  chatVoice.recorder = rec; chatVoice.stream = stream; chatVoice.chunks = [];
+  chatVoice.recording = true; chatVoice.requestId = id; chatVoice.startedAt = Date.now();
+  rec.ondataavailable = ev=>{ if(ev.data && ev.data.size) chatVoice.chunks.push(ev.data); };
+  rec.onstop = ()=>{
+    const type = rec.mimeType || mime || "audio/webm";
+    const ext = type.includes("mp4") ? "m4a" : (type.includes("ogg") ? "ogg" : "webm");
+    const blob = new Blob(chatVoice.chunks, {type:type});
+    chatVoice.chunks = []; chatVoice.recording = false;
+    if(chatVoice.timer){ clearInterval(chatVoice.timer); chatVoice.timer = null; }
+    if(chatVoice.stream){ chatVoice.stream.getTracks().forEach(t=>t.stop()); chatVoice.stream = null; }
+    paintVoiceBtn();
+    if(blob.size){
+      const file = new File([blob], "voice-note-" + new Date().toISOString().replace(/[:.]/g,"-") + "." + ext, {type:type});
+      (chatPendingFiles[id] = chatPendingFiles[id] || []).push(file);
+      renderPendingFiles();
+      setVoiceStat("🎙️ Voice note attached — hit Send and Vexus will transcribe it.");
+    } else setVoiceStat("🎙️ That recording was empty — tap 🎙️ to try again.");
+  };
+  rec.start();
+  paintVoiceBtn();
+  const tick = ()=>{
+    const sec = Math.floor((Date.now() - chatVoice.startedAt)/1000);
+    setVoiceStat("🔴 Recording voice note " + Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0") + " — tap ⏹️ to finish. Vexus transcribes it after you Send.");
+  };
+  tick(); chatVoice.timer = setInterval(tick, 500);
+}
+function stopChatRecording(finalize){
+  if(chatVoice.recorder && chatVoice.recording){
+    try{ chatVoice.recorder.stop(); }catch(e){}
+    if(!finalize) chatVoice.chunks = [];
+  }
+  if(chatVoice.listening && chatVoice.recognition){ try{ chatVoice.recognition.stop(); }catch(e){} }
+}
+function renderChatThread(scrollBottom){
+  const el = document.getElementById("cardChatThread"); if(!el) return;
+  if(cardChat.missing){
+    el.innerHTML = `<div class="vexempty">🐉 Chat is being set up — this card's thread will appear here once it's ready. The rest of the room works as usual.</div>`;
+  } else if(cardChat.error){
+    el.innerHTML = `<div class="vexempty">Couldn't load this thread (${esc(cardChat.error)}). <button class="small" onclick="loadCardChat(cardChat.requestId)">Retry</button></div>`;
+  } else if(!cardChat.messages.length){
+    el.innerHTML = `<div class="vexempty">${cardChat.loading ? "Loading thread…" : "No updates yet — tell Vexus the first one below. 🐉"}</div>`;
+  } else {
+    el.innerHTML = cardChat.messages.map(chatMsgHTML).join("");
+  }
+  const off = cardChat.missing || cardChat.sending;
+  ["cardChatSend","cardChatAttachBtn","cardChatVoiceBtn"].forEach(bid=>{
+    const b = document.getElementById(bid); if(b) b.disabled = off;
+  });
+  renderPendingFiles(); paintVoiceBtn();
+  if(scrollBottom) el.scrollTop = el.scrollHeight;
+}
+function mountCardChat(id){
+  if(cardChat.requestId !== id){
+    cardChat = {requestId:id, messages:[], missing:false, error:"", loading:true, sending:false, initializedFor:null};
+    chatSeenVexus = new Set();
+    startChatPoll(id);
+    subscribeCardChat(id);
+    renderChatThread(false);
+    loadCardChat(id);
+  } else {
+    renderChatThread(false);
+    if(!chatPollTimer) startChatPoll(id);
+  }
+}
+function stopCardChat(){
+  stopChatRecording(true);
+  if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer = null; }
+  if(chatChannel && sb){ try{ sb.removeChannel(chatChannel); }catch(e){} chatChannel = null; }
+  cardChat.requestId = null;
+}
+function startChatPoll(id){
+  if(chatPollTimer) clearInterval(chatPollTimer);
+  chatPollTimer = setInterval(()=>{ if(openId === id) loadCardChat(id, {poll:true}); }, 5000);
+}
+function subscribeCardChat(id){
+  if(chatChannel && sb){ try{ sb.removeChannel(chatChannel); }catch(e){} chatChannel = null; }
+  if(!SHARED || !sb || !sb.channel) return;
+  try{
+    chatChannel = sb.channel("card-chat-" + id)
+      .on("postgres_changes", {event:"*", schema:"public", table:"sched_card_chat", filter:"request_id=eq." + id},
+        ()=>{ if(openId === id) loadCardChat(id, {poll:true}); })
+      .subscribe();
+  }catch(e){ chatChannel = null; /* polling fallback still runs */ }
+}
+async function loadCardChat(id, opts){
+  opts = opts || {};
+  if(!id || openId !== id) return;
+  if(!SHARED || !sb){ cardChat.missing = true; cardChat.loading = false; renderChatThread(false); return; }
+  const prevStatus = {};
+  cardChat.messages.forEach(m=>{ prevStatus[m.id] = m.status; });
+  const wasInitialized = cardChat.initializedFor === id;
+  try{
+    const { data, error } = await sb.from("sched_card_chat").select("*")
+      .eq("request_id", id).order("created_at", {ascending:true});
+    if(error) throw error;
+    if(openId !== id) return;
+    const msgs = data || [];
+    let replyArrived = false;
+    msgs.forEach(m=>{
+      if(m.author === "vexus" && !chatSeenVexus.has(m.id)){
+        if(wasInitialized) replyArrived = true;
+        chatSeenVexus.add(m.id);
+      }
+      if(m.author === "hannah" && prevStatus[m.id] && prevStatus[m.id] !== m.status
+         && ["done","question","error"].includes(m.status)) replyArrived = true;
+    });
+    cardChat.messages = msgs;
+    cardChat.missing = false; cardChat.error = ""; cardChat.loading = false;
+    cardChat.initializedFor = id;
+    renderChatThread(replyArrived || !wasInitialized);
+    if(replyArrived) refreshAfterChat(id);
+  }catch(e){
+    if(openId !== id) return;
+    cardChat.loading = false;
+    if(chatMissingTable(e)){ cardChat.missing = true; cardChat.error = ""; }
+    else if(!opts.poll){ cardChat.error = (e && e.message) || "load failed"; }
+    renderChatThread(false);
+  }
+}
+async function refreshAfterChat(id){
+  if(chatRefreshing) return;
+  chatRefreshing = true;
+  try{
+    await loadData();
+    if(openId === id) renderDrawer();
+    updateVexusPresence();
+  }catch(e){ /* queue refreshes on next manual Refresh */ }
+  chatRefreshing = false;
+}
+function chatChip(text){
+  const box = document.getElementById("cardChatInput"); if(!box) return;
+  box.value = box.value.trim() ? box.value.replace(/\s+$/,"") + " " + text : text;
+  if(cardChat.requestId) chatDrafts[cardChat.requestId] = box.value;
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+function chatKey(e, id){
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendCardChat(id); }
+}
+async function uploadChatFiles(id, files){
+  /* Private bucket; path carries the card id. Files already uploaded on
+     a failed attempt keep their path so a retry doesn't duplicate them. */
+  const out = [];
+  for(let i = 0; i < files.length; i++){
+    const f = files[i];
+    if(!f._uploadedPath){
+      const safe = f.name.replace(/[^\w.\-]+/g,"_");
+      const path = id + "/" + Date.now() + "-" + i + "-" + safe;
+      const { error } = await sb.storage.from("sched-card-files")
+        .upload(path, f, {contentType: f.type || "application/octet-stream", upsert:false});
+      if(error) throw new Error("Upload failed for " + f.name + ": " + error.message);
+      f._uploadedPath = path;
+    }
+    out.push({path:f._uploadedPath, name:f.name, type:f.type || "", size:f.size || 0});
+  }
+  return out;
+}
+async function sendCardChat(id){
+  const box = document.getElementById("cardChatInput"); if(!box) return;
+  const errEl = document.getElementById("cardChatErr");
+  const text = box.value.trim();
+  const files = (chatPendingFiles[id] || []).slice();
+  if(!text && !files.length){ toast("Type an update, attach a file, or tap 🎙️ first"); return; }
+  if(cardChat.missing){ toast("Chat is being set up — try again in a bit"); return; }
+  if(cardChat.sending) return;
+  if(chatVoice.recording || chatVoice.listening){ toast("Tap ⏹️ to finish the voice note first"); return; }
+  const hasAudio = files.some(f=>/^audio\//.test(f.type||""));
+  const body = text || (hasAudio && files.length===1 ? "(voice note)" : (files.length===1 ? "(file attached)" : "(files attached)"));
+  cardChat.sending = true;
+  if(errEl) errEl.textContent = files.length ? "Uploading " + files.length + " file" + (files.length===1?"":"s") + "…" : "";
+  renderChatThread(false);
+  let attachments = [];
+  try{
+    if(files.length) attachments = await uploadChatFiles(id, files);
+  }catch(e){
+    /* Nothing inserted; text + files stay exactly where Hannah left them. */
+    cardChat.sending = false;
+    if(errEl) errEl.textContent = "⚠ " + e.message + " — nothing was sent; your text and files are still here. Fix and hit Send again.";
+    renderChatThread(false);
+    return;
+  }
+  const temp = {id:"tmp-" + uid(), request_id:id, author:"hannah", body:body,
+    status:"queued", changes:[], attachments:attachments, created_at:nowISO(), processed_at:null};
+  cardChat.messages.push(temp);
+  box.value = ""; chatDrafts[id] = ""; chatPendingFiles[id] = [];
+  if(errEl) errEl.textContent = "";
+  setVoiceStat("");
+  renderChatThread(true);
+  try{
+    const { data, error } = await sb.from("sched_card_chat")
+      .insert({request_id:id, author:"hannah", body:body, status:"queued", attachments:attachments})
+      .select().single();
+    if(error) throw error;
+    const i = cardChat.messages.findIndex(m=>m.id === temp.id);
+    if(i >= 0 && data) cardChat.messages[i] = data;
+    renderChatThread(true);
+    updateVexusPresence();
+  }catch(e){
+    /* Restore text AND files so nothing Hannah typed/attached is lost. */
+    const i = cardChat.messages.findIndex(m=>m.id === temp.id);
+    if(i >= 0) cardChat.messages.splice(i,1);
+    chatDrafts[id] = text; chatPendingFiles[id] = files;
+    if(chatMissingTable(e)) cardChat.missing = true;
+    renderChatThread(true);
+    const b2 = document.getElementById("cardChatInput");
+    if(b2 && !b2.value) b2.value = text;
+    if(errEl) errEl.textContent = "⚠ Couldn't send — your update and files are back in the box. " + ((e && e.message) || "");
+    toast("Couldn't send — nothing was lost, it's back in the box.");
+  }
+  cardChat.sending = false;
+  renderChatThread(false);
+}
+async function updateVexusPresence(){
+  const el = document.getElementById("vexusPresence"); if(!el) return;
+  const base = "🐉 Vexus is in this room — open any card and tell me what changed.";
+  if(!SHARED || !sb || !canRoom("scheduling")){ el.textContent = base; return; }
+  try{
+    const { data, error } = await sb.from("sched_card_chat").select("id,status")
+      .in("status", ["queued","working"]);
+    if(error) throw error;
+    const n = (data || []).length;
+    el.textContent = base + (n ? " (" + n + " update" + (n === 1 ? "" : "s") + " in my queue)" : "");
+  }catch(e){
+    el.textContent = chatMissingTable(e)
+      ? "🐉 Vexus chat is being set up — open any card soon and tell me what changed."
+      : base;
+  }
+}
 function renderDrawer(){
+  /* Hannah's layout (2026-12-22): expanded details → Work Orders and
+     Proofs + Open in CompanyCam buttons → work order & proof files →
+     clickable task checklist → chat thread → prompt bar (sticky footer,
+     right below the buttons in flow). Chat is the only edit path;
+     the checklist is the one manual exception. */
   const r = requests.find(x=>x.id===openId); if(!r) return;
   const evs = reqEvents(r.id);
   const lp = lastProposal(r.id);
-  const pp = pendingProposal(r.id);
   const st = normStatus(r.status);
-  const isH = isEditor(), isJ = !isH;
-  let actions = "";
-  if(r.archived){
-    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ARCHIVED</h4><div class="muted">This card is in the Archive.</div>
-      <div class="row" style="margin-top:10px"><button onclick="unarchive('${r.id}')">Back to board</button></div></div>`;
-  } else {
-    let inner = "";
-    if(canPropose(st)) inner += proposeForm("Propose an install date to the customer", "Log proposed date");
-    if(st==="date-proposed" && lp){
-      inner += `<div class="muted" style="margin:10px 0 6px">Proposed <b>${fmtDate(lp.date)}</b>${lp.crew?" with "+esc(lp.crew):""}. When the customer confirms date, window + access:</div>
-        <div class="row"><button class="primary" onclick="confirmScheduled()">✓ Customer confirmed → Scheduled</button></div>`;
-    }
-    if(isScheduledish(st)){
-      inner += `<div class="muted" style="margin-bottom:8px">Scheduled: <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}. This card does not auto-archive — it stays until closeout is complete.</div>`;
-      if(isH) inner += `<div class="row"><button class="primary" onclick="markTracker()">Mark tracker updated</button><button class="red" onclick="completeInstall()">Install done → Closeout</button></div>`;
-    }
-    if(st==="closeout" || st==="completed"){
-      inner += `<div class="muted" style="margin-bottom:8px">Closeout ${closeoutDone(r)?"complete ✓ — ready to archive.":"still missing: "+closeoutMissing(r).join(", ")+". Finish it in the checklist above."}</div>`;
-      if(isH) inner += `<div class="row"><button class="primary" onclick="archiveCard()">Archive card</button></div>`;
-    }
-    inner += `<label>Note for the record</label><textarea id="aNote" placeholder="Add a note to this request's history"></textarea>
-      <div class="row" style="margin-top:8px"><button onclick="addNote()">Add note</button></div>`;
-    actions = `<div style="margin-top:16px"><h4 style="margin:0 0 6px">ACTIONS</h4>${inner}</div>`;
-  }
-  const core = digitRuns(r.job_number)[0] || "";
-  const ord = null;
-  const proj = null;
-  const imgs = [];
-  const money = v => v!=null && v!=="" ? "$" + Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+  const q = proc(r);
   const kv = (k,v)=> v ? `<div><div class="k">${k}</div><div class="v">${v}</div></div>` : "";
-  const imgHTML = imgs.slice(0,24).map(im=>{
-    if(fileKind(im.name, im.url)==="image") return `<span class="calimgcell"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(im.url)}" alt="${esc(im.name||"")}"></a>${isEditor()?`<button class="setcover" >\u2605 Set as cover</button>`:""}</span>`;
-    return `<a href="${esc(im.url)}" target="_blank" rel="noopener"><span class="calfiletile"><span class="ext">${esc(fileExt(im.name, im.url)||"FILE")}</span><span>${esc((im.name||"").slice(0,40))}</span></span></a>`;
-  }).join("");
   let dateLine = "";
   if(r.agreed_date && isScheduledish(st)) dateLine = `<div style="margin:6px 0 2px">✓ <b>${fmtDate(r.agreed_date)}</b> — ${esc(r.agreed_crew||"")}</div>`;
   else if(lp) dateLine = `<div style="margin:6px 0 2px">${lp.type==="countered"?"Countered: ":"Proposed: "}<b>${fmtDate(lp.date)}</b>${lp.crew?" — "+esc(lp.crew):""} <span class="muted">(by ${esc(lp.actor)})</span></div>`;
+  const ex = reqExtras(r);
+  const gal = ex.gallery.filter(g=>g&&g.url);
+  const att = ex.attachments;
+  const filesHTML =
+    (att.length ? `<div style="margin-top:12px"><h4 style="margin:0 0 6px">Work order &amp; proof</h4>${att.map(a=>a.url?`<div>📎 <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")}</a></div>`:`<div class="muted">📎 ${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")} (upload didn't store — attach it in the chat below and Vexus will file it)</div>`).join("")}</div>`
+      : `<div class="muted" style="margin-top:12px">No work order / proof files on this card yet — attach them in the chat below and Vexus will file them here.</div>`) +
+    (gal.length ? `<div style="margin-top:12px"><h4 style="margin:0 0 6px">CompanyCam pictures (${gal.length})</h4><div class="calimgs">${gal.map(g=>`<span class="calimgcell"><a href="${esc(g.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(g.url)}" alt="${esc(g.name||"")}"></a></span>`).join("")}</div></div>` : "");
+  const permitTxt = q.permit==="done" ? "Issued" : (q.permit==="na" ? "N/A" : "");
+  const locTxt = q.loc811==="clear" ? "Clear" + (q.loc811_expires ? " (expires " + fmtDate(q.loc811_expires) + ")" : "") : (q.loc811==="na" ? "N/A" : "");
   document.getElementById("calModal").innerHTML = `<div class="caloverlay" onclick="if(event.target===this) closeDrawer()">
-    <div class="calmodal">
+    <div class="calmodal drawer-modal">
+      <div class="drawer-scroll">
       <div class="calmhead">
         <div><div class="job" style="font-size:19px">${esc(r.job_number||"—")}</div><div class="cust" style="font-size:15px">${esc(r.customer||"")}</div></div>
-        <span style="display:flex;gap:8px;align-items:flex-start">${isH ? `<button class="small" onclick="toggleEdit()">✎ Edit</button>` : ""}<button class="small" onclick="closeDrawer()">✕ Close</button></span>
+        <span style="display:flex;gap:8px;align-items:flex-start"><button class="small" onclick="closeDrawer()">✕ Close</button></span>
       </div>
       <div style="margin:8px 0 2px"><span class="pill">${esc(statusLabel(st))}${r.archived?" — ARCHIVED":""}</span> <span class="pill ${typeMeta(r.type).pill}">${typeMeta(r.type).label}</span>${r.heavy?` <span class="pill heavy">HEAVY LABOR</span>`:""}${r.site_env?` <span class="pill env">${esc(r.site_env.toUpperCase())}</span>`:""}${r.digging?` <span class="pill dig">DIGGING</span>`:""}</div>
       ${dateLine}
       ${jobCoverImg(digitRuns(r.job_number)[0]||"", r.cover_url, "drawercover", "margin-top:8px")}
-      ${isH && !r.archived && editOpen ? editFieldsHTML(r) : `
       <div class="calkv">
         ${kv("WHERE", r.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.address)}" target="_blank" rel="noopener">${esc(r.address)}</a>` : "")}
-        ${kv("INSTALL HOURS EST.", r.hours!=null&&r.hours!=="" ? esc(r.hours) : "")}
+        ${kv("INSTALL DATE", r.agreed_date ? esc(fmtDate(r.agreed_date)) : "")}
+        ${kv("INSTALL CREW", esc(r.agreed_crew||""))}
         ${kv("CREW ASK", esc(r.crew_needed||""))}
+        ${kv("INSTALL HOURS EST.", r.hours!=null&&r.hours!=="" ? esc(r.hours) : "")}
         ${kv("ORDER DUE", r.order_due_date ? esc(fmtDate(r.order_due_date)) : "")}
         ${kv("PRODUCT DUE", r.due_date ? esc(fmtDate(r.due_date)) : "")}
+        ${kv("PRODUCT STATUS", esc(r.product_status || (q.staged ? "Staged" : (q.product_ready ? "Ready" : ""))))}
+        ${kv("SITE STATUS", esc(r.site_status || (q.customer_confirmed ? "Customer confirmed" : "")))}
+        ${kv("PERMIT", esc(permitTxt))}
+        ${kv("811", esc(locTxt))}
         ${kv("SALES REP", esc(r.sales_rep||""))}
         ${kv("REQUESTED BY", esc(r.requested_by||""))}
         ${(r.contact_name||r.contact_phone||r.contact_email) ? kv("CUSTOMER CONTACT", esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(" • "))) : ""}
@@ -2297,33 +2479,12 @@ function renderDrawer(){
       ${(Array.isArray(r.product_dues)&&r.product_dues.length)?`<div style="margin:6px 0"><b>Product due dates:</b><div class="muted" style="white-space:pre-wrap">${esc(r.product_dues.join("\n"))}</div></div>`:""}
       ${r.scheduling_notes?`<div style="margin:6px 0"><b>Scheduling notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.scheduling_notes)}</span></div>`:""}
       ${r.notes?`<div style="margin:6px 0"><b>Notes:</b> <span class="muted" style="white-space:pre-wrap">${esc(r.notes)}</span></div>`:""}
-      ${(()=>{ const ex = reqExtras(r);
-        const gal = ex.gallery.filter(g=>g&&g.url);
-        const att = ex.attachments;
-        let h = "";
-        if(gal.length) h += `<div style="margin-top:12px"><h4 style="margin:0 0 6px">CompanyCam pictures (${gal.length})</h4><div class="calimgs">${gal.map(g=>`<span class="calimgcell"><a href="${esc(g.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(g.url)}" alt="${esc(g.name||"")}"></a></span>`).join("")}</div></div>`;
-        if(att.length) h += `<div style="margin-top:12px"><h4 style="margin:0 0 6px">Work order &amp; proof</h4>${att.map(a=>a.url?`<div><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")}</a></div>`:`<div class="muted">${esc(a.kind==="proof"?"Proof":"Work order")}: ${esc(a.name||"file")} (upload didn't store — re-attach from Drive)</div>`).join("")}</div>`;
-        return h; })()}`}
-      ${ord?`<div style="margin-top:12px"><h4 style="margin:0 0 4px">Work Order</h4>
-        <div class="calkv">
-          ${kv("ORDER STATUS", esc(ord.cb_status||""))}
-          ${kv("PRODUCT DUE", ord.due_date ? esc(fmtDate(ord.due_date)) : "")}
-          ${kv("TRACKER STATUS", esc(ord.tracker_status||""))}
-        </div>
-        ${(ord.products||[]).length?`<div>${ord.products.map(p=>`<div class="calprod"><span>${esc(scrubMoney(p.name||""))}</span><span class="muted">${esc(p.due||"")}${p.status?" • "+esc(p.status):""}</span></div>`).join("")}</div>`:""}
-      </div>`:""}
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:(ord&&ord.jobfiles_url?`<a href="${esc(ord.jobfiles_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:"")}
-        ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:(ord&&ord.companycam_url?`<a href="${esc(ord.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:"")}
-        ${r.agreed_date && isScheduledish(normStatus(r.status)) ? `<button class="small" style="color:#B3261E" onclick="calRemove('${r.id}')">Remove from calendar</button>` : ""}
-        
-        
-        
-        
+        ${r.guide_url?`<a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="small">Work Orders and Proofs</button></a>`:""}
+        ${r.companycam_url?`<a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="small">Open in CompanyCam</button></a>`:`<span class="muted">No CompanyCam project linked yet — paste the link in the chat and Vexus will add it.</span>`}
       </div>
-      ${imgs.length?`<div style="margin-top:14px"><h4 style="margin:0">Photos &amp; files (${imgs.length})</h4><div class="calimgs">${imgHTML}</div>${imgs.length>24?`<div class="muted" style="margin-top:6px">+${imgs.length-24} more in the project file.</div>`:""}</div>`:""}
-      ${!r.archived ? processSectionHTML(r) : ""}
-      ${actions}
+      ${filesHTML}
+      ${processSectionHTML(r)}
       <h4 style="margin:16px 0 4px">History — on the record</h4>
       <div class="thread">${evs.map(e=>`
         <div class="event ${e.type}">
@@ -2334,330 +2495,48 @@ function renderDrawer(){
           ${e.body && e.type!=="files"?`<div class="body">${esc(e.body)}</div>`:""}
         </div>`).join("")}
       </div>
-      ${isH && isScheduledish(st) && r.agreed_date ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">RESCHEDULE</h4><div class="muted" style="margin-bottom:8px">Scheduled for <b>${fmtDate(r.agreed_date)}</b>. Pick a new date and the calendar moves with it.</div><div id="drawerReschedZone"><button onclick="drawerReschedStart('${r.id}')">Reschedule</button></div></div>` : ""}
-      ${isH ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:right"><button class="red small" onclick="deleteRequest()">✕ Delete</button></div>` : ""}
+      ${chatSectionHTML(r)}
+      </div>
+      ${promptBarHTML(r)}
     </div></div>`;
+  mountCardChat(r.id);
 }
-function proposeForm(title, btn){
-  return `<label>${title}</label>
-    <div class="grid2">
-      <div><input type="date" id="aDate"></div>
-      <div>${crewSelectHTML("aCrew","")}</div>
-    </div>
-    <label>Note</label><textarea id="aBody" placeholder="Why this date — what's already on the schedule, product readiness, customer timing"></textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="submitProposal()">${btn}</button></div>`;
-}
-
 /* ---------------- Actions ---------------- */
 function evBase(type){ return {id:uid(), request_id:openId, actor:actor, type:type, body:"", date:null, crew:null, created_at:nowISO()}; }
-async function submitProposal(){
-  const date = document.getElementById("aDate").value;
-  const crew = crewValue("aCrew");
-  const body = document.getElementById("aBody").value.trim();
-  if(!date){ toast("Pick a date first"); return; }
-  const ev = evBase("proposed");
-  ev.date = date; ev.crew = crew || null; ev.body = body || "Date proposed to customer.";
-  await addEvent(ev, {status:"date-proposed", waiting_on:"customer",
-    next_action:"Follow up with customer on proposed date "+fmtDate(date),
-    next_action_due:nextBizDay(todayStr())});
-  toast("Date proposed — follow-up set for next business day");
-}
-async function confirmScheduled(){
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  const lp = lastProposal(openId);
-  const date = (lp && lp.date) || r.agreed_date;
-  const crew = (lp && lp.crew) || r.agreed_crew || r.crew_needed || "";
-  if(!date){ toast("Propose a date first."); return; }
-  const q = Object.assign({}, proc(r)); q.customer_confirmed = true;
-  const ev = evBase("approved"); ev.date = date; ev.crew = crew || null;
-  ev.body = "Customer confirmed date, window + access.";
-  await addEvent(ev, {status:"scheduled", agreed_date:date, agreed_crew:crew, waiting_on:null,
-    process_state:q, next_action:"Loop in sales + confirm product readiness", next_action_due:todayStr()});
-  toast("Scheduled — customer confirmed");
-}
+async function submitProposal(){ return blockCardEdit(); }
+async function confirmScheduled(){ return blockCardEdit(); }
 async function approve(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
 async function denyProposal(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
 async function acceptCounter(){ toast("Retired — Scheduling is Hannah-only now. History is preserved on the card."); }
-async function addNote(){
-  const body = document.getElementById("aNote").value.trim();
-  if(!body){ toast("Write a note first"); return; }
-  const ev = evBase("comment"); ev.body = body;
-  await addEvent(ev, null);
-}
-
+async function addNote(){ return blockCardEdit(); }
 /* ---------------- Job files (Google Drive — Job Files folder) ---------------- */
 function guideSection(r){
-  let inner = "";
-  if(r.guide_url){
-    inner += `<div style="margin-bottom:8px"><b>${esc(r.guide_name||"Work orders & proofs")}</b></div>
-      <div class="row">
-        <button class="primary" onclick="window.open('${esc(r.guide_url)}','_blank')">View / print</button>
-        ${isEditor() ? `<button onclick="toggleGuideEdit()">${guideEditOpen?"Cancel":"Replace link"}</button>
-        <button class="red" onclick="removeGuide()">Remove</button>` : ""}
-      </div>`;
-  } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No work orders & proofs file attached yet.${isEditor() ? ` Drop the job PDF in the <b>Work Orders</b> folder in Google Drive with this job number in the file name and it links here automatically — or paste its Drive link below.` : ""}</div>`;
-  }
-  if(isEditor() && (!r.guide_url || guideEditOpen)){
-    inner += `<label>Drive link to the guide PDF</label>
-      <input type="text" id="gUrl" placeholder="Paste the Google Drive link">
-      <label>File name (optional)</label>
-      <input type="text" id="gName" placeholder="e.g. I-CH-96917 Work Orders and Proofs.pdf">
-      <div class="row" style="margin-top:8px"><button class="primary" onclick="attachGuide()">Attach guide</button>
-      <button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Work Orders folder</button></div>`;
-  } else {
-    inner += `<div class="row" style="margin-top:8px"><button onclick="window.open(WORK_ORDERS_FOLDER_URL,'_blank')">Open Work Orders folder</button></div>`;
-  }
-  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">INSTALL FILES</h4>${inner}</div>`;
+  return r.guide_url ? `<div style="margin-top:16px"><h4 style="margin:0 0 6px">INSTALL FILES</h4><div class="row"><a href="${esc(r.guide_url)}" target="_blank" rel="noopener"><button class="primary">Work Orders and Proofs</button></a></div></div>` : "";
 }
-function toggleGuideEdit(){ guideEditOpen = !guideEditOpen; renderDrawer(); }
-async function attachGuide(){
-  if(!isEditor()) return;
-  const url = document.getElementById("gUrl").value.trim();
-  const name = document.getElementById("gName").value.trim();
-  if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid Drive link first"); return; }
-  const r = requests.find(x=>x.id===openId);
-  const ev = evBase("guide");
-  ev.body = (r && r.guide_url ? "Work orders & proofs file replaced: " : "Work orders & proofs file attached: ") + (name || "Work orders & proofs");
-  guideEditOpen = false;
-  await addEvent(ev, {guide_url:url, guide_name:name || "Work Orders and Proofs"});
-  toast("Work orders & proofs file attached");
-}
-async function removeGuide(){
-  if(!isEditor()) return;
-  const ev = evBase("guide"); ev.body = "Work orders & proofs file removed.";
-  guideEditOpen = false;
-  await addEvent(ev, {guide_url:null, guide_name:null});
-  toast("Work orders & proofs file removed");
-}
-
+async function toggleGuideEdit(){ return blockCardEdit(); }
+async function attachGuide(){ return blockCardEdit(); }
+async function removeGuide(){ return blockCardEdit(); }
 /* ---------------- CompanyCam project link ---------------- */
 function companycamSection(r){
-  let inner = "";
-  if(r.companycam_url){
-    inner += `<div style="margin-bottom:8px"><b>${esc(r.companycam_name||"CompanyCam project")}</b></div>
-      <div class="row">
-        <button class="primary" onclick="window.open('${esc(r.companycam_url)}','_blank')">Open in CompanyCam</button>
-        ${isEditor() ? `<button onclick="toggleCcamEdit()">${ccamEditOpen?"Cancel":"Replace link"}</button>
-        <button class="red" onclick="removeCompanycam()">Remove</button>` : ""}
-      </div>`;
-  } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No CompanyCam project linked yet.${isEditor() ? " Paste the project link below." : ""}</div>`;
-  }
-  if(isEditor() && (!r.companycam_url || ccamEditOpen)){
-    inner += `<label>CompanyCam project link</label>
-      <input type="text" id="cUrl" placeholder="Paste the CompanyCam project link">
-      <label>Project name (optional)</label>
-      <input type="text" id="cName" placeholder="e.g. 96917 PowerGrid">
-      <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCompanycam()">Link project</button></div>`;
-  }
-  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COMPANYCAM</h4>${inner}</div>`;
+  return r.companycam_url ? `<div style="margin-top:16px"><h4 style="margin:0 0 6px">COMPANYCAM</h4><div class="row"><a href="${esc(r.companycam_url)}" target="_blank" rel="noopener"><button class="primary">Open in CompanyCam</button></a></div></div>` : "";
 }
-function toggleCcamEdit(){ ccamEditOpen = !ccamEditOpen; renderDrawer(); }
-async function attachCompanycam(){
-  if(!isEditor()) return;
-  const url = document.getElementById("cUrl").value.trim();
-  const name = document.getElementById("cName").value.trim();
-  if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid CompanyCam link first"); return; }
-  const r = requests.find(x=>x.id===openId);
-  const ev = evBase("companycam");
-  ev.body = (r && r.companycam_url ? "CompanyCam project replaced: " : "CompanyCam project linked: ") + (name || "CompanyCam project");
-  ccamEditOpen = false;
-  await addEvent(ev, {companycam_url:url, companycam_name:name || "CompanyCam project"});
-  toast("CompanyCam project linked");
-}
-async function removeCompanycam(){
-  if(!isEditor()) return;
-  const ev = evBase("companycam"); ev.body = "CompanyCam project link removed.";
-  ccamEditOpen = false;
-  await addEvent(ev, {companycam_url:null, companycam_name:null});
-  toast("CompanyCam link removed");
-}
+async function toggleCcamEdit(){ return blockCardEdit(); }
+async function attachCompanycam(){ return blockCardEdit(); }
+async function removeCompanycam(){ return blockCardEdit(); }
 /* ---------------- Work order link ---------------- */
-function corebridgeSection(r){
-  let inner = "";
-  if(r.corebridge_url){
-    inner += `<div class="row">
-        <button class="primary" onclick="window.open('${esc(r.corebridge_url)}','_blank')">Open work order</button>
-        ${isEditor() ? `<button onclick="toggleCbEdit()">${cbEditOpen?"Cancel":"Replace link"}</button>
-        <button class="red" onclick="removeCorebridge()">Remove</button>` : ""}
-      </div>`;
-  } else {
-    inner += `<div class="muted" style="margin-bottom:8px">No work order linked yet.${isEditor() ? " Paste the order link below." : ""}</div>`;
-  }
-  if(isEditor() && (!r.corebridge_url || cbEditOpen)){
-    inner += `<label>Work order link</label>
-      <input type="text" id="cbUrl" placeholder="Paste the work order link">
-      <div class="row" style="margin-top:8px"><button class="primary" onclick="attachCorebridge()">Link order</button></div>`;
-  }
-  return `<div style="margin-top:16px"><h4 style="margin:0 0 6px">WORK ORDER</h4>${inner}</div>`;
-}
-function toggleCbEdit(){ cbEditOpen = !cbEditOpen; renderDrawer(); }
-async function attachCorebridge(){
-  if(!isEditor()) return;
-  const url = document.getElementById("cbUrl").value.trim();
-  if(!url || !/^https?:\/\//i.test(url)){ toast("Paste a valid work order link first"); return; }
-  const ev = evBase("corebridge"); ev.body = "Work order linked.";
-  cbEditOpen = false;
-  await addEvent(ev, {corebridge_url:url});
-  toast("Work order linked");
-}
-async function removeCorebridge(){
-  if(!isEditor()) return;
-  const ev = evBase("corebridge"); ev.body = "Work order link removed.";
-  cbEditOpen = false;
-  await addEvent(ev, {corebridge_url:null});
-  toast("Work order link removed");
-}
-async function markTracker(){
-
-  const ev = evBase("tracker"); ev.body = "Tracker and systems updated.";
-  await addEvent(ev, null);
-  toast("Marked tracker updated");
-}
-async function completeInstall(){
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  const ev = evBase("completed"); ev.body = "Install done — moved to Closeout.";
-  await addEvent(ev, {status:"closeout", waiting_on:null,
-    next_action:"Finish closeout: "+closeoutMissing(r).join(", "), next_action_due:todayStr()});
-  toast("In Closeout — finish the closeout checklist to archive");
-}
-async function archiveCard(){
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  if(!closeoutDone(r)){ toast("Can't archive yet — closeout missing: "+closeoutMissing(r).join(", ")); return; }
-  const ev = evBase("archived"); ev.body = "Closeout complete — archived.";
-  await addEvent(ev, {archived:true, status:"completed", waiting_on:null, next_action:null, next_action_due:null});
-  closeDrawer(); showView("archive");
-  toast("Archived — on record in the Archive");
-}
-async function unarchive(id){
-  openId = id;
-  const r = requests.find(x=>x.id===id);
-  const ev = evBase("unarchived"); ev.request_id = id; ev.body = "Sent back to the board.";
-  await addEvent(ev, {archived:false, status: (r && r.agreed_date && normStatus(r.status)!=="completed") ? "scheduled" : (r && normStatus(r.status)==="completed") ? "in-review" : normStatus(r && r.status)});
-  toast("Back on the board");
-}
-
+function corebridgeSection(r){ return ""; } /* work-order files show in the drawer file list; no source link is ever rendered */
+async function toggleCbEdit(){ return blockCardEdit(); }
+async function attachCorebridge(){ return blockCardEdit(); }
+async function removeCorebridge(){ return blockCardEdit(); }
+async function markTracker(){ return blockCardEdit(); }
+async function completeInstall(){ return blockCardEdit(); }
+async function archiveCard(){ return blockCardEdit(); }
+async function unarchive(){ return blockCardEdit(); }
 /* ---------------- Editing (Hannah) ---------------- */
-async function setStatus(id, value){
-  if(!isEditor()) return;
-  const r = requests.find(x=>x.id===id); if(!r) return;
-  if(normStatus(r.status)===value) return;
-  const patch = {status:value};
-  if(value==="on-hold"){
-    const reason = prompt("On-Hold reason?"); if(!reason) { render(); return; }
-    const until = prompt("Wake-up date (YYYY-MM-DD)?", addDays(todayStr(),7));
-    if(!until || !/^\d{4}-\d{2}-\d{2}$/.test(until)) { toast("On-Hold needs a wake date (YYYY-MM-DD)."); render(); return; }
-    patch.hold_reason = reason; patch.hold_until = until; patch.waiting_on = null;
-    patch.next_action = "Hold wakes — decide: schedule it or re-hold"; patch.next_action_due = until;
-  }
-  if(value==="completed" && !closeoutDone(r)){
-    patch.status = "closeout";
-    patch.next_action = "Finish closeout: " + closeoutMissing(r).join(", ");
-    patch.next_action_due = todayStr();
-    toast("Closeout isn't complete — card goes to Closeout, not Completed. Missing: " + closeoutMissing(r).join(", "));
-  }
-  if(value==="date-proposed" && !r.next_action){
-    patch.waiting_on = "customer";
-    patch.next_action = "Follow up with customer on proposed date";
-    patch.next_action_due = nextBizDay(todayStr());
-  }
-  if(value==="new-request" && !r.next_action){
-    patch.next_action = "Review intake — complete or send missing-info list to sales";
-    patch.next_action_due = todayStr();
-  }
-  const drawerOpen = openId===id && !!document.getElementById("calModal").innerHTML;
-  const prevOpen = openId; openId = id;
-  const ev = evBase("status"); ev.request_id = id;
-  ev.body = "Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(patch.status) + "."
-    + (patch.hold_reason ? " Hold: " + patch.hold_reason + " (wakes " + fmtDate(patch.hold_until) + ")." : "");
-  await addEvent(ev, patch);
-  if(!drawerOpen) openId = prevOpen;
-  toast("Status set to " + statusLabel(patch.status));
-}
+async function setStatus(){ return blockCardEdit(); }
 function quickStatus(id, value){ setStatus(id, value); }
-function editFieldsHTML(r){
-  const st = normStatus(r.status);
-  const typeOpts = Object.keys(TYPE_META).map(k=>`<option value="${k}" ${reqType(r)===k?"selected":""}>${TYPE_META[k].label}</option>`).join("");
-  const statusOpts = STATUSES.map(s=>`<option value="${s.id}" ${st===s.id?"selected":""}>${s.label}</option>`).join("");
-  const envOpts = ["","Indoor","Outdoor","Indoor + Outdoor"].map(v=>`<option value="${v}" ${(r.site_env||"")===v?"selected":""}>${v||"\u2014 not set \u2014"}</option>`).join("");
-  return `<div class="actions" style="margin-bottom:12px"><h4>EDITING \u2014 CHANGE ANY FIELD, THEN SAVE</h4>
-  <dl class="kv">
-    <dt>STATUS</dt><dd><select id="eStatus">${statusOpts}</select></dd>
-    <dt>JOB #</dt><dd><input type="text" id="eJob" value="${esc(r.job_number||"")}"></dd>
-    <dt>CUSTOMER</dt><dd><input type="text" id="eCustomer" value="${esc(r.customer||"")}"></dd>
-    <dt>ADDRESS</dt><dd><input type="text" id="eAddress" value="${esc(r.address||"")}"></dd>
-    <dt>SCOPE</dt><dd><textarea id="eScope">${esc(r.scope||"")}</textarea></dd>
-    <dt>TYPE</dt><dd><select id="eType">${typeOpts}</select></dd>
-    <dt>HOURS</dt><dd><input type="number" step="0.1" id="eHours" value="${r.hours!=null&&r.hours!==""?esc(r.hours):""}"></dd>
-    <dt>CREW NEEDED</dt><dd>${crewSelectHTML("eCrew", r.crew_needed||"")}</dd>
-    <dt>SITE</dt><dd><select id="eEnv">${envOpts}</select></dd>
-    <dt>DIGGING</dt><dd><label style="display:inline"><input type="checkbox" id="eDig" ${r.digging?"checked":""} style="width:auto"> Digging required</label></dd>
-    <dt>HEAVY LABOR</dt><dd><label style="display:inline"><input type="checkbox" id="eHeavy" ${r.heavy?"checked":""} style="width:auto"> Heavy labor (flags Eli's load)</label></dd>
-    <dt>PRODUCT DUE DATE</dt><dd>${dateFieldHTML("eDue", r.due_date||"")}</dd>
-    <dt>REQUESTED BY</dt><dd><input type="text" id="eRequester" value="${esc(r.requested_by||"")}"></dd>
-    <dt>CONTACT NAME</dt><dd><input type="text" id="eContactName" value="${esc(r.contact_name||"")}"></dd>
-    <dt>CONTACT PHONE</dt><dd><input type="text" id="eContactPhone" value="${esc(r.contact_phone||"")}"></dd>
-    <dt>CONTACT EMAIL</dt><dd><input type="text" id="eContactEmail" value="${esc(r.contact_email||"")}"></dd>
-    <dt>SCHEDULED DATE</dt><dd>${dateFieldHTML("eSchedDate", r.agreed_date||"")}</dd>
-    <dt>SCHEDULED CREW</dt><dd>${crewSelectHTML("eSchedCrew", r.agreed_crew||"")}</dd>
-    <dt>NOTES</dt><dd><textarea id="eNotes">${esc(r.notes||"")}</textarea></dd>
-  </dl>
-  <div style="margin-top:10px">
-    <label>Cover photo</label>
-    ${r.cover_url ? `<img class="coverprev" src="${esc(r.cover_url)}" alt="">` : `<div class="muted">No cover photo yet \u2014 it shows at the top of the card.</div>`}
-    <div class="row" style="margin-top:6px">
-      <label class="uploadbtn">${r.cover_url ? "Replace photo" : "+ Upload cover photo"}<input type="file" accept="image/*" style="display:none" onchange="coverUpload(this)"></label>
-      ${r.cover_url ? `<button type="button" style="color:#B3261E" onclick="coverRemove()">Remove photo</button>` : ""}
-    </div>
-  </div>
-  <div class="row" style="margin-top:12px"><button class="primary" onclick="saveEdit()">Save changes</button><button onclick="toggleEdit()">Cancel</button></div>
-  </div>`;
-}
-
-async function saveEdit(){
-  if(!isEditor()) return;
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  const h = document.getElementById("eHours").value;
-  const newStatus = document.getElementById("eStatus").value;
-  const patch = {
-    job_number: document.getElementById("eJob").value.trim(),
-    customer: document.getElementById("eCustomer").value.trim(),
-    address: document.getElementById("eAddress").value.trim(),
-    scope: document.getElementById("eScope").value.trim(),
-    type: document.getElementById("eType").value,
-    hours: h===""?null:parseFloat(h),
-    crew_needed: crewValue("eCrew"),
-    due_date: document.getElementById("eDue").value||null,
-    requested_by: document.getElementById("eRequester").value.trim(),
-    heavy: document.getElementById("eHeavy").checked,
-    site_env: document.getElementById("eEnv").value || null,
-    digging: document.getElementById("eDig").checked,
-    contact_name: document.getElementById("eContactName").value.trim(),
-    contact_phone: document.getElementById("eContactPhone").value.trim(),
-    contact_email: document.getElementById("eContactEmail").value.trim(),
-    agreed_date: document.getElementById("eSchedDate").value || null,
-    agreed_crew: crewValue("eSchedCrew"),
-    notes: document.getElementById("eNotes").value.trim(),
-    status: newStatus
-  };
-  const dupDigits = digitRuns(patch.job_number);
-  const dup = dupDigits.length && requests.find(x=>x.id!==r.id && !x.archived && digitRuns(x.job_number).some(d=>dupDigits.includes(d)));
-  if(dup && !confirm("⚠ Duplicate job #? Another card exists: " + (dup.job_number||"") + " — " + (dup.customer||"") + ". Save anyway?")) return;
-  if(newStatus==="completed" && !closeoutDone(r)){
-    patch.status = "closeout";
-    toast("Closeout isn't complete — saved as Closeout instead of Completed. Missing: " + closeoutMissing(r).join(", "));
-  }
-  const ev = evBase("edited");
-  ev.body = normStatus(r.status)!==newStatus
-    ? "Details edited. Status: " + statusLabel(normStatus(r.status)) + " → " + statusLabel(newStatus) + "."
-    : "Details edited.";
-  editOpen = false;
-  await addEvent(ev, patch);
-  toast("Changes saved");
-  
-}
-
+/* editFieldsHTML removed 2026-12-22: chat-only card editing (drafts come from Vexus in card chat). */
+/* saveEdit removed 2026-12-22: chat-only card editing (drafts come from Vexus in card chat). */
 /* ---------------- New request: upload-first auto-generate ----------------
    Hannah, 2026-12-16: clicking New Request asks for the work order,
    the proof, and a CompanyCam link, then auto-generates the install
@@ -2876,7 +2755,7 @@ async function nrGenerate(){
     if(nrState.woFile){
       const txt = await nrExtractText(nrState.woFile);
       if(txt.trim()) wo = parseWorkOrder(txt);
-      else notes.push("Work order file had no readable text (scanned/image?) — attached as-is, fields left for you.");
+      else notes.push("Work order file had no readable text (image-only?) — attached as-is, fields left for you.");
     }
     if(nrState.proofFile){
       const txt = await nrExtractText(nrState.proofFile);
@@ -3051,32 +2930,8 @@ async function createRequest(){
 }
 
 /* ---------------- Cover photos (Scheduling) ---------------- */
-async function coverUpload(inp){
-  if(!isEditor()) return;
-  const f = (inp.files||[])[0]; if(!f) return;
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  if(!SHARED){
-    const url = await new Promise(res=>{ const rd = new FileReader(); rd.onload = ()=>res(rd.result); rd.readAsDataURL(f); });
-    await patchRequest(openId, {cover_url: url, cover_path: ""});
-    toast("Cover photo saved"); return;
-  }
-  const path = openId + "/" + Date.now() + "_" + f.name.replace(/[^\w.\-]+/g,"_");
-  const { error } = await sb.storage.from("cover-photos").upload(path, f);
-  if(error){ toast("Upload failed: " + error.message); return; }
-  if(r.cover_path){ try{ await sb.storage.from("cover-photos").remove([r.cover_path]); }catch(e){} }
-  const url = sb.storage.from("cover-photos").getPublicUrl(path).data.publicUrl;
-  await patchRequest(openId, {cover_url: url, cover_path: path});
-  toast("Cover photo saved");
-}
-async function coverRemove(){
-  if(!isEditor()) return;
-  const r = requests.find(x=>x.id===openId); if(!r) return;
-  if(SHARED && r.cover_path){ try{ await sb.storage.from("cover-photos").remove([r.cover_path]); }catch(e){} }
-  await patchRequest(openId, {cover_url: "", cover_path: ""});
-  toast("Cover removed");
-}
-
-/* Project Management room removed Dec 16, 2026 (Hannah: scrap entirely). */
+async function coverUpload(){ return blockCardEdit(); }
+async function coverRemove(){ return blockCardEdit(); }
 function fileKind(name, url){
   const s = ((name||"") + " " + (url||"")).toLowerCase();
   if(/\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?|#|$)/.test(s)) return "image";
