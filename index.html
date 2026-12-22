@@ -1484,10 +1484,63 @@ function selectCalDay(di){
 /* ---------------- Hrs view: per-installer 8-hour day bars ---------------- */
 function hrsEntriesFor(dayIso){
   return (calDayMap()[dayIso]||[]).map(e=>{
-    if(e.kind==="trk") return {num:e.t.order_number||"\u2014", cust:e.t.customer||"", crew:e.t.crew||"", hours:(e.t.hours==null||e.t.hours==="")?null:Number(e.t.hours), prop:false};
-    if(e.kind==="sched") return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.r.agreed_crew||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:false};
-    return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.pp.crew||e.r.crew_needed||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:true};
+    if(e.kind==="trk") return {num:e.t.order_number||"\u2014", cust:e.t.customer||"", crew:e.t.crew||"", address:e.t.address||"", hours:(e.t.hours==null||e.t.hours==="")?null:Number(e.t.hours), prop:false};
+    if(e.kind==="sched") return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.r.agreed_crew||"", address:e.r.address||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:false};
+    return {num:e.r.job_number||"\u2014", cust:e.r.customer||"", crew:e.pp.crew||e.r.crew_needed||"", address:e.r.address||"", hours:(e.r.hours==null||e.r.hours==="")?null:Number(e.r.hours), prop:true};
   });
+}
+
+/* Travel time + route (Hannah, 2026-12-22): shop -> day's sites -> shop.
+   "View route" opens Google Maps directions (real traffic times there).
+   In-app estimate uses OpenStreetMap geocoding + OSRM driving route,
+   cached in this browser; labeled as an estimate. */
+const SHOP_ADDR = "3400-A South Tryon St, Charlotte, NC 28217";
+function routeAddrs(list){
+  const seen = new Set(), out = [];
+  list.forEach(x=>{ const a = String(x.address||"").trim(); if(a && !seen.has(a.toLowerCase())){ seen.add(a.toLowerCase()); out.push(a); } });
+  return out;
+}
+function googleRouteURL(addrs){
+  const enc = encodeURIComponent;
+  const wp = addrs.slice(0,9).map(enc).join("|");
+  return "https://www.google.com/maps/dir/?api=1&origin=" + enc(SHOP_ADDR) + "&destination=" + enc(SHOP_ADDR) + (wp ? "&waypoints=" + wp : "") + "&travelmode=driving";
+}
+const _geoCache = (()=>{ try{ return JSON.parse(localStorage.getItem("geoCacheV1")||"{}"); }catch(e){ return {}; } })();
+async function geocodeAddr(addr){
+  const k = addr.toLowerCase();
+  if(_geoCache[k]) return _geoCache[k];
+  const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(addr));
+  const j = await r.json();
+  if(!j || !j[0]) return null;
+  const pt = [Number(j[0].lon), Number(j[0].lat)];
+  _geoCache[k] = pt;
+  try{ localStorage.setItem("geoCacheV1", JSON.stringify(_geoCache)); }catch(e){}
+  return pt;
+}
+async function travelEstimate(addrs){
+  const shop = await geocodeAddr(SHOP_ADDR); if(!shop) return null;
+  const pts = [shop];
+  for(const a of addrs){ const pt = await geocodeAddr(a); if(!pt) return null; pts.push(pt); }
+  pts.push(shop);
+  const coordStr = pts.map(pt=>pt.join(",")).join(";");
+  const r = await fetch("https://router.project-osrm.org/route/v1/driving/" + coordStr + "?overview=false");
+  const j = await r.json();
+  if(!j.routes || !j.routes[0]) return null;
+  return {minutes: Math.round(j.routes[0].duration/60),
+          miles: Math.round(j.routes[0].distance/1609.34*10)/10,
+          legs: (j.routes[0].legs||[]).map(l=>Math.round(l.duration/60))};
+}
+function fillTravel(elId, addrs, installHrs){
+  const el = document.getElementById(elId); if(!el || !addrs.length) return;
+  travelEstimate(addrs).then(t=>{
+    const cur = document.getElementById(elId); if(!cur) return;
+    if(!t){ cur.textContent = "\u{1F697} travel estimate unavailable \u2014 use View route"; return; }
+    const tot = installHrs + t.minutes/60;
+    const fmt = n=>{ const v = Math.round(n*100)/100; return (v%1===0 ? v.toFixed(0) : String(v)) + " hrs"; };
+    cur.innerHTML = "\u{1F697} ~" + t.minutes + " min travel (" + t.miles + " mi, shop \u2192 sites \u2192 shop"
+      + (t.legs.length>1 ? "; legs " + t.legs.join(" + ") + " min" : "") + ") \u00B7 <b>" + fmt(tot) + " with travel</b>"
+      + (tot>8 ? " \u00B7 <span class=\"over\">" + fmt(tot-8) + " over 8</span>" : " \u00B7 " + fmt(Math.max(0,8-tot)) + " open");
+  }).catch(()=>{ const cur = document.getElementById(elId); if(cur) cur.textContent = "\u{1F697} travel estimate unavailable \u2014 use View route"; });
 }
 function hrsBodyHTML(dayIso){
   const entries = hrsEntriesFor(dayIso);
@@ -1524,10 +1577,19 @@ function hrsBodyHTML(dayIso){
       : `<div class="hrslist">No work orders this day.</div>`;
     return {head:`<span class="hrstotal">${total}${propNote}</span>`, bar:`<div class="hrsbar">${segs}${mark}</div>`, listHTML};
   };
+  const _fills = [];
   const body = order.map(ins=>{
-    const b = barFor(rows[ins.key]||[]);
-    return `<div class="hrsrow"><div class="hrshead"><span class="hrsname">${esc(ins.name)}</span>${b.head}</div>${b.bar}${b.listHTML}</div>`;
+    const list = rows[ins.key]||[];
+    const b = barFor(list);
+    const addrs = routeAddrs(list.filter(x=>!x.prop));
+    const installHrs = list.filter(x=>!x.prop && x.hours!=null).reduce((a,x)=>a+x.hours,0);
+    const tid = "travel-" + dayIso + "-" + String(ins.key).replace(/[^a-z0-9]/gi,"");
+    const routeBtn = addrs.length ? ` <a href="${googleRouteURL(addrs)}" target="_blank" rel="noopener"><button class="small">\u{1F5FA}\uFE0F View route</button></a>` : "";
+    const travelLine = addrs.length ? `<div class="hrslist" id="${tid}">\u{1F697} estimating travel\u2026</div>` : (list.length ? `<div class="hrslist muted">No site address on file \u2014 no route.</div>` : "");
+    if(addrs.length) _fills.push([tid, addrs, installHrs]);
+    return `<div class="hrsrow"><div class="hrshead"><span class="hrsname">${esc(ins.name)}</span>${b.head}${routeBtn}</div>${b.bar}${b.listHTML}${travelLine}</div>`;
   }).join("");
+  setTimeout(()=>_fills.forEach(f=>fillTravel(f[0], f[1], f[2])), 0);
   return body;
 }
 function openHrsView(dayIso){
