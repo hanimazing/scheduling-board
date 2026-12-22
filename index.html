@@ -511,8 +511,8 @@
 
 
   <div id="viewHome">
-  <div id="viewPending"></div>
   <div id="viewCalendar">
+    <h3 style="margin:0 0 8px;color:var(--navy)">Install schedule</h3>
     <div class="calnav">
       <strong id="calLabel"></strong>
       <div class="spacer"></div>
@@ -521,7 +521,9 @@
     <div class="callegend"><span><span class="dot cc-eli"></span>Eli</span><span><span class="dot cc-george"></span>George</span><span><span class="dot cc-both"></span>Eli + George</span><span><span class="dot cc-sub"></span>Subcontracted</span><span><span class="dot cc-other"></span>⚠ Other / unassigned</span></div>
     <div class="caldow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
     <div class="calgrid" id="calGrid"></div>
+    <div id="calHours"></div>
   </div>
+  <div id="viewPending"></div>
   </div><!-- /viewHome -->
 
   <div id="viewArchive" class="hidden">
@@ -1409,8 +1411,14 @@ function calDayMap(){
   // does not belong on this calendar. (Manual holiday/PTO/blocked
   // cal_events are separate and still show.)
   const byDay = {};
+  const crewPref = (typeof calPrefs!=="undefined" && calPrefs.crew) || {};
+  const typePref = (typeof calPrefs!=="undefined" && calPrefs.types) || {};
   trackerInstalls.forEach(t=>{
     if((t.status||"").trim().toLowerCase() !== "scheduled") return;
+    const crewKey = crewClass(t).replace("cc-","");
+    if(crewPref[crewKey] === false) return;
+    const typeKey = ["install","survey","removal"].includes(t.type_key) ? t.type_key : "other";
+    if(typePref[typeKey] === false) return;
     if(t.install_date) (byDay[t.install_date] = byDay[t.install_date]||[]).push({kind:"trk", t});
   });
   return byDay;
@@ -1454,6 +1462,13 @@ function renderCalendar(){
     const hrsBtn = (d.getDay()>=1 && d.getDay()<=5) ? `<button class="hrsbtn" onclick="event.stopPropagation();openHrsView('${di}')">Hrs view</button>` : "";
     return `<div class="calday${blockedCls} ${di===todayIso?"today":""} ${di===calSelDay?"sel":""}" onclick="selectCalDay('${di}')"><div class="calnum">${d.getDate()}</div>${wxHTML(di)}${evtChips}${chips}${more}${hrsBtn}</div>`;
   }).join("");
+  renderCalHours();
+}
+function renderCalHours(){
+  const box = document.getElementById("calHours"); if(!box) return;
+  const dayIso = calSelDay || todayStr();
+  const dstr = new Date(dayIso+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  box.innerHTML = `<div style="margin-top:18px"><h4 style="margin:0 0 2px;color:var(--navy)">Hourly view \u2014 ${dstr}</h4><p class="muted" style="margin:0 0 10px">Hours scheduled per installer for the selected day. Click a day on the calendar to change it.</p>${hrsBodyHTML(dayIso)}</div>`;
 }
 function selectCalDay(di){
   calSelDay = di; renderCalendar();
@@ -1615,6 +1630,8 @@ function setCalColor(k, v){ calPrefs.colors[k] = v; saveCalPrefs(); }
 function setCalTextColor(k, v){ calPrefs.textColors[k] = v; saveCalPrefs(); }
 function setCalWeeks(n){ calPrefs.weeks = n; saveCalPrefs(); openCustomize(); }
 function setCalWeather(v){ calPrefs.weather = v; saveCalPrefs(); }
+function setCalCrew(k, v){ calPrefs.crew[k] = v; saveCalPrefs(); }
+function setCalType(k, v){ calPrefs.types[k] = v; saveCalPrefs(); }
 function resetCalColors(){ calPrefs.colors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.colors)); calPrefs.textColors = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS.textColors)); saveCalPrefs(); openCustomize(); }
 function resetCalPrefs(){ calPrefs = JSON.parse(JSON.stringify(CAL_PREF_DEFAULTS)); saveCalPrefs(); openCustomize(); }
 async function addCalEvent(dateIso, title, kind, crew, note, after){
@@ -1658,6 +1675,10 @@ function openCustomize(){
       <div class="custsec"><h4 style="margin:0 0 6px">View</h4>
         <div class="custrow"><label>Calendar span</label>${[1,2,6].map(w=>`<button class="small" ${calPrefs.weeks===w?"disabled":""} onclick="setCalWeeks(${w})">${w===1?"1 week":w+" weeks"}</button>`).join("")}</div>
         <div class="custrow"><label>Weather on days</label><input type="checkbox" ${calPrefs.weather?"checked":""} onchange="setCalWeather(this.checked)"> show</div>
+      </div>
+      <div class="custsec"><h4 style="margin:0 0 6px">Show on calendar</h4>
+        <div class="custrow"><label>Crew</label>${[["eli","Eli"],["george","George"],["both","Eli + George"],["sub","Subcontracted"],["other","Unassigned"]].map(([k,l])=>`<label style="min-width:0"><input type="checkbox" ${calPrefs.crew[k]?"checked":""} onchange="setCalCrew('${k}', this.checked)"> ${l}</label>`).join("")}</div>
+        <div class="custrow"><label>Type</label>${[["install","Install"],["survey","Survey"],["removal","Removal"],["other","Other"]].map(([k,l])=>`<label style="min-width:0"><input type="checkbox" ${calPrefs.types[k]?"checked":""} onchange="setCalType('${k}', this.checked)"> ${l}</label>`).join("")}</div>
       </div>
       <div class="custsec"><h4 style="margin:0 0 6px">Colors</h4>
         ${colorRow("eli","Eli")}
