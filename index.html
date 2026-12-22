@@ -1413,18 +1413,32 @@ function calDayMap(){
   const byDay = {};
   const crewPref = (typeof calPrefs!=="undefined" && calPrefs.crew) || {};
   const typePref = (typeof calPrefs!=="undefined" && calPrefs.types) || {};
-  trackerInstalls.forEach(t=>{
+  trackerInstalls.forEach((t,_ti)=>{
     if((t.status||"").trim().toLowerCase() !== "scheduled") return;
     const crewKey = crewClass(t).replace("cc-","");
     if(crewPref[crewKey] === false) return;
     const typeKey = ["install","survey","removal"].includes(t.type_key) ? t.type_key : "other";
     if(typePref[typeKey] === false) return;
-    if(t.install_date) (byDay[t.install_date] = byDay[t.install_date]||[]).push({kind:"trk", t});
+    if(t.install_date){
+      // Card edits (via Chat with Vexus) win over tracker crew/hours for the
+      // matching date, so the calendar + hourly view reflect Hannah's latest
+      // schedule even before the tracker catches up. (2026-12-22)
+      let tt = t;
+      const core = digitRuns(t.order_number)[0] || "";
+      const card = core ? requests.find(r=>!r.archived && digitRuns(r.job_number).includes(core) && r.agreed_date===t.install_date) : null;
+      if(card && (card.agreed_crew || card.hours!=null)){
+        tt = Object.assign({}, t, {_idx:_ti});
+        if(card.agreed_crew) tt.crew = card.agreed_crew;
+        if(card.hours!=null && card.hours!=="") tt.hours = card.hours;
+        if(card.address) tt.address = card.address;
+      }
+      (byDay[t.install_date] = byDay[t.install_date]||[]).push({kind:"trk", t:tt});
+    }
   });
   return byDay;
 }
 function calChipHTML(e){
-  if(e.kind==="trk"){ const t = e.t; const cls = crewClass(t); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openCalJob(${trackerInstalls.indexOf(t)})">${cls==="cc-other"?"\u26A0 ":""}${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
+  if(e.kind==="trk"){ const t = e.t; const cls = crewClass(t); return `<div class="calchip ${cls}" onclick="event.stopPropagation();openCalJob(${t._idx!=null?t._idx:trackerInstalls.indexOf(t)})">${cls==="cc-other"?"\u26A0 ":""}${esc(t.order_number||"")} ${esc((t.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
   if(e.kind==="sched"){ const r = e.r; const cls = crewClass({crew:r.agreed_crew}); return `<div class="calchip ${cls}" title="Open the card and tell Vexus to reschedule" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))}</div>`; }
   const r = e.r; const cls = crewClass({crew:e.pp.crew||r.crew_needed}); return `<div class="calchip prop ${cls}" title="Proposed — awaiting approval" onclick="event.stopPropagation();openDrawer('${r.id}')">${cls==="cc-other"?"\u26A0 ":""}${esc(r.job_number||"")} ${esc((r.customer||"").split(" ").slice(0,2).join(" "))} · proposed</div>`;
 }
@@ -1475,7 +1489,7 @@ function selectCalDay(di){
   const jobs = calDayEntries(di);
   if(jobs.length===1){
     const e = jobs[0];
-    if(e.kind==="trk") openCalJob(trackerInstalls.indexOf(e.t));
+    if(e.kind==="trk") openCalJob(e.t._idx!=null?e.t._idx:trackerInstalls.indexOf(e.t));
     else openDrawer(e.r.id);
     return;
   }
@@ -1620,7 +1634,7 @@ function calDayDetailHTML(dayIso, scheduledOnly){
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
     const meta = [t.crew?("Crew: "+esc(t.crew)):"", t.hours!=null?esc(t.hours)+" hrs":"", t.address?esc(t.address):""].filter(Boolean).join(" \u2022 ");
-    return `<div class="caljob" style="cursor:pointer" onclick="openCalJob(${trackerInstalls.indexOf(t)})">
+    return `<div class="caljob" style="cursor:pointer" onclick="openCalJob(${t._idx!=null?t._idx:trackerInstalls.indexOf(t)})">
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
@@ -1819,7 +1833,7 @@ function calDayCardsHTML(dayIso){
     const core = (t.order_number||"").replace(/\D/g,"");
     const card = core ? requests.find(r=>(r.job_number||"").replace(/\D/g,"")===core && !r.archived) : null;
     const meta = [t.crew?("Crew: "+esc(t.crew)):"", t.hours!=null?esc(t.hours)+" hrs":"", t.address?esc(t.address):""].filter(Boolean).join(" \u2022 ");
-    return `<div class="caljob" style="cursor:pointer" onclick="openCalJob(${trackerInstalls.indexOf(t)})">
+    return `<div class="caljob" style="cursor:pointer" onclick="openCalJob(${t._idx!=null?t._idx:trackerInstalls.indexOf(t)})">
       <div><b>${esc(t.order_number||"\u2014")}</b> \u2014 ${esc(t.customer||"")}${t.leg?` <span class="muted">(${esc(t.leg)})</span>`:""} <span class="calcrew ${crewClass(t)}">${esc(crewLabel(t))}</span> <span class="pill ${typeMeta(t.type_key||"install").pill}">${typeMeta(t.type_key||"install").label}</span>${t.status?` <span class="pill">${esc(t.status)}</span>`:""}${t.priority?` <span class="pill">Priority: ${esc(t.priority)}</span>`:""}</div>
       ${meta?`<div class="muted">${meta}</div>`:""}
       ${t.scope?`<div class="muted" style="white-space:pre-wrap;margin-top:4px">${esc(String(t.scope).slice(0,400))}${String(t.scope).length>400?"\u2026":""}</div>`:""}
